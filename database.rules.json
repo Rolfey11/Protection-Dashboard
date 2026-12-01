@@ -125,8 +125,8 @@
 
     "commTracker": {
       "$userId": {
-        ".read": "auth != null && root.child('members').child(auth.uid).val() === $userId",
-        ".write": "auth != null && root.child('members').child(auth.uid).val() === $userId && root.child('users').child($userId).child('protAdviser').val() === true",
+        ".read": "auth != null && (root.child('members').child(auth.uid).val() === $userId || root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management')",
+        ".write": "auth != null && (root.child('members').child(auth.uid).val() === $userId && root.child('users').child($userId).child('protAdviser').val() === true || root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management')",
         ".validate": "newData.hasChildren(['cfg', 'years', 'at']) && newData.child('at').isNumber()",
         "cfg": { "$k": { ".validate": "newData.isString() && newData.val().length <= 20" } },
         "years": { "$y": { ".validate": "$y.matches(/^[0-9]{4}$/)", "$m": { ".validate": "$m.matches(/^([0-9]|1[01])$/) && newData.isString() && newData.val().length <= 20" } } },

@@ -3083,8 +3083,8 @@ table thead th, table.nml-table th, table.mini-table th, table.users-table th, t
     <!-- ============= MY COMMISSION (Protection Advisers only) ============= -->
     <div id="page-commission" class="hidden">
       <div class="page-head">
-        <div><h1>My commission</h1><p class="sub">Type each month's banking in the yellow boxes. Everything else works itself out as you type. Only you can see this page.</p></div>
-        <div class="cmt-head-actions"><label class="cmt-year">Year <select id="ctYear" aria-label="Year"></select></label><button type="button" class="btn btn-secondary btn-sm" id="ctClear">Clear this year</button></div>
+        <div><h1 id="ctTitle">My commission</h1><p class="sub" id="ctSub">Type each month's banking in the yellow boxes. Everything else works itself out as you type. Only you and Management can see this page.</p></div>
+        <div class="cmt-head-actions"><label class="cmt-year hidden" id="ctWhoWrap">Tracker <select id="ctWho" aria-label="Whose tracker"></select></label><label class="cmt-year">Year <select id="ctYear" aria-label="Year"></select></label><button type="button" class="btn btn-secondary btn-sm" id="ctClear">Clear this year</button></div>
       </div>
       <div class="cmt-wrap">
         <div class="cmt-tiles" id="ctTiles"></div>
@@ -7708,7 +7708,9 @@ function openSibFromLead(key){
    seen" works), so keep ids as they are once published. date: the date shown.
    ---------------------------------------------------------------------------- */
 const WHATS_NEW = [
-  {id:'2026-12-01a', date:'2026-12-01', items:[ {text:"💷 <b>My commission</b>: a new tab just for Protection Advisers. Type each month's banking and it works out your band 1 and band 2 commission, quarterly bonus and total pay, with a chart and the working for any month. Set your own pay rules under <b>Edit rules</b>. Only you can see it, and it's saved to your login so it's the same on your phone and computer.", roles:['pa']} ]},
+  {id:'2026-12-01b', date:'2026-12-01', items:[ {text:"💷 <b>Commission</b>: a new tab with the commission tracker. Use it for your own figures, or pick a Protection Adviser under <b>Tracker</b> at the top to see (and update) their banking, pay rules, commission and quarterly bonus.", roles:['management']},
+    {text:"💷 <b>My commission</b>: Management can now see your commission tracker too, to help with your figures. Other advisers still can't.", roles:['pa']} ]},
+  {id:'2026-12-01a', date:'2026-12-01', items:[ {text:"💷 <b>My commission</b>: a new tab just for Protection Advisers. Type each month's banking and it works out your band 1 and band 2 commission, quarterly bonus and total pay, with a chart and the working for any month. Set your own pay rules under <b>Edit rules</b>. Only you and Management can see it, and it's saved to your login so it's the same on your phone and computer.", roles:['pa']} ]},
   {id:'2026-11-27c', date:'2026-11-27', items:[ {text:"⚡ <b>Faster start</b>: after a refresh the <b>✨ Ask Claude</b> button shows straight away, and your cases now load first, before Send in Blue, Commercial and New Business download in the background (one after another, so they don't hold up the cases)."} ]},
   {id:'2026-11-27b', date:'2026-11-27', items:[ {text:"🤖 <b>Ask Claude</b> can now read the Bible's <b>Address / notes</b> column (postcode, first line and notes such as policy types), plus Dept / ref, the Life column, when / how paid, Mums fee type and NPW notes, and the notes on NBR cases and NPWs.", roles:['admin','management']} ]},
   {id:'2026-11-27a', date:'2026-11-27', items:[ {text:"📒 <b>Signed-off written figures</b>: in <b>New Business → Advisors &amp; upload</b> you can type a past year's written total for each month and its totals by product (e.g. 2025 from last year's Salesboard). The Salesboard then shows those: <b>Written 2025</b> on the by-month view, and a <b>2025 totals</b> row under <b>written by product</b>.", roles:['admin','management']} ]},
@@ -13825,12 +13827,14 @@ try{ setPinsTab(localStorage.getItem('plt_insTab') || 'score'); }catch(e){}
    Mitch's commission tracker inside the dashboard. Each Protection Adviser keeps their own pay rules and each
    month's banking. Saved to /commTracker/{userId} (only that adviser can read or write it), with a copy on this
    device so it opens instantly and still works if the database can't be reached. */
-function commAccess(){ return !!currentUser && isProtAdviser(currentUser.id); }
-function syncCommAccess(){ const ok = commAccess(); document.getElementById('commTab').classList.toggle('hidden', !ok);
+function commAccess(){ return !!currentUser && (isProtAdviser(currentUser.id) || currentUser.role==='management'); }
+// Management can open their own tracker or any Protection Adviser's; a Protection Adviser only ever sees their own.
+function cmtTarget(){ return currentUser.role==='management' && CMT.who && USERS[CMT.who] ? CMT.who : currentUser.id; }
+function syncCommAccess(){ const ok = commAccess(), tab = document.getElementById('commTab'); tab.classList.toggle('hidden', !ok); if(ok) tab.textContent = currentUser.role==='management' ? 'Commission' : 'My commission';
   if(!ok){ cmtStop(); if(!document.getElementById('page-commission').classList.contains('hidden')) goPage('dashboard'); } }
 const CMT_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const CMT_DEF_CFG = {salary:2500, t1:5000, t2:12500, r1:20, r2:30, tq:50000, bq:1500};
-const CMT = {uid:null, data:null, year:String(new Date().getFullYear()), sel:new Date().getMonth(), built:false, cloud:'', saveT:null};
+const CMT = {uid:null, who:null, data:null, year:String(new Date().getFullYear()), sel:new Date().getMonth(), built:false, cloud:'', saveT:null};
 const cmtNum = v=>{ const n = parseFloat(v); return isFinite(n) ? n : 0; };
 const cmtGbp = n=> '£'+Number(n).toLocaleString('en-GB', {minimumFractionDigits:0, maximumFractionDigits:2});
 const cmtPc = x=> (Math.round(x*1000)/10)+'%';
@@ -13839,8 +13843,8 @@ function cmtClean(d){ const cfg = Object.assign({}, CMT_DEF_CFG, d && d.cfg || {
   Object.entries(d && d.years || {}).forEach(([y, arr])=>{ if(/^\d{4}$/.test(y) && arr && typeof arr==='object') years[y] = Array.from({length:12}, (_, i)=> arr[i]==null ? '' : String(arr[i])); });
   Object.keys(cfg).forEach(k=> cfg[k] = String(cfg[k])); return {cfg, years, at: d && d.at || 0}; }
 function cmtBank(){ if(!CMT.data.years[CMT.year]) CMT.data.years[CMT.year] = Array(12).fill(''); return CMT.data.years[CMT.year]; }
-function cmtOpen(){ if(!commAccess()) return;
-  if(CMT.uid !== currentUser.id){ cmtStop(); CMT.uid = currentUser.id; CMT.built = false;
+function cmtOpen(){ if(!commAccess()) return; if(CMT.forUser !== currentUser.id){ CMT.forUser = currentUser.id; CMT.who = null; } cmtHeader();
+  if(CMT.uid !== cmtTarget()){ cmtStop(); CMT.uid = cmtTarget(); CMT.built = false;
     let local = null; try{ local = JSON.parse(localStorage.getItem(cmtLocalKey()) || 'null'); }catch(e){}
     CMT.data = cmtClean(local); CMT.cloud = 'loading';
     db.ref('commTracker/'+CMT.uid).on('value', snap=>{ const v = snap.val(); CMT.cloud = 'ok';
@@ -13848,13 +13852,22 @@ function cmtOpen(){ if(!commAccess()) return;
       else if(CMT.data.at) cmtSaveNow(); else cmtRender(); },
       ()=>{ CMT.cloud = 'off'; cmtRender(); }); }
   if(!CMT.built) cmtBuild(); cmtFill(); cmtRender(); }
+function cmtHeader(){ const mg = currentUser.role==='management', me = currentUser.id, who = cmtTarget(), other = who!==me, name = USERS[who] ? USERS[who].name : '';
+  document.getElementById('ctWhoWrap').classList.toggle('hidden', !mg);
+  if(mg) document.getElementById('ctWho').innerHTML = `<option value="${esc(me)}">Me (${esc(currentUser.name)})</option>` + protAdvisers().filter(([id])=> id!==me).map(([id, u])=> `<option value="${esc(id)}" ${id===who ? 'selected' : ''}>${esc(u.name)}</option>`).join('');
+  document.getElementById('ctTitle').textContent = other ? name+'’s commission' : 'My commission';
+  document.getElementById('ctSub').textContent = other ? 'Their banking and pay rules. Changes you make here save to their tracker, and they’ll see them.'
+    : mg ? 'Type each month’s banking in the yellow boxes. Everything else works itself out as you type. Pick a Protection Adviser under Tracker to see theirs.'
+    : 'Type each month’s banking in the yellow boxes. Everything else works itself out as you type. Only you and Management can see this page.'; }
+document.getElementById('ctWho').addEventListener('change', e=>{ CMT.who = e.target.value; cmtOpen(); });
 function cmtStop(){ if(CMT.uid) db.ref('commTracker/'+CMT.uid).off(); CMT.uid = null; CMT.data = null; CMT.built = false; }
 function cmtEditing(){ const a = document.activeElement; return !!a && a.closest && !!a.closest('#page-commission') && a.tagName==='INPUT'; }
 function cmtSave(){ CMT.data.at = Date.now(); try{ localStorage.setItem(cmtLocalKey(), JSON.stringify(CMT.data)); }catch(e){} clearTimeout(CMT.saveT); CMT.saveT = setTimeout(cmtSaveNow, 700); }
 function cmtSaveNow(){ if(!CMT.uid || !CMT.data) return; const uid = CMT.uid;
   db.ref('commTracker/'+uid).set({cfg:CMT.data.cfg, years:CMT.data.years, at:CMT.data.at || Date.now()}).then(()=>{ if(CMT.uid===uid){ CMT.cloud = 'ok'; cmtSaveNote(); } }).catch(()=>{ if(CMT.uid===uid){ CMT.cloud = 'off'; cmtSaveNote(); } }); }
 function cmtSaveNote(){ const el = document.getElementById('ctSaveNote'); if(!el) return;
-  el.textContent = CMT.cloud==='off' ? 'Saved on this device only for now (your login’s copy couldn’t be reached). It will keep working here.' : 'Saved to your login, so it’s the same on your phone and computer.'; }
+  const other = CMT.uid && CMT.uid!==currentUser.id, name = other && USERS[CMT.uid] ? USERS[CMT.uid].name : '';
+  el.textContent = CMT.cloud==='off' ? 'Saved on this device only for now (the online copy couldn’t be reached). It will keep working here.' : other ? 'Saved to '+name+'’s tracker.' : 'Saved to your login, so it’s the same on your phone and computer.'; }
 function cmtBuild(){ const rows = document.getElementById('ctRows'); rows.innerHTML = '';
   for(let i = 0; i < 12; i++){ const tr = document.createElement('tr'); tr.tabIndex = 0; tr.dataset.i = i; if(i%3===2) tr.className = 'qend';
     tr.innerHTML = `<td>${CMT_MONTHS[i]} <span class="cmt-pill" style="margin-left:4px">Q${Math.floor(i/3)+1}</span></td><td><input type="number" inputmode="decimal" min="0" step="any" id="ctB${i}" aria-label="Banking for ${CMT_MONTHS[i]}"></td>`+

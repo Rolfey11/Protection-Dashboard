@@ -1497,7 +1497,7 @@ details[open].cmt-panel>summary::after{content:"Hide"}
   height:38px; padding:0 14px 0 36px; border:1.5px solid var(--border-2); border-radius:10px; background:var(--surface);
   font-size:13px; width:230px; color:var(--text); transition:border-color .15s, width .15s;
 }
-.search-wrap input:focus{border-color:var(--brand-light); width:270px;}
+.search-wrap input:focus{border-color:var(--brand-light);}
 
 .sib-pots{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:start;}
 @media (max-width:900px){.sib-pots{grid-template-columns:1fr;}}
@@ -2108,6 +2108,8 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .dash-head h1{font-size:20px;}
 .dash-head .sub{margin:0; font-size:12.5px;}
 .dash-head .fun-badges{margin:0; align-self:center;}
+/* Search + buttons: stay on the right even when they wrap under the greeting, and don't move when the search box is clicked */
+.dash-actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end; margin-left:auto;}
 #page-dashboard .filter-row{margin-bottom:12px;}
 #page-dashboard .overdue-banner{margin-bottom:12px;}
 .dash-stats{display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap; margin-bottom:12px;}
@@ -2790,7 +2792,7 @@ table thead th, table.nml-table th, table.mini-table th, table.users-table th, t
           <p class="sub" id="dashSub">Here's what's happening across the workflow.</p>
           <div class="fun-badges" id="dashBadges"></div>
         </div>
-        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div class="dash-actions">
           <div class="search-wrap">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
             <input type="search" id="globalSearch" placeholder="Search name, email, phone, source…" aria-label="Search cases by name, email, phone or source">

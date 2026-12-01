@@ -1237,6 +1237,59 @@ body:not(.mode-com) .com-only{display:none !important;}
 .sib-score-row .team{grid-column:1 / -1; font-size:11.5px; color:var(--text-faint);}
 .sib-score .good{color:var(--green);} .sib-score .warn{color:var(--amber);}
 .sib-score .mark{font-size:11px; font-weight:700; margin-left:4px;}
+/* My commission (Protection Advisers only) */
+#page-commission{--cmt-basic:#9aa8bd; --cmt-b1:var(--blue); --cmt-b2:var(--green); --cmt-bonus:var(--amber); --cmt-in-bg:#fff9db; --cmt-in-line:#e5d27a;}
+:root[data-theme="dark"] #page-commission{--cmt-basic:#5d6b82; --cmt-in-bg:#2e2a14; --cmt-in-line:#6b5d1f;}
+.cmt-head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cmt-year{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--text-muted)}
+.cmt-year select{font:inherit;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text)}
+.cmt-wrap{display:flex;flex-direction:column;gap:18px}
+.cmt-wrap h2,.cmt-h2{font-size:12px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);font-weight:700}
+.cmt-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.cmt-tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;min-width:0;box-shadow:var(--shadow-sm)}
+.cmt-tile .l{color:var(--text-muted);font-size:12px}
+.cmt-tile .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px;font-family:var(--fh)}
+.cmt-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;min-width:0;box-shadow:var(--shadow-sm)}
+details.cmt-panel>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.cmt-panel>summary::-webkit-details-marker{display:none}
+details.cmt-panel>summary::after{content:"Edit rules";color:var(--brand);font-weight:500;font-size:13px}
+details[open].cmt-panel>summary::after{content:"Hide"}
+.cmt-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.cmt-settings label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text-muted)}
+#page-commission input[type=number]{font:inherit;color:var(--text);background:var(--cmt-in-bg);border:1px solid var(--cmt-in-line);border-radius:6px;padding:7px 9px;width:100%;font-variant-numeric:tabular-nums;min-width:0}
+.cmt-note{font-size:12px;color:var(--text-muted);margin:10px 0 0}
+.cmt-scroll{overflow-x:auto}
+.cmt-table{border-collapse:collapse;width:100%;min-width:860px;font-variant-numeric:tabular-nums}
+.cmt-table th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);font-weight:700;text-align:right;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+.cmt-table td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+.cmt-table th:first-child,.cmt-table td:first-child{text-align:left}
+.cmt-table tbody tr{cursor:pointer}
+.cmt-table tbody tr:hover,.cmt-table tbody tr.sel{background:var(--brand-tint)}
+.cmt-table tr.qend td{border-bottom:2px solid var(--border)}
+.cmt-table td input[type=number]{width:112px;text-align:right}
+.cmt-table td.total{font-weight:700}
+.cmt-table tfoot td{font-weight:700;border-bottom:0;border-top:2px solid var(--text)}
+.cmt-pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:var(--brand-tint);color:var(--brand)}
+.cmt-pill.good{background:var(--green-bg);color:var(--green)}
+.cmt-pill.warn{background:var(--amber-bg);color:var(--amber)}
+.cmt-chart{display:flex;align-items:flex-end;gap:6px;height:200px;padding-top:8px}
+.cmt-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;cursor:pointer}
+.cmt-stack{width:100%;max-width:44px;display:flex;flex-direction:column-reverse;border-radius:3px 3px 0 0;overflow:hidden}
+.cmt-stack div{width:100%}
+.cmt-col .m{font-size:11px;color:var(--text-muted)}
+.cmt-col.sel .m{color:var(--text);font-weight:700}
+.cmt-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--text-muted)}
+.cmt-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.cmt-qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.cmt-q{border:1px solid var(--border);border-radius:var(--radius);padding:14px;background:var(--surface);min-width:0;box-shadow:var(--shadow-sm)}
+.cmt-q .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700}
+.cmt-bar{height:8px;border-radius:99px;background:var(--border);overflow:hidden;margin:8px 0 6px}
+.cmt-bar>div{height:100%;background:var(--cmt-bonus)}
+.cmt-q.won .cmt-bar>div{background:var(--green)}
+.cmt-q .s{font-size:12px;color:var(--text-muted)}
+.cmt-work .r{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}
+.cmt-work .r span:first-child{color:var(--text-muted);min-width:0}
+.cmt-work .r.t{font-weight:700;border-bottom:0;font-size:15px}
 /* My scorecard (Insights) */
 .sc-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap;}
 .sc-head .nml-note{flex:1 1 320px;}
@@ -2581,6 +2634,7 @@ table thead th, table.nml-table th, table.mini-table th, table.users-table th, t
         <button class="nav-tab prot-only" data-page="calendar" id="calendarTab">Calendar</button>
         <button class="nav-tab hidden prot-only" data-page="insights" id="insightsTab">Insights</button>
         <button class="nav-tab hidden prot-only" data-page="useful" id="usefulTab">Useful Info</button>
+        <button class="nav-tab hidden prot-only" data-page="commission" id="commTab">My commission</button>
         <button class="nav-tab sib-only" data-page="sib" id="sibTab">Cases</button>
         <button class="nav-tab sib-only hidden" data-page="sibInsights" id="sibInsightsTab">Insights</button>
         <button class="nav-tab com-only" data-page="com" id="comTab">Cases</button>
@@ -3023,6 +3077,55 @@ table thead th, table.nml-table th, table.mini-table th, table.users-table th, t
         </div>
         <div class="ci-status" id="refStatus"></div>
         <div id="refResults"></div>
+      </div>
+    </div>
+
+    <!-- ============= MY COMMISSION (Protection Advisers only) ============= -->
+    <div id="page-commission" class="hidden">
+      <div class="page-head">
+        <div><h1>My commission</h1><p class="sub">Type each month's banking in the yellow boxes. Everything else works itself out as you type. Only you can see this page.</p></div>
+        <div class="cmt-head-actions"><label class="cmt-year">Year <select id="ctYear" aria-label="Year"></select></label><button type="button" class="btn btn-secondary btn-sm" id="ctClear">Clear this year</button></div>
+      </div>
+      <div class="cmt-wrap">
+        <div class="cmt-tiles" id="ctTiles"></div>
+        <details class="cmt-panel" id="ctRules">
+          <summary>Pay rules</summary>
+          <div class="cmt-settings">
+            <label>Basic salary per month (£)<input id="ct_salary" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>No commission below (£)<input id="ct_t1" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Band 1 ends at (£)<input id="ct_t2" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Band 1 rate (%)<input id="ct_r1" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Band 2 rate, above Band 1 (%)<input id="ct_r2" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Quarterly bonus target (£)<input id="ct_tq" type="number" inputmode="decimal" min="0" step="any"></label>
+            <label>Quarterly bonus (£)<input id="ct_bq" type="number" inputmode="decimal" min="0" step="any"></label>
+          </div>
+          <p class="cmt-note" id="ctCapNote"></p>
+        </details>
+        <div class="cmt-panel">
+          <h2>Month by month</h2>
+          <div class="cmt-scroll">
+            <table class="cmt-table">
+              <thead><tr><th>Month</th><th>Banking</th><th>Salary</th><th id="ctH1">Band 1</th><th id="ctH2">Band 2</th><th>Commission</th><th>Bonus</th><th>Total pay</th><th>Next band</th></tr></thead>
+              <tbody id="ctRows"></tbody>
+              <tfoot id="ctFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+        <div class="cmt-panel">
+          <h2>Total pay by month</h2>
+          <div class="cmt-chart" id="ctChart" role="img" aria-label="Stacked bar chart of total pay for each month"></div>
+          <div class="cmt-legend">
+            <span><i style="background:var(--cmt-basic)"></i>Salary</span><span><i style="background:var(--cmt-b1)"></i>Band 1 commission</span>
+            <span><i style="background:var(--cmt-b2)"></i>Band 2 commission</span><span><i style="background:var(--cmt-bonus)"></i>Quarterly bonus</span>
+          </div>
+        </div>
+        <div><h2 class="cmt-h2">Quarterly bonus</h2><div class="cmt-qs" id="ctQs"></div></div>
+        <div class="cmt-panel">
+          <h2 id="ctWTitle">How the month is worked out</h2>
+          <div class="cmt-work" id="ctWork"></div>
+          <p class="cmt-note">Select any month in the table or chart to see its working.</p>
+        </div>
+        <p class="cmt-note" id="ctSaveNote"></p>
       </div>
     </div>
 
@@ -5089,6 +5192,7 @@ function enterApp(){
   document.getElementById('settingsTab').classList.remove('hidden');
   document.getElementById('insightsTab').classList.toggle('hidden', currentUser.role==='admin');
   document.getElementById('usefulTab').classList.toggle('hidden', currentUser.role!=='mapa' && currentUser.role!=='management');
+  syncCommAccess();
   document.getElementById('loginsTab').classList.toggle('hidden', currentUser.role!=='management');
   document.getElementById('sibInsightsTab').classList.remove('hidden');
 
@@ -5115,6 +5219,7 @@ document.querySelectorAll('.nav-tab').forEach(tab=>{
 function goPage(page){
   const speedT = performance.now(); requestAnimationFrame(()=> requestAnimationFrame(()=> speedPage(page, performance.now() - speedT)));
   if(/^nbr/.test(page) && page!=='nbrBoard' && currentUser && !nbrAccess()) page = 'nbrBoard';
+  if(page==='commission' && !commAccess()) page = 'dashboard';
   document.querySelectorAll('.nav-tab').forEach(t=> t.classList.toggle('active', t.dataset.page===page));
   document.getElementById('page-dashboard').classList.toggle('hidden', page!=='dashboard');
   document.getElementById('page-insights').classList.toggle('hidden', page!=='insights');
@@ -5131,9 +5236,11 @@ function goPage(page){
   });
   if(/^nbr/.test(page)){ startNbrListener(); renderNbrVisible(); }
   document.getElementById('page-useful').classList.toggle('hidden', page!=='useful');
+  document.getElementById('page-commission').classList.toggle('hidden', page!=='commission');
+  if(page==='commission') cmtOpen();
   if(page==='useful') showUsefulHome();
   document.getElementById('page-calendar').classList.toggle('hidden', page!=='calendar');
-  document.getElementById('daterangeWrap').style.visibility = (page==='calendar' || page==='useful' || page==='logins' || /^nbr/.test(page)) ? 'hidden' : '';
+  document.getElementById('daterangeWrap').style.visibility = (page==='calendar' || page==='useful' || page==='commission' || page==='logins' || /^nbr/.test(page)) ? 'hidden' : '';
   document.getElementById('page-settings').classList.toggle('hidden', page!=='settings');
   if(page==='settings'){
     const isMapa = currentUser.role==='mapa';
@@ -7601,6 +7708,7 @@ function openSibFromLead(key){
    seen" works), so keep ids as they are once published. date: the date shown.
    ---------------------------------------------------------------------------- */
 const WHATS_NEW = [
+  {id:'2026-12-01a', date:'2026-12-01', items:[ {text:"💷 <b>My commission</b>: a new tab just for Protection Advisers. Type each month's banking and it works out your band 1 and band 2 commission, quarterly bonus and total pay, with a chart and the working for any month. Set your own pay rules under <b>Edit rules</b>. Only you can see it, and it's saved to your login so it's the same on your phone and computer.", roles:['pa']} ]},
   {id:'2026-11-27c', date:'2026-11-27', items:[ {text:"⚡ <b>Faster start</b>: after a refresh the <b>✨ Ask Claude</b> button shows straight away, and your cases now load first, before Send in Blue, Commercial and New Business download in the background (one after another, so they don't hold up the cases)."} ]},
   {id:'2026-11-27b', date:'2026-11-27', items:[ {text:"🤖 <b>Ask Claude</b> can now read the Bible's <b>Address / notes</b> column (postcode, first line and notes such as policy types), plus Dept / ref, the Life column, when / how paid, Mums fee type and NPW notes, and the notes on NBR cases and NPWs.", roles:['admin','management']} ]},
   {id:'2026-11-27a', date:'2026-11-27', items:[ {text:"📒 <b>Signed-off written figures</b>: in <b>New Business → Advisors &amp; upload</b> you can type a past year's written total for each month and its totals by product (e.g. 2025 from last year's Salesboard). The Salesboard then shows those: <b>Written 2025</b> on the by-month view, and a <b>2025 totals</b> row under <b>written by product</b>.", roles:['admin','management']} ]},
@@ -7962,7 +8070,7 @@ const WHATS_NEW = [
   ]},
 ];
 function whatsNewKey(){ return 'plt_seenNews_' + (currentUser ? currentUser.id : ''); }
-function whatsNewFor(entry){ return entry.items.filter(i=> !i.roles || (currentUser && i.roles.includes(currentUser.role))); }
+function whatsNewFor(entry){ return entry.items.filter(i=> !i.roles || (currentUser && (i.roles.includes(currentUser.role) || (i.roles.includes('pa') && isProtAdviser(currentUser.id))))); }
 function showWhatsNew(all){
   let seen = ''; try{ seen = localStorage.getItem(whatsNewKey()) || ''; }catch(e){}
   const entries = WHATS_NEW.filter(e=> (all || e.id > seen) && whatsNewFor(e).length).slice(0, all ? 5 : 3);
@@ -8510,6 +8618,7 @@ db.ref('users').on('value', snap=>{
     if(!me){ logout(); toast('Your account has been removed. Please speak to Management.', 'error'); return; }
     syncComAccess(); syncSibAccess(); syncNbrAccess();
     document.getElementById('userRoleLbl').textContent = roleLabelFor(currentUser.id);
+    syncCommAccess();
     // Pick up name/role changes made in Settings without needing to log out
     if(me.role !== currentUser.role){
       Object.assign(currentUser, {name:me.name, role:me.role});
@@ -13712,6 +13821,99 @@ function setPinsTab(k){
 }
 document.querySelectorAll('[data-pins-tab]').forEach(b=> b.addEventListener('click', ()=> setPinsTab(b.dataset.pinsTab)));
 try{ setPinsTab(localStorage.getItem('plt_insTab') || 'score'); }catch(e){}
+/* ---- My commission (Protection Advisers only) ----
+   Mitch's commission tracker inside the dashboard. Each Protection Adviser keeps their own pay rules and each
+   month's banking. Saved to /commTracker/{userId} (only that adviser can read or write it), with a copy on this
+   device so it opens instantly and still works if the database can't be reached. */
+function commAccess(){ return !!currentUser && isProtAdviser(currentUser.id); }
+function syncCommAccess(){ const ok = commAccess(); document.getElementById('commTab').classList.toggle('hidden', !ok);
+  if(!ok){ cmtStop(); if(!document.getElementById('page-commission').classList.contains('hidden')) goPage('dashboard'); } }
+const CMT_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CMT_DEF_CFG = {salary:2500, t1:5000, t2:12500, r1:20, r2:30, tq:50000, bq:1500};
+const CMT = {uid:null, data:null, year:String(new Date().getFullYear()), sel:new Date().getMonth(), built:false, cloud:'', saveT:null};
+const cmtNum = v=>{ const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const cmtGbp = n=> '£'+Number(n).toLocaleString('en-GB', {minimumFractionDigits:0, maximumFractionDigits:2});
+const cmtPc = x=> (Math.round(x*1000)/10)+'%';
+function cmtLocalKey(){ return 'plt_commTracker_'+CMT.uid; }
+function cmtClean(d){ const cfg = Object.assign({}, CMT_DEF_CFG, d && d.cfg || {}), years = {};
+  Object.entries(d && d.years || {}).forEach(([y, arr])=>{ if(/^\d{4}$/.test(y) && arr && typeof arr==='object') years[y] = Array.from({length:12}, (_, i)=> arr[i]==null ? '' : String(arr[i])); });
+  Object.keys(cfg).forEach(k=> cfg[k] = String(cfg[k])); return {cfg, years, at: d && d.at || 0}; }
+function cmtBank(){ if(!CMT.data.years[CMT.year]) CMT.data.years[CMT.year] = Array(12).fill(''); return CMT.data.years[CMT.year]; }
+function cmtOpen(){ if(!commAccess()) return;
+  if(CMT.uid !== currentUser.id){ cmtStop(); CMT.uid = currentUser.id; CMT.built = false;
+    let local = null; try{ local = JSON.parse(localStorage.getItem(cmtLocalKey()) || 'null'); }catch(e){}
+    CMT.data = cmtClean(local); CMT.cloud = 'loading';
+    db.ref('commTracker/'+CMT.uid).on('value', snap=>{ const v = snap.val(); CMT.cloud = 'ok';
+      if(v && (v.at || 0) >= (CMT.data.at || 0)){ CMT.data = cmtClean(v); try{ localStorage.setItem(cmtLocalKey(), JSON.stringify(CMT.data)); }catch(e){} if(!cmtEditing()) cmtFill(); cmtRender(); }
+      else if(CMT.data.at) cmtSaveNow(); else cmtRender(); },
+      ()=>{ CMT.cloud = 'off'; cmtRender(); }); }
+  if(!CMT.built) cmtBuild(); cmtFill(); cmtRender(); }
+function cmtStop(){ if(CMT.uid) db.ref('commTracker/'+CMT.uid).off(); CMT.uid = null; CMT.data = null; CMT.built = false; }
+function cmtEditing(){ const a = document.activeElement; return !!a && a.closest && !!a.closest('#page-commission') && a.tagName==='INPUT'; }
+function cmtSave(){ CMT.data.at = Date.now(); try{ localStorage.setItem(cmtLocalKey(), JSON.stringify(CMT.data)); }catch(e){} clearTimeout(CMT.saveT); CMT.saveT = setTimeout(cmtSaveNow, 700); }
+function cmtSaveNow(){ if(!CMT.uid || !CMT.data) return; const uid = CMT.uid;
+  db.ref('commTracker/'+uid).set({cfg:CMT.data.cfg, years:CMT.data.years, at:CMT.data.at || Date.now()}).then(()=>{ if(CMT.uid===uid){ CMT.cloud = 'ok'; cmtSaveNote(); } }).catch(()=>{ if(CMT.uid===uid){ CMT.cloud = 'off'; cmtSaveNote(); } }); }
+function cmtSaveNote(){ const el = document.getElementById('ctSaveNote'); if(!el) return;
+  el.textContent = CMT.cloud==='off' ? 'Saved on this device only for now (your login’s copy couldn’t be reached). It will keep working here.' : 'Saved to your login, so it’s the same on your phone and computer.'; }
+function cmtBuild(){ const rows = document.getElementById('ctRows'); rows.innerHTML = '';
+  for(let i = 0; i < 12; i++){ const tr = document.createElement('tr'); tr.tabIndex = 0; tr.dataset.i = i; if(i%3===2) tr.className = 'qend';
+    tr.innerHTML = `<td>${CMT_MONTHS[i]} <span class="cmt-pill" style="margin-left:4px">Q${Math.floor(i/3)+1}</span></td><td><input type="number" inputmode="decimal" min="0" step="any" id="ctB${i}" aria-label="Banking for ${CMT_MONTHS[i]}"></td>`+
+      '<td data-f="sal"></td><td data-f="b1"></td><td data-f="b2"></td><td data-f="com"></td><td data-f="bonus"></td><td data-f="total" class="total"></td><td data-f="next"></td>';
+    rows.appendChild(tr); const inp = tr.querySelector('input');
+    inp.addEventListener('input', ()=>{ cmtBank()[i] = inp.value; CMT.sel = i; cmtSave(); cmtRender(); });
+    tr.addEventListener('click', ()=>{ CMT.sel = i; cmtRender(); });
+    tr.addEventListener('keydown', e=>{ if(e.target.tagName==='TR' && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); CMT.sel = i; cmtRender(); } }); }
+  CMT.built = true; }
+const CMT_MAP = {ct_salary:'salary', ct_t1:'t1', ct_t2:'t2', ct_r1:'r1', ct_r2:'r2', ct_tq:'tq', ct_bq:'bq'};
+Object.keys(CMT_MAP).forEach(id=> document.getElementById(id).addEventListener('input', e=>{ if(!CMT.data) return; CMT.data.cfg[CMT_MAP[id]] = e.target.value; cmtSave(); cmtRender(); }));
+document.getElementById('ctYear').addEventListener('change', e=>{ CMT.year = e.target.value; cmtFill(); cmtRender(); });
+document.getElementById('ctClear').addEventListener('click', ()=>{ if(!CMT.data) return; if(!confirm('Clear all the banking figures for '+CMT.year+'? Your pay rules stay as they are.')) return; CMT.data.years[CMT.year] = Array(12).fill(''); cmtSave(); cmtFill(); cmtRender(); });
+function cmtFill(){ if(!CMT.data) return; Object.keys(CMT_MAP).forEach(id=> document.getElementById(id).value = CMT.data.cfg[CMT_MAP[id]]);
+  const bank = cmtBank(); for(let i = 0; i < 12; i++){ const el = document.getElementById('ctB'+i); if(el) el.value = bank[i]; }
+  const now = new Date().getFullYear(), ys = new Set([String(now - 1), String(now), String(now + 1), ...Object.keys(CMT.data.years), CMT.year]);
+  document.getElementById('ctYear').innerHTML = [...ys].sort().map(y=> `<option value="${y}" ${y===CMT.year ? 'selected' : ''}>${y}</option>`).join(''); }
+function cmtCalc(){ const c = CMT.data.cfg, t1 = cmtNum(c.t1), t2 = Math.max(cmtNum(c.t2), t1), r1 = cmtNum(c.r1)/100, r2 = cmtNum(c.r2)/100, sal = cmtNum(c.salary), bank = cmtBank(), m = [];
+  for(let i = 0; i < 12; i++){ const raw = bank[i], has = raw!=='' && raw!=null && isFinite(parseFloat(raw)), b = has ? parseFloat(raw) : 0;
+    const b1 = Math.max(0, Math.min(b, t2) - t1)*r1, b2 = Math.max(0, b - t2)*r2; m.push({i, has, b, sal, b1, b2, com:b1 + b2, bonus:0}); }
+  const q = []; for(let k = 0; k < 4; k++){ let sum = 0; for(let j = 0; j < 3; j++) sum += m[k*3 + j].b; const won = sum > cmtNum(c.tq); m[k*3 + 2].bonus = won ? cmtNum(c.bq) : 0; q.push({q:k, sum, won, need:Math.max(0, cmtNum(c.tq) - sum)}); }
+  m.forEach(x=>{ x.total = x.sal + x.com + x.bonus; x.next = !x.has ? '' : (x.b < t1 ? t1 - x.b : (x.b <= t2 ? t2 - x.b : null)); });
+  return {m, q, t1, t2, r1, r2}; }
+function cmtTile(l, v){ return `<div class="cmt-tile"><div class="l">${esc(l)}</div><div class="v">${v}</div></div>`; }
+function cmtRender(){ if(!CMT.data || !CMT.built || document.getElementById('page-commission').classList.contains('hidden')) return;
+  const R = cmtCalc(), c = CMT.data.cfg, sel = CMT.sel;
+  document.getElementById('ctH1').textContent = 'Band 1 ('+cmtPc(R.r1)+')'; document.getElementById('ctH2').textContent = 'Band 2 ('+cmtPc(R.r2)+')';
+  document.getElementById('ctCapNote').textContent = 'Nothing is paid on the first '+cmtGbp(R.t1)+'. Band 1 pays '+cmtPc(R.r1)+' up to '+cmtGbp(R.t2)+', worth at most '+cmtGbp((R.t2 - R.t1)*R.r1)+' a month. Band 2 pays '+cmtPc(R.r2)+' on everything above. The quarterly bonus is paid in the last month of the quarter when banking is above the target.';
+  const tot = {b:0, sal:0, b1:0, b2:0, com:0, bonus:0, total:0}; let mm = 0; const trs = document.getElementById('ctRows').children;
+  R.m.forEach((m, i)=>{ const tr = trs[i]; tr.classList.toggle('sel', i===sel); const set = (f, v)=> tr.querySelector(`[data-f="${f}"]`).innerHTML = v;
+    set('sal', cmtGbp(m.sal)); set('b1', m.has ? cmtGbp(m.b1) : '–'); set('b2', m.has ? cmtGbp(m.b2) : '–'); set('com', m.has ? cmtGbp(m.com) : '–');
+    set('bonus', m.bonus > 0 ? `<span class="cmt-pill good">${cmtGbp(m.bonus)}</span>` : (i%3===2 ? '–' : '')); set('total', cmtGbp(m.total));
+    set('next', !m.has ? '' : (m.next===null ? '<span class="cmt-pill good">Top band</span>' : cmtGbp(m.next)+' to go'));
+    Object.keys(tot).forEach(k=> tot[k] += m[k]); if(m.total > mm) mm = m.total; });
+  document.getElementById('ctFoot').innerHTML = `<tr><td>Year</td><td>${cmtGbp(tot.b)}</td><td>${cmtGbp(tot.sal)}</td><td>${cmtGbp(tot.b1)}</td><td>${cmtGbp(tot.b2)}</td><td>${cmtGbp(tot.com)}</td><td>${cmtGbp(tot.bonus)}</td><td>${cmtGbp(tot.total)}</td><td></td></tr>`;
+  const filled = R.m.filter(m=> m.has).length;
+  document.getElementById('ctTiles').innerHTML = cmtTile('Total banked', cmtGbp(tot.b)) + cmtTile('Commission earned', cmtGbp(tot.com)) + cmtTile('Quarterly bonuses', cmtGbp(tot.bonus)) + cmtTile('Total pay', cmtGbp(tot.total)) +
+    cmtTile('Average commission per month with banking', filled ? cmtGbp(tot.com/filled) : '–');
+  const ch = document.getElementById('ctChart'); ch.innerHTML = '';
+  R.m.forEach((m, i)=>{ const col = document.createElement('div'); col.className = 'cmt-col' + (i===sel ? ' sel' : '');
+    col.title = CMT_MONTHS[i]+': '+cmtGbp(m.total)+' total ('+cmtGbp(m.sal)+' salary, '+cmtGbp(m.com)+' commission, '+cmtGbp(m.bonus)+' bonus)';
+    const st = document.createElement('div'); st.className = 'cmt-stack';
+    [['sal','--cmt-basic'], ['b1','--cmt-b1'], ['b2','--cmt-b2'], ['bonus','--cmt-bonus']].forEach(([k, v])=>{ const h = mm ? m[k]/mm*150 : 0; if(h <= 0) return; const d = document.createElement('div'); d.style.height = h+'px'; d.style.background = 'var('+v+')'; st.appendChild(d); });
+    col.appendChild(st); const l = document.createElement('div'); l.className = 'm'; l.textContent = CMT_MONTHS[i].slice(0, 3); col.appendChild(l);
+    col.addEventListener('click', ()=>{ CMT.sel = i; cmtRender(); }); ch.appendChild(col); });
+  document.getElementById('ctQs').innerHTML = R.q.map(q=>{ const pct = cmtNum(c.tq) > 0 ? Math.min(100, q.sum/cmtNum(c.tq)*100) : 0;
+    return `<div class="cmt-q${q.won ? ' won' : ''}"><div class="h"><span>Q${q.q+1} <span style="color:var(--text-muted);font-weight:500">${['Jan–Mar','Apr–Jun','Jul–Sep','Oct–Dec'][q.q]}</span></span>`+
+      (q.won ? `<span class="cmt-pill good">${cmtGbp(cmtNum(c.bq))} earned</span>` : '<span class="cmt-pill warn">Not yet</span>')+'</div>'+
+      `<div style="font-size:18px;font-weight:700;font-variant-numeric:tabular-nums">${cmtGbp(q.sum)}</div><div class="cmt-bar"><div style="width:${pct}%"></div></div>`+
+      `<div class="s">${q.won ? 'Above the '+cmtGbp(cmtNum(c.tq))+' target' : 'Needs more than '+cmtGbp(q.need)+' more banking'}</div></div>`; }).join('');
+  const m = R.m[sel]; document.getElementById('ctWTitle').textContent = 'How '+CMT_MONTHS[sel]+' '+CMT.year+' is worked out'; let w = '';
+  const r = (a, b, cl)=> w += `<div class="r${cl || ''}"><span>${a}</span><span>${b}</span></div>`;
+  if(!m.has) r('Banking', 'No figure entered yet');
+  else { r('Banking', cmtGbp(m.b)); r('First '+cmtGbp(R.t1)+' (no commission)', cmtGbp(Math.min(m.b, R.t1))+' × 0% = £0');
+    r('Band 1: '+cmtGbp(R.t1)+' to '+cmtGbp(R.t2), cmtGbp(Math.max(0, Math.min(m.b, R.t2) - R.t1))+' × '+cmtPc(R.r1)+' = '+cmtGbp(m.b1));
+    r('Band 2: above '+cmtGbp(R.t2), cmtGbp(Math.max(0, m.b - R.t2))+' × '+cmtPc(R.r2)+' = '+cmtGbp(m.b2)); r('Commission', cmtGbp(m.com)); }
+  r('Basic salary', cmtGbp(m.sal));
+  if(sel%3===2){ const q = R.q[Math.floor(sel/3)]; r('Quarterly bonus (Q'+(q.q+1)+' banking '+cmtGbp(q.sum)+')', cmtGbp(m.bonus)); }
+  r('Total pay', cmtGbp(m.total), ' t'); document.getElementById('ctWork').innerHTML = w; cmtSaveNote(); }
 /* ---- My scorecard (Insights) ----
    A MAPA's figures for the calendar year (January to December) next to the team's: banked by product from the Bible,
    protection conversion by client, how long cases take, NPWs and fees still to come (see scBibleStats), and how

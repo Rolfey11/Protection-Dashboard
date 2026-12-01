@@ -142,6 +142,130 @@
         ".write": "auth != null && (root.child('members').child(auth.uid).val() === $userId || root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management')",
         ".validate": "newData.isString() && newData.val().length <= 100000"
       }
+    },
+    "holiday": {
+      "req": {
+        ".read": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management'",
+        "$userId": {
+          ".read": "auth != null && (root.child('members').child(auth.uid).val() === $userId || root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management')",
+          "$rid": {
+            ".write": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management' || auth != null && root.child('members').child(auth.uid).val() === $userId && newData.exists() && (!data.exists() && newData.child('status').val() === 'pend' || data.child('status').val() === 'pend' && newData.child('status').val() === 'can')",
+            ".validate": "newData.hasChildren(['from','to','code','status','at'])",
+            "from": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+            },
+            "to": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.val() >= newData.parent().child('from').val()"
+            },
+            "code": {
+              ".validate": "newData.isString() && newData.val().matches(/^(AL|SICK|TOIL|MED|TRN|COMP|BDAY|UNP|FAM)$/)"
+            },
+            "half": {
+              ".validate": "newData.isString() && newData.val().matches(/^(am|pm)$/)"
+            },
+            "status": {
+              ".validate": "newData.isString() && newData.val().matches(/^(pend|ok|no|can)$/)"
+            },
+            "note": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "reply": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "by": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "dBy": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "dAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "days": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 400"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      },
+      "plan": {
+        ".read": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).exists()",
+        "$rid": {
+          ".write": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management' || auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).exists() && (newData.exists() && newData.child('u').val() === root.child('members').child(auth.uid).val() && newData.child('s').val() === 'pend' && (!data.exists() || data.child('u').val() === root.child('members').child(auth.uid).val() && data.child('s').val() === 'pend') || !newData.exists() && data.child('u').val() === root.child('members').child(auth.uid).val() && data.child('s').val() === 'pend')",
+          ".validate": "newData.hasChildren(['u','f','t','s','k'])",
+          "u": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "f": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+          },
+          "t": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+          },
+          "h": {
+            ".validate": "newData.isString() && newData.val().matches(/^(am|pm)?$/)"
+          },
+          "s": {
+            ".validate": "newData.isString() && newData.val().matches(/^(pend|ok)$/)"
+          },
+          "k": {
+            ".validate": "newData.isString() && newData.val().matches(/^(AL|TOIL|TRN|BDAY|UNP|OFF|SICK|MED|COMP|FAM)$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "people": {
+        ".read": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management'",
+        ".write": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management'",
+        "$userId": {
+          ".read": "auth != null && root.child('members').child(auth.uid).val() === $userId",
+          "y": {
+            "$y": {
+              ".validate": "$y.matches(/^[0-9]{4}$/)",
+              "ent": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60"
+              },
+              "carry": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "settings": {
+        ".read": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).exists()",
+        ".write": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management'",
+        "defEnt": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60"
+        },
+        "maxOff": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20"
+        },
+        "carryMax": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20"
+        },
+        "off": {
+          "$userId": {
+            ".validate": "newData.val() === true"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

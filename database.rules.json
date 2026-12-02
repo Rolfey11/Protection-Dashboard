@@ -294,6 +294,9 @@
           "noAllow": {
             ".validate": "newData.isString() && newData.val().matches(/^(Director|Self-employed)$/)"
           },
+          "admin": {
+            ".validate": "newData.isBoolean()"
+          },
           "$other": {
             ".validate": false
           }

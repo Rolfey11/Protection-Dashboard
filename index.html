@@ -738,11 +738,14 @@ html.rail-mini .siderail .nav-tab,html.rail-mini .siderail .mode-switch button{j
 html.rail-mini .siderail .hol-badge{position:absolute; margin:0; transform:translate(12px,-10px); padding:0 5px; font-size:10px;}
 .hol-AL{--hc:var(--brand);}.hol-SICK{--hc:var(--red);}.hol-TOIL{--hc:var(--blue);}.hol-MED{--hc:var(--violet);}.hol-TRN{--hc:var(--teal);}.hol-COMP{--hc:var(--indigo);}.hol-BDAY{--hc:var(--amber);}.hol-UNP{--hc:var(--text-faint);}.hol-FAM{--hc:var(--green);}.hol-KIT{--hc:var(--brand-light);}.hol-OTH{--hc:var(--ink-2);}.hol-OFF{--hc:var(--text-muted);}
 .hol-team{font:700 12.5px var(--fh); color:var(--brand); padding:8px 0 2px; display:flex; gap:6px; align-items:center;}.hol-team span{font-weight:600; color:var(--text-muted);}
-.hol-who{display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 8px; align-items:center; min-width:190px;}
+.hol-who{display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 8px; align-items:center; min-width:250px;}
 .hol-who .hol-av{grid-row:span 2;}.hol-who span{font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .hol-tbl select.hol-dept,.hol-tbl input.hol-dept{width:160px; text-align:left; padding:4px 8px; font-size:12.5px;}
 .hol-tbl td select.hol-in{text-align:left;}
 .hol-del{display:inline-flex; gap:6px; align-items:center; color:var(--red);}.hol-del.sure{background:var(--red); color:#fff; border-color:var(--red);}
+.hol-sub{font:700 12px var(--fh); color:var(--text-muted); border-top:2.5px solid var(--text); margin-top:6px; padding:6px 0 2px; display:flex; gap:6px;}.hol-sub span{font-weight:600;}
+.hol-tbl td.hol-tsub{text-align:left; font:700 12px var(--fh); color:var(--text-muted); border-top:2.5px solid var(--text);}
+.hol-deptrow{display:flex; gap:8px; align-items:center;}.hol-adm{display:inline-flex !important; gap:5px; align-items:center; font-size:12px; font-weight:600; color:var(--text-muted); white-space:nowrap; cursor:pointer;}
 .hol-tbl td.hol-tteam{text-align:left; font:700 12.5px var(--fh); color:var(--brand); background:var(--bg);}
 textarea.hol-in{font:inherit; font-size:14px; resize:vertical;}
 .hol-head-actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
@@ -7933,8 +7936,8 @@ const holPl = n=> n+' day'+(n===1 ? '' : 's');
 /* ---- people ---- */
 // The roster: everyone on holiday/staff, or (before anyone sets it up) every dashboard colleague.
 function holRoster(){ const st = HOL.staff || {};
-  if(Object.keys(st).length) return Object.entries(st).filter(([, p])=> p && p.name).map(([pid, p])=> ({pid, name:p.name, team:p.team || 'Team', order:+p.order || 0, uid:p.uid || '', noAllow:p.noAllow || ''}))
-    .sort((a, b)=> holTeamRank(a.team) - holTeamRank(b.team) || a.order - b.order || a.name.localeCompare(b.name));
+  if(Object.keys(st).length) return Object.entries(st).filter(([, p])=> p && p.name).map(([pid, p])=> ({pid, name:p.name, team:p.team || 'Team', admin:!!p.admin, order:+p.order || 0, uid:p.uid || '', noAllow:p.noAllow || ''}))
+    .sort((a, b)=> holTeamRank(a.team) - holTeamRank(b.team) || a.admin - b.admin || a.order - b.order || a.name.localeCompare(b.name));
   const off = holSet().off || {};
   return Object.entries(USERS).filter(([id, u])=> u && u.name && !off[id]).map(([id, u])=> ({pid:id, name:u.name, team:'Team', order:0, uid:id, noAllow:''})).sort((a, b)=> a.name.localeCompare(b.name)); }
 function holTeams(){ const st = HOL.staff || {}, seen = new Map();
@@ -7943,7 +7946,10 @@ function holTeams(){ const st = HOL.staff || {}, seen = new Map();
 function holTeamRank(t){ const i = holTeams().indexOf(t); return i<0 ? 99 : i; }
 const holPerson = pid=> holRoster().find(p=> p.pid===pid) || (USERS[pid] ? {pid, name:USERS[pid].name, team:'Team', uid:pid, noAllow:''} : {pid, name:'(not on the tracker)', team:'Team', uid:'', noAllow:''});
 const holUid = pid=> { const p = (HOL.staff || {})[pid]; return p ? (p.uid || '') : (USERS[pid] ? pid : ''); };
-const holTeamOf = pid=> ((HOL.staff || {})[pid] || {}).team || 'Team';
+// Clashes and limits work per group: a department, or the admin team within it (e.g. "Frimley admin").
+const holGroupName = (team, admin)=> (team || 'Team') + (admin ? ' admin' : '');
+const holGroupOf = pid=> { const p = (HOL.staff || {})[pid] || {}; return holGroupName(p.team, p.admin); };
+function holGroups(){ const out = []; for(const p of holRoster()){ const g = holGroupName(p.team, p.admin); if(!out.includes(g)) out.push(g); } return out; }
 function holMyPid(){ if(!currentUser) return null; const st = HOL.staff || {}; const hit = Object.entries(st).find(([, p])=> p && p.uid===currentUser.id); return hit ? hit[0] : (st[currentUser.id] || !Object.keys(st).length ? currentUser.id : null); }
 const HOL_AVC = ['--brand','--blue','--teal','--violet','--amber','--green','--indigo','--red'];
 function holAv(pid){ const n = holPerson(pid).name, h = [...String(pid)].reduce((a, c)=> a + c.charCodeAt(0), 0);
@@ -7968,8 +7974,8 @@ function holEntries(){ const out = [], me = holMyPid();
   for(const r of holReqs(me)) if(r.status==='ok' || r.status==='pend') out.push({u:me, f:r.from, t:r.to, h:r.half||'', s:r.status, k:r.code});
   return out; }
 const holMax = team=> { const s = holSet(); return +((s.teamMax || {})[holTeamKey(team)] || s.maxOff); };
-function holOffOn(day, entries, notU, team){ return entries.filter(e=> e.u!==notU && e.k!=='SICK' && day>=e.f && day<=e.t && (!team || holTeamOf(e.u)===team)); }
-function holClashes(r, pid){ const ents = holEntries(), out = [], team = holTeamOf(pid), mx = holMax(team);
+function holOffOn(day, entries, notU, group){ return entries.filter(e=> e.u!==notU && e.k!=='SICK' && day>=e.f && day<=e.t && (!group || holGroupOf(e.u)===group)); }
+function holClashes(r, pid){ const ents = holEntries(), out = [], team = holGroupOf(pid), mx = holMax(team);
   for(let d = toDate(r.from); d <= toDate(r.to); d.setDate(d.getDate()+1)){ if(!holWork(d)) continue; const s = isoDay(d), o = holOffOn(s, ents, pid, team);
     if(o.length >= mx) out.push([s, o.map(e=> holPerson(e.u).name.split(' ')[0])]); }
   return out; }
@@ -8013,15 +8019,17 @@ function holPlanner(){ const [y, m] = HOL.ym, n = new Date(y, m+1, 0).getDate(),
   const ds = [...Array(n)].map((_, i)=> new Date(y, m, i+1)), grouped = mg && roster.some(p=> p.team!=='Team');
   let h = `<div class="hol-r" style="--n:${n}"><span></span>${ds.map(d=> `<div class="hol-dh ${d.getDay()%6===0?'we':''} ${HOL_BH.has(isoDay(d))?'bh':''}">${'SMTWTFS'[d.getDay()]}<b>${d.getDate()}</b></div>`).join('')}</div>`;
   const teams = [...new Set(roster.map(p=> p.team))];
-  for(const team of teams){ const ppl = roster.filter(p=> p.team===team), mx = holMax(team);
-    if(grouped) h += `<div class="hol-team">${esc(team)} <span>${ppl.length}</span></div>`;
+  for(const team of teams){ const all = roster.filter(p=> p.team===team);
+    if(grouped) h += `<div class="hol-team">${esc(team)} <span>${all.length}</span></div>`;
+   for(const adm of [false, true]){ const ppl = all.filter(p=> !!p.admin===adm), grp = holGroupName(team, adm), mx = holMax(grp); if(!ppl.length) continue;
+    if(adm && grouped) h += `<div class="hol-sub">Admin <span>${ppl.length}</span></div>`;
     for(const p of ppl){ h += `<div class="hol-r" style="--n:${n}"><span class="hol-nm">${holAv(p.pid)}${esc(p.name)}</span>${ds.map(d=>{ const s = isoDay(d), bh = HOL_BH.has(s), we = d.getDay()%6===0;
         const e = (!we && !bh) ? ents.find(x=> x.u===p.pid && s>=x.f && s<=x.t) : null; let cls = 'hol-cell'+(we?' we':'')+(bh?' bh':'')+(s===today?' today':''), t = '', tip = p.name+' · '+holFmt(s);
         if(e){ cls += ' f hol-'+e.k+(e.s==='pend'?' p':''); t = e.k==='AL' ? '' : e.k==='OFF' ? '' : e.k[0]; tip += ' · '+(HOL_NAME[e.k] || 'Off')+(e.s==='pend' ? ' (waiting)' : '');
           if(e.h && (e.f===e.t || (s===e.f && e.h==='pm') || (s===e.t && e.h==='am'))) cls += ' '+e.h; }
         else if(bh) tip += ' · Bank holiday';
         return `<div class="${cls}" title="${esc(tip)}">${esc(t)}</div>`; }).join('')}</div>`; }
-    if(mg) h += `<div class="hol-r" style="--n:${n}"><span class="hol-nm" style="color:var(--text-muted);font-weight:500;font-size:11.5px">More than ${mx} off${grouped ? ' in '+esc(team) : ''}</span>${ds.map(d=>{ const c = holWork(d) ? holOffOn(isoDay(d), ents, null, grouped ? team : null).length : 0; return `<div class="hol-clash ${c>mx?'x':''}" title="${c} off"></div>`; }).join('')}</div>`; }
+    if(mg) h += `<div class="hol-r" style="--n:${n}"><span class="hol-nm" style="color:var(--text-muted);font-weight:500;font-size:11.5px">More than ${mx} off${grouped ? ' in '+esc(adm ? 'admin' : team) : ''}</span>${ds.map(d=>{ const c = holWork(d) ? holOffOn(isoDay(d), ents, null, grouped ? grp : null).length : 0; return `<div class="hol-clash ${c>mx?'x':''}" title="${c} off"></div>`; }).join('')}</div>`; } }
   return `<section class="hol-panel"><div class="hol-ph"><h2>${mg ? 'Team planner' : 'My calendar'}</h2><div class="hol-mnav"><button type="button" data-holm="-1" aria-label="Previous month">‹</button><b>${esc(dfmt({month:'long', year:'numeric'}).format(new Date(y, m, 1)))}</b><button type="button" data-holm="1" aria-label="Next month">›</button></div></div>
     <div class="hol-scroll"><div class="hol-plan">${roster.length ? h : '<div class="hol-empty">'+(mg ? 'Nobody is on the tracker yet.' : 'You\'re not on the holiday tracker yet.')+'</div>'}</div></div>
     <div class="hol-legend">${HOL_CODES.map(c=> `<span class="hol-${c[0]}"><i></i>${esc(c[1])}</span>`).join('')}<span><i style="background:repeating-linear-gradient(135deg,var(--text-muted) 0 3px,transparent 3px 6px)"></i>Waiting for approval</span><span><i style="background:repeating-linear-gradient(135deg,var(--brand-tint) 0 3px,var(--border) 3px 6px)"></i>Bank holiday</span></div></section>`; }
@@ -8056,8 +8064,8 @@ function holApprTab(){ const list = []; for(const pid in HOL.req) for(const r of
       <div class="act"><button type="button" class="btn btn-primary btn-sm" data-holok="${esc(r.uid)}|${esc(r.id)}">Approve</button><button type="button" class="btn btn-secondary btn-sm" style="color:var(--red)" data-holno="${esc(r.uid)}|${esc(r.id)}">Decline</button><input class="hol-in" id="holr_${esc(r.id)}" maxlength="200" placeholder="Note to ${esc(p.name.split(' ')[0])} (optional)"></div></div>`; }).join('') : '<div class="hol-empty">All caught up. New requests will appear here, and in your bell.</div>'}</section>`; }
 const holPersonOpts = sel=> holRoster().map(p=> `<option value="${esc(p.pid)}" ${p.pid===sel?'selected':''}>${esc(p.name)}${p.team!=='Team' ? ' ('+esc(p.team)+')' : ''}</option>`).join('');
 function holTeamTab(){ const yr = HOL.year, rows = holRoster(), teams = [...new Set(rows.map(p=> p.team))];
-  return `<section class="hol-panel"><div class="hol-ph"><h2>Team totals ${yr}</h2><span class="sub">Annual leave days · click a name to see their bookings</span></div><div class="hol-scroll"><table class="hol-tbl"><thead><tr><th>Name</th><th>Allowance</th><th>Taken</th><th>Booked</th><th>Waiting</th><th>Left</th><th>Sick</th><th>Lieu left</th></tr></thead><tbody>${teams.map(team=> (teams.length>1 || team!=='Team' ? `<tr><td colspan="8" class="hol-tteam">${esc(team)}</td></tr>` : '') + rows.filter(p=> p.team===team).map(p=>{ const t = holBal(p.pid, yr), open = HOL.open===p.pid;
-    return `<tr class="click" data-holopen="${esc(p.pid)}"><td><div style="display:flex;gap:8px;align-items:center">${holAv(p.pid)}<div>${esc(p.name)}${t.none ? '' : `<div class="hol-bar"><i style="width:${t.total ? Math.min(100, (t.taken+t.booked)/t.total*100) : 0}%"></i></div>`}</div></div></td>${t.none ? `<td colspan="5" style="text-align:center;color:var(--text-muted)">${esc(t.none)} · ${t.taken+t.booked} days off</td>` : `<td>${t.total}</td><td>${t.taken}</td><td>${t.booked}</td><td>${t.pend || '–'}</td><td><b style="color:${t.left<3 ? 'var(--red)' : 'inherit'}">${t.left}</b></td>`}<td>${t.sick || '–'}</td><td>${t.earned || t.toil ? t.lieuLeft : '–'}</td></tr>`
+  return `<section class="hol-panel"><div class="hol-ph"><h2>Team totals ${yr}</h2><span class="sub">Annual leave days · click a name to see their bookings</span></div><div class="hol-scroll"><table class="hol-tbl"><thead><tr><th>Name</th><th>Allowance</th><th>Taken</th><th>Booked</th><th>Waiting</th><th>Left</th><th>Sick</th><th>Lieu left</th></tr></thead><tbody>${teams.map(team=> (teams.length>1 || team!=='Team' ? `<tr><td colspan="8" class="hol-tteam">${esc(team)}</td></tr>` : '') + rows.filter(p=> p.team===team).map((p, i, arr)=>{ const sub = p.admin && (i===0 || !arr[i-1].admin) ? `<tr><td colspan="8" class="hol-tsub">${esc(team)} admin</td></tr>` : ''; const t = holBal(p.pid, yr), open = HOL.open===p.pid;
+    return sub + `<tr class="click" data-holopen="${esc(p.pid)}"><td><div style="display:flex;gap:8px;align-items:center">${holAv(p.pid)}<div>${esc(p.name)}${t.none ? '' : `<div class="hol-bar"><i style="width:${t.total ? Math.min(100, (t.taken+t.booked)/t.total*100) : 0}%"></i></div>`}</div></div></td>${t.none ? `<td colspan="5" style="text-align:center;color:var(--text-muted)">${esc(t.none)} · ${t.taken+t.booked} days off</td>` : `<td>${t.total}</td><td>${t.taken}</td><td>${t.booked}</td><td>${t.pend || '–'}</td><td><b style="color:${t.left<3 ? 'var(--red)' : 'inherit'}">${t.left}</b></td>`}<td>${t.sick || '–'}</td><td>${t.earned || t.toil ? t.lieuLeft : '–'}</td></tr>`
       + (open ? `<tr><td colspan="8" style="white-space:normal;text-align:left;background:var(--bg)">${holReqs(p.pid).filter(r=> r.from.slice(0,4)===String(yr) || r.to.slice(0,4)===String(yr)).sort((a, b)=> b.from.localeCompare(a.from)).map(r=> holReqRow(r, false)).join('') || '<div class="hol-empty">Nothing booked in '+yr+'.</div>'}${holLieu(p.pid).length ? '<div style="margin-top:8px;font-size:12.5px;color:var(--text-muted)"><b>Lieu days earned:</b> '+holLieu(p.pid).sort((a, b)=> String(a.d).localeCompare(String(b.d))).map(l=> esc(l.ev || 'Event')+' ('+esc(l.d ? holFmt(l.d) : '?')+(l.pay ? ', paid' : '')+')').join(' · ')+'</div>' : ''}</td></tr>` : ''); }).join('')).join('')}</tbody></table></div></section>
    <div class="hol-grid"><section class="hol-panel"><form class="hol-form" id="holManual" style="margin:0;padding:0;border:0"><h3>Add an entry for a colleague</h3><p style="margin:0;font-size:12.5px;color:var(--text-muted)">For sickness, colleagues without a log-in, or leave agreed in person. It goes in as approved.</p>
      <div class="hol-f2"><label>Colleague<select id="hol_mwho">${holPersonOpts()}</select></label><label>Type<select id="hol_mcode">${HOL_CODES.map(c=> `<option value="${c[0]}" ${c[0]==='SICK'?'selected':''}>${c[0]} · ${esc(c[1])}</option>`).join('')}</select></label></div>
@@ -8075,7 +8083,7 @@ function holPeopleTab(){ const yr = HOL.year, s = holSet(), prev = yr - 1, roste
   const deptOpts = v=> (v==='Team' || !v ? '<option value="Team" selected>No department</option>' : '') + depts.map(t=> `<option value="${esc(t)}" ${t===v?'selected':''}>${esc(t)}</option>`).join('') + '<option value="__new">New department…</option>';
   const naOpts = v=> ['', 'Director', 'Self-employed'].map(o=> `<option value="${o}" ${o===v?'selected':''}>${o || 'Days'}</option>`).join('');
   return `<section class="hol-panel"><div class="hol-ph"><h2>Colleagues & allowances ${yr}</h2><span class="sub">${real ? 'Changes save as you go' : 'Showing everyone with a dashboard log-in. Pick each person\'s department, or add colleagues below.'}</span></div><div class="hol-scroll"><table class="hol-tbl"><thead><tr><th>Colleague and department</th><th>Log-in</th><th>Allowance</th><th>Days</th><th>Carried over</th><th>Total</th><th>Left in ${prev}</th><th></th></tr></thead><tbody>${roster.map(p=>{ const a = holAllow(p.pid, yr), lp = holBal(p.pid, prev).left;
-    return `<tr><td><div class="hol-who">${holAv(p.pid)}<span>${esc(p.name)}</span><select class="hol-in hol-dept" id="hol_team_${esc(p.pid)}" data-holteam="${esc(p.pid)}" aria-label="Department for ${esc(p.name)}">${deptOpts(p.team)}</select></div></td>
+    return `<tr><td><div class="hol-who">${holAv(p.pid)}<span>${esc(p.name)}</span><div class="hol-deptrow"><select class="hol-in hol-dept" id="hol_team_${esc(p.pid)}" data-holteam="${esc(p.pid)}" aria-label="Department for ${esc(p.name)}">${deptOpts(p.team)}</select><label class="hol-adm" title="Part of the admin team in this department"><input type="checkbox" data-holadmin="${esc(p.pid)}" ${p.admin ? 'checked' : ''}> Admin</label></div></div></td>
       <td>${real ? `<select class="hol-in" style="width:140px" id="hol_login_${esc(p.pid)}" data-hollogin="${esc(p.pid)}" aria-label="Dashboard log-in">${loginOpts(p)}</select>` : 'Yes'}</td>
       <td>${real ? `<select class="hol-in" style="width:120px" id="hol_na_${esc(p.pid)}" data-holna="${esc(p.pid)}" aria-label="Allowance type">${naOpts(p.noAllow)}</select>` : 'Days'}</td>
       <td>${p.noAllow ? '–' : `<input class="hol-in" type="number" min="0" max="60" step="0.5" id="hol_ent_${esc(p.pid)}" data-holent="${esc(p.pid)}" value="${a.ent}" aria-label="Allowance">`}</td>
@@ -8090,11 +8098,12 @@ function holPeopleTab(){ const yr = HOL.year, s = holSet(), prev = yr - 1, roste
      <label class="hol-lbl">Default yearly allowance (days)<input class="hol-in" type="number" min="0" max="60" step="0.5" id="hol_sdef" value="${s.defEnt}"></label>
      <label class="hol-lbl">Most people off at once (default)<input class="hol-in" type="number" min="1" max="20" id="hol_smax" value="${s.maxOff}"></label>
      <label class="hol-lbl">Most days carried over<input class="hol-in" type="number" min="0" max="20" step="0.5" id="hol_scarry" value="${s.carryMax}"></label>
-     ${teams.map(t=> `<label class="hol-lbl">Most off at once in ${esc(t)}<input class="hol-in" type="number" min="1" max="20" id="hol_tmax_${esc(holTeamKey(t))}" data-holtmax="${esc(holTeamKey(t))}" value="${holMax(t)}"></label>`).join('')}
-     <button class="btn btn-primary">Save settings</button></form><p style="margin:10px 0 0;font-size:12.5px;color:var(--text-muted)">Clashes are checked within each team. Bank holidays for England and Wales (2025 to 2028) are built in and never come off anyone's allowance.</p></section>
+     ${holGroups().filter(t=> t!=='Team').map(t=> `<label class="hol-lbl">Most off at once in ${esc(t)}<input class="hol-in" type="number" min="1" max="20" id="hol_tmax_${esc(holTeamKey(t))}" data-holtmax="${esc(holTeamKey(t))}" value="${holMax(t)}"></label>`).join('')}
+     <button class="btn btn-primary">Save settings</button></form><p style="margin:10px 0 0;font-size:12.5px;color:var(--text-muted)">Clashes are checked within each team, and the admin team in a department is checked on its own. Bank holidays for England and Wales (2025 to 2028) are built in and never come off anyone's allowance.</p></section>
    <section class="hol-panel"><form id="holBulk" class="hol-form" style="margin:0;padding:0;border:0"><h3>Add several colleagues at once</h3><p style="margin:0;font-size:12.5px;color:var(--text-muted)">One name per line, all in the same team. Anyone whose name matches a dashboard log-in is linked to it, so they can book their own time off. Everyone else is holiday-only: Management add their days.</p>
      <label>Names<textarea class="hol-in" id="hol_bnames" rows="6" placeholder="Jane Smith&#10;John Jones"></textarea></label>
      <div class="hol-f2"><label>Team<input class="hol-in" id="hol_bteam" list="holTeamList" maxlength="30" placeholder="e.g. Gurkha" required></label><label>Allowance ${yr} (days)<input class="hol-in" type="number" min="0" max="60" step="0.5" id="hol_bent" placeholder="${s.defEnt}"></label></div>
+     <label class="hol-adm" style="font-size:13px"><input type="checkbox" id="hol_badmin"> These are admin staff in this department</label>
      <button class="btn btn-primary">Add to the tracker</button></form></section></div>`; }
 
 /* ---- actions ---- */
@@ -8107,7 +8116,7 @@ function holPreview(){ const f = id=> document.getElementById(id); if(!f('hol_fr
   el.className = 'hol-prev'+(b.disabled ? ' bad' : '');
   el.innerHTML = !n ? '<b>No working days</b> in those dates (weekends and bank holidays are skipped).'
     : `Uses <b>${holPl(n)}</b>${al ? `, leaving <b>${left}</b> of ${t.total} for ${esc(yr)}` : r.code==='TOIL' ? ` (you have ${t.lieuLeft} lieu day${t.lieuLeft===1?'':'s'} left)` : ` (${esc(HOL_CODES.find(c=> c[0]===r.code)[2].toLowerCase())})`}.`
-      + (cl.length ? ` <span class="hol-warn">${cl.length===1 ? '1 day has' : cl.length+' days have'} ${holMax(holTeamOf(me))}+ others in your team off already.</span>` : '')
+      + (cl.length ? ` <span class="hol-warn">${cl.length===1 ? '1 day has' : cl.length+' days have'} ${holMax(holGroupOf(me))}+ others in your team off already.</span>` : '')
       + (al && left < 0 ? ' Not enough allowance left: talk to your manager.' : '') + (past ? ' These dates are in the past.' : ''); }
 function holSave(pid, rid, r, plan, notif){ const u = {['holiday/req/'+pid+'/'+rid]: r, ['holiday/plan/'+rid]: plan};
   if(notif && notif.toUserId!==undefined && !notif.toUserId && !notif.toRole) notif = null;
@@ -8159,6 +8168,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     if(t.dataset.holteamnew){ const v = t.value.trim().slice(0,30); if(v) holStaffSet(t.dataset.holteamnew, 'team', v); else holRender(); }
     if(t.dataset.hollogin) holStaffSet(t.dataset.hollogin, 'uid', t.value);
     if(t.dataset.holna) holStaffSet(t.dataset.holna, 'noAllow', t.value);
+    if(t.dataset.holadmin) holStaffSet(t.dataset.holadmin, 'admin', t.checked ? true : null);
   });
   body.addEventListener('submit', e=>{ const id = e.target.id; if(id==='holForm') return holSubmit(e); if(id==='holManual') return holManual(e); if(id==='holLieuForm') return holLieuAdd(e);
     e.preventDefault();
@@ -8172,10 +8182,11 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
       let order = Math.max(-1, ...Object.values(st).map(p=> +p.order || 0)); const u = {};
       const setEnt = pid=>{ if(ent!=='') u[`holiday/people/${pid}/y/${HOL.year}/ent`] = Math.max(0, Math.min(60, Math.round((+ent || 0)*2)/2)); };
       // Already on the tracker (or a dashboard colleague about to be copied onto it): just move them into this team.
-      const existing = id=> { u[`holiday/staff/${id}/team`] = team; u[`holiday/staff/${id}/order`] = ++order; setEnt(id); };
+      const adm = document.getElementById('hol_badmin').checked ? true : null;
+      const existing = id=> { u[`holiday/staff/${id}/team`] = team; u[`holiday/staff/${id}/admin`] = adm; u[`holiday/staff/${id}/order`] = ++order; setEnt(id); };
       const onRoster = name=> Object.keys(st).find(id=> norm((st[id]||{}).name)===norm(name)) || (!Object.keys(st).length && Object.keys(USERS).find(id=> norm((USERS[id]||{}).name)===norm(name)));
       for(const name of names){ const ex = onRoster(name); if(ex){ existing(ex); continue; } const uid = Object.keys(USERS).find(id=> norm((USERS[id]||{}).name)===norm(name) && !taken.has(id)) || ''; if(uid) taken.add(uid);
-        const pid = uid || 'h'+db.ref('holiday/staff').push().key; u['holiday/staff/'+pid] = {name, team, order:++order, ...(uid ? {uid} : {})}; setEnt(pid); }
+        const pid = uid || 'h'+db.ref('holiday/staff').push().key; u['holiday/staff/'+pid] = {name, team, order:++order, ...(uid ? {uid} : {}), ...(adm ? {admin:true} : {})}; setEnt(pid); }
       holEnsureRoster().then(()=> db.ref().update(u)).then(()=>{ toast(`${names.length} in ${team}`, 'success'); document.getElementById('hol_bnames').value = ''; }).catch(holFail); }
     if(id==='holSettings'){ const g = x=> +document.getElementById(x).value, tm = {};
       document.querySelectorAll('[data-holtmax]').forEach(i=> tm[i.dataset.holtmax] = Math.max(1, Math.min(20, Math.round(+i.value || 1))));

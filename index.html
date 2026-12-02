@@ -758,6 +758,7 @@ html.rail-mini .siderail .hol-badge{position:absolute; margin:0; transform:trans
 .hol-qact{display:flex; gap:8px; flex-wrap:wrap;}
 @keyframes holQin{from{opacity:0; transform:translateY(6px) scale(.98);}to{opacity:1; transform:none;}}
 @media(prefers-reduced-motion:reduce){.hol-q{animation:none;}}
+.hol-legend i.hol-bdk{color:#fff; font-style:normal; font-weight:800; font-size:9px; line-height:12px; text-align:center;}
 .hol-cell.bd::after{content:""; position:absolute; top:2px; right:2px; width:7px; height:7px; border-radius:50%; background:var(--amber); box-shadow:0 0 0 1.5px var(--surface);}
 .hol-bdi{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--amber); box-shadow:0 0 0 1.5px var(--surface); vertical-align:middle; margin-right:6px;}
 .hol-bdays{margin-top:10px; font-size:12.5px; color:var(--text);}
@@ -8065,14 +8066,15 @@ function holPlanner(){ const [y, m] = HOL.ym, n = new Date(y, m+1, 0).getDate(),
         if(e){ cls += ' f hol-'+e.k+(e.s==='pend'?' p':''); t = e.k==='AL' ? '' : e.k==='OFF' ? '' : e.k[0]; tip += ' · '+(HOL_NAME[e.k] || 'Off')+(e.s==='pend' ? ' (waiting)' : '');
           if(e.h && (e.f===e.t || (s===e.f && e.h==='pm') || (s===e.t && e.h==='am'))) cls += ' '+e.h; }
         else if(bh) tip += ' · Bank holiday';
-        if(s===holBdayIso(p.pid, y)){ cls += ' bd'; tip += ' · Birthday'; }
+        // A birthday fills the square in the Birthday colour with its code, unless something else is booked that day (then a dot).
+        if(s===holBdayIso(p.pid, y)){ if(e) cls += ' bd'; else { cls += ' f hol-BDAY bdf'; t = 'B'; } tip += ' · Birthday'; }
         const ck = mg && !we && !bh && !nw ? ` data-holcell="${esc(p.pid)}|${s}" role="button" tabindex="0"` : ''; if(ck){ cls += ' ck'; tip += e ? ' · click to see or change' : ' · click to book'; }
         return `<div class="${cls}" title="${esc(tip)}"${ck}>${esc(t)}</div>`; }).join('')}</div>`; }
     if(mg) h += `<div class="hol-r" style="--n:${n}"><span class="hol-nm" style="color:var(--text-muted);font-weight:500;font-size:11.5px">More than ${mx} off${grouped ? ' in '+esc(adm ? 'admin' : team) : ''}</span>${ds.map(d=>{ const c = holWork(d) ? holOffOn(isoDay(d), ents, null, grouped ? grp : null).length : 0; return `<div class="hol-clash ${c>mx?'x':''}" title="${c} off"></div>`; }).join('')}</div>`; } }
   return `<section class="hol-panel"><div class="hol-ph"><h2>${mg ? 'Team planner' : 'My calendar'}</h2><div class="hol-mnav"><button type="button" data-holm="-1" aria-label="Previous month">‹</button><b>${esc(dfmt({month:'long', year:'numeric'}).format(new Date(y, m, 1)))}</b><button type="button" data-holm="1" aria-label="Next month">›</button></div></div>
     <div class="hol-scroll hol-planbox"><div class="hol-plan">${roster.length ? h : '<div class="hol-empty">'+(mg ? 'Nobody is on the tracker yet.' : 'You\'re not on the holiday tracker yet.')+'</div>'}</div></div>
     ${mg ? (()=>{ const list = roster.map(p=> [p, holBday(p.pid)]).filter(([, b])=> b && +b.slice(3,5)===m+1).sort((a, b)=> a[1].localeCompare(b[1])); return list.length ? `<div class="hol-bdays"><span class="hol-bdi" aria-hidden="true"></span>Birthdays in ${esc(dfmt({month:'long'}).format(new Date(y, m, 1)))}: ${list.map(([p, b])=> esc(p.name)+' ('+esc(holBdayFmt(b))+')').join(', ')}</div>` : ''; })() : ''}
-    <div class="hol-legend">${HOL_CODES.map(c=> `<span class="hol-${c[0]}"><i></i>${esc(c[1])}</span>`).join('')}<span><i style="background:repeating-linear-gradient(135deg,var(--text-muted) 0 3px,transparent 3px 6px)"></i>Waiting for approval</span><span><i style="background:repeating-linear-gradient(135deg,var(--brand-tint) 0 3px,var(--border) 3px 6px)"></i>Bank holiday</span><span><span class="hol-bdi" aria-hidden="true"></span>Birthday</span><span><i class="hol-nwi"></i>Not a working day (part time)</span></div></section>`; }
+    <div class="hol-legend">${HOL_CODES.map(c=> `<span class="hol-${c[0]}"><i></i>${esc(c[1])}</span>`).join('')}<span><i style="background:repeating-linear-gradient(135deg,var(--text-muted) 0 3px,transparent 3px 6px)"></i>Waiting for approval</span><span><i style="background:repeating-linear-gradient(135deg,var(--brand-tint) 0 3px,var(--border) 3px 6px)"></i>Bank holiday</span><span class="hol-BDAY"><i class="hol-bdk">B</i>Birthday</span><span><i class="hol-nwi"></i>Not a working day (part time)</span></div></section>`; }
 function holRing(t){ const R0 = 52, C = 2*Math.PI*R0, segs = [[t.taken,'var(--brand-darker)'],[t.booked,'var(--brand)'],[t.pend,'var(--amber)']]; let a = 0, s = '';
   for(const [v, c] of segs){ if(!v || !t.total) continue; const l = Math.min(v / t.total, 1) * C; s += `<circle cx="62" cy="62" r="${R0}" fill="none" stroke="${c}" stroke-width="13" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-a}" transform="rotate(-90 62 62)"/>`; a += l; }
   return `<svg class="hol-ring" viewBox="0 0 124 124" role="img" aria-label="${t.left - t.pend} days left"><circle cx="62" cy="62" r="${R0}" fill="none" stroke="var(--border)" stroke-width="13"/>${s}<text x="62" y="64" text-anchor="middle" font-size="32" font-weight="800" fill="var(--text)">${t.left - t.pend}</text><text x="62" y="84" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">days left</text></svg>`; }
@@ -8299,6 +8301,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-02f', date:'2026-12-02', items:[ {text:"🎂 <b>Holidays</b>: birthdays now fill the whole square on the planner, in the Birthday colour with a <b>B</b> in it. If something else is booked that day, it shows that, with a small birthday dot.", roles:['management']},
+    {text:"💷 <b>Banked</b>: payments on NPW lines no longer count as banked on the Salesboard, the Scorecard, the Bible's Banked and Paid by month views, or Ask Claude, the same as the Excel Bible's Banked tab.", roles:['admin','management']} ]},
   {id:'2026-12-02e', date:'2026-12-02', items:[ {text:"🗓️ <b>Holidays</b>: part-time working patterns. Under <b>Colleagues & allowances</b>, tick the weekdays someone doesn't work (M T W T F). Those days are shaded on the planner and never count as holiday. You can also set the order departments appear in, under Settings.", roles:['management']},
     {text:"🗓️ <b>Holidays</b>: if you work part time, your days off each week now show in your allowance panel and on your calendar, and they're skipped when you book time off.", roles:['admin','mapa']} ]},
   {id:'2026-12-02d', date:'2026-12-02', items:[ {text:"🎂 <b>Holidays</b>: birthdays. Add them under <b>Colleagues & allowances</b> (type day/month next to each name, or paste a list). The planner marks each birthday with a small gold dot, and a <b>Birthdays in …</b> line under the planner lists the month's birthdays.", roles:['management']},
@@ -13150,12 +13154,12 @@ const AIQ_SETS = {
       return out; },
   },
   bible_payments: {
-    about: "Money banked: one row per payment received on a Bible line, in the month it was paid (a fee paid in parts has a row per part). Banked on the Salesboard = these payments by month paid, plus Wills (wills_cases banked_net).",
+    about: "Money banked: one row per payment received on a Bible line, in the month it was paid (a fee paid in parts has a row per part). NPW lines are left out. Banked on the Salesboard = these payments by month paid, plus Wills (wills_cases banked_net).",
     start: ()=> startNbrListener(), ready: aiqNbrOk, allowed: ()=> nbrAccess(),
     fields: [['date_paid','d','Date paid'], ['advisor','t','Advisor (as on the Salesboard)'], ['office','t','Office'], ['client','t','Client'], ['product','t','Product'],
       ['provider','t','Lender / provider'], ['paid','n','Amount paid £'], ['fee','n','The fee (or part of it) this payment is for £'], ['how','t','How it was paid']],
     rows: ()=>{ const out = [];
-      Object.values(NBR_BIB).forEach(l=>{ if(!l) return; nbrLinePays(l).forEach(x=>{ if(!x.datePaid) return;
+      Object.values(NBR_BIB).forEach(l=>{ if(!l || l.npw) return; nbrLinePays(l).forEach(x=>{ if(!x.datePaid) return;
         out.push({date_paid:aiqDate(x.datePaid), advisor:nbrAdvName(nbrLineGroup(l)), office:AIQ_OFFICE[nbrLineOffice(l)] || '', client:l.client || '', product:l.product || '',
           provider:l.provider || '', paid:nbrRound(n0(x.paid)), fee:aiqNum(x.own ? l.amount : x.amount), how:x.how || (x.own ? l.how : '') || ''}); }); });
       return out; },
@@ -17165,8 +17169,9 @@ function nbrAgg(){
     const a = npw[x.adv||''] || (npw[x.adv||''] = {});
     a[x.month] = (a[x.month]||0) + nbrNpwTotal(x);
   });
+  // NPW lines aren't banked (the Excel Bible's Banked tab filters them out).
   Object.values(NBR_BIB).forEach(l=>{
-    if(!l) return;
+    if(!l || l.npw) return;
     nbrLinePays(l).forEach(x=>{
       if(!x.datePaid) return;
       const ym = String(x.datePaid).slice(0,7), g = nbrLineGroup(l), a = bank[g] || (bank[g] = {});
@@ -18373,7 +18378,7 @@ function nbrShortDate(iso){ return /^\d{4}-\d{2}-\d{2}/.test(iso||'') ? `${iso.s
    goes shows once for each payment, in the month it was paid. */
 function nbrPaidMonths(){
   const s = new Set();
-  Object.values(NBR_BIB).forEach(l=>{ if(l) nbrLinePays(l).forEach(x=>{ if(x.datePaid) s.add(String(x.datePaid).slice(0,7)); }); });
+  Object.values(NBR_BIB).forEach(l=>{ if(l && !l.npw) nbrLinePays(l).forEach(x=>{ if(x.datePaid) s.add(String(x.datePaid).slice(0,7)); }); });
   return [...s].filter(ym=> /^\d{4}-\d{2}$/.test(ym)).sort().reverse();
 }
 function nbrBibViewSwitch(){
@@ -18385,7 +18390,7 @@ function renderNbrBiblePaid(el){
   const ym = nbrUI.bibPaidYm, q = nbrUI.bibSearch.toLowerCase();
   const rows = [];
   Object.entries(NBR_BIB).forEach(([id, l])=>{
-    if(!l) return;
+    if(!l || l.npw) return; // NPWs aren't banked
     if(nbrUI.bibAdv && (l.adv||'')!==(nbrUI.bibAdv==='none' ? '' : nbrUI.bibAdv)) return;
     if(nbrUI.bibProduct && (l.product||'')!==nbrUI.bibProduct) return;
     if(q && ![l.client, l.provider, l.source, l.address, l.dept, l.product].some(v=> String(v||'').toLowerCase().includes(q))) return;
@@ -18665,7 +18670,7 @@ function renderNbrBible(){
   // Banked: paid amounts by advisor and the month paid, for this year.
   let bankedHtml = '';
   if(fy!=='none'){
-    const bank = {}; Object.values(NBR_BIB).forEach(l=>{ if(!l) return; nbrLinePays(l).forEach(x=>{ if(!x.datePaid) return; const ym = String(x.datePaid).slice(0,7); if(nbrYrOf(ym)!==fy) return; const a = bank[l.adv||''] || (bank[l.adv||''] = {}); a[ym] = (a[ym]||0) + n0(x.paid); }); });
+    const bank = {}; Object.values(NBR_BIB).forEach(l=>{ if(!l || l.npw) return; nbrLinePays(l).forEach(x=>{ if(!x.datePaid) return; const ym = String(x.datePaid).slice(0,7); if(nbrYrOf(ym)!==fy) return; const a = bank[l.adv||''] || (bank[l.adv||''] = {}); a[ym] = (a[ym]||0) + n0(x.paid); }); });
     const advIds = Object.keys(bank).sort((a,b)=> nbrAdvName(a).localeCompare(nbrAdvName(b)));
     const colT = fyMonths.map(ym=> advIds.reduce((s,id)=> s + (bank[id][ym]||0), 0)), all = colT.reduce((s,v)=> s+v, 0);
     bankedHtml = advIds.length ? `<div class="nml-table-wrap"><table class="nml-table nbr-table"><thead><tr><th>Adv</th>${fyMonths.map(ym=> `<th class="num">${NBR_MONTHS[+ym.slice(5,7)-1]}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>

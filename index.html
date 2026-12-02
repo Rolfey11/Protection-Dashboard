@@ -736,7 +736,7 @@ html.rail-mini .siderail .nav-tab,html.rail-mini .siderail .mode-switch button{j
 .siderail .rail-hol{border-top:1px solid rgba(255,255,255,.14); border-bottom:1px solid rgba(255,255,255,.14); padding:6px 0; margin:6px 0;}
 .hol-badge{margin-left:auto; background:var(--red); color:#fff; border-radius:99px; font-size:11px; font-weight:800; padding:0 7px; line-height:18px;}
 html.rail-mini .siderail .hol-badge{position:absolute; margin:0; transform:translate(12px,-10px); padding:0 5px; font-size:10px;}
-.hol-AL{--hc:var(--brand);}.hol-SICK{--hc:var(--red);}.hol-TOIL{--hc:var(--blue);}.hol-MED{--hc:var(--violet);}.hol-TRN{--hc:var(--teal);}.hol-COMP{--hc:var(--indigo);}.hol-BDAY{--hc:var(--amber);}.hol-UNP{--hc:var(--text-faint);}.hol-FAM{--hc:var(--green);}.hol-KIT{--hc:var(--brand-light);}.hol-OTH{--hc:var(--ink-2);}.hol-OFF{--hc:var(--text-muted);}
+.hol-AL{--hc:var(--brand);}.hol-SICK{--hc:var(--red);}.hol-TOIL{--hc:var(--amber);}.hol-MED{--hc:var(--violet);}.hol-TRN{--hc:var(--teal);}.hol-COMP{--hc:var(--indigo);}.hol-BDAY{--hc:var(--blue);}.hol-UNP{--hc:var(--text-faint);}.hol-FAM{--hc:var(--green);}.hol-KIT{--hc:var(--brand-light);}.hol-OTH{--hc:var(--ink-2);}.hol-OFF{--hc:var(--text-muted);}
 .hol-team{font:700 12.5px var(--fh); color:var(--brand); padding:8px 0 2px; display:flex; gap:6px; align-items:center;}.hol-team span{font-weight:600; color:var(--text-muted);}
 .hol-who{display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 8px; align-items:center; min-width:250px;}
 .hol-who .hol-av{grid-row:span 2;}.hol-who span{font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -759,8 +759,8 @@ html.rail-mini .siderail .hol-badge{position:absolute; margin:0; transform:trans
 @keyframes holQin{from{opacity:0; transform:translateY(6px) scale(.98);}to{opacity:1; transform:none;}}
 @media(prefers-reduced-motion:reduce){.hol-q{animation:none;}}
 .hol-legend i.hol-bdk{color:#fff; font-style:normal; font-weight:800; font-size:9px; line-height:12px; text-align:center;}
-.hol-cell.bd::after{content:""; position:absolute; top:2px; right:2px; width:7px; height:7px; border-radius:50%; background:var(--amber); box-shadow:0 0 0 1.5px var(--surface);}
-.hol-bdi{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--amber); box-shadow:0 0 0 1.5px var(--surface); vertical-align:middle; margin-right:6px;}
+.hol-cell.bd::after{content:""; position:absolute; top:2px; right:2px; width:7px; height:7px; border-radius:50%; background:var(--blue); box-shadow:0 0 0 1.5px var(--surface);}
+.hol-bdi{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--blue); box-shadow:0 0 0 1.5px var(--surface); vertical-align:middle; margin-right:6px;}
 .hol-bdays{margin-top:10px; font-size:12.5px; color:var(--text);}
 .hol-tbl .hol-in.hol-bd{width:72px; text-align:center;}
 .hol-cell.nw{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--indigo) 30%,transparent) 0 3px,color-mix(in srgb,var(--indigo) 12%,transparent) 3px 7px);}
@@ -7997,7 +7997,9 @@ function holMyPid(){ if(!currentUser) return null; const st = HOL.staff || {}; c
 const HOL_AVC = ['--brand','--blue','--teal','--violet','--amber','--green','--indigo','--red'];
 function holAv(pid){ const n = holPerson(pid).name, h = [...String(pid)].reduce((a, c)=> a + c.charCodeAt(0), 0);
   return `<span class="hol-av" style="background:var(${HOL_AVC[h % HOL_AVC.length]})" title="${esc(n)}">${esc(initials(n))}</span>`; }
-const holCode = c=> `<span class="hol-code hol-${esc(c)}" title="${esc(HOL_NAME[c]||'Off')}">${esc(c==='OFF' ? 'Off' : c)}</span>`;
+// How a code is shown on chips and the planner (it's stored as its full code): Birthday day shows as B, codes others can't see as Off.
+const holShow = c=> c==='OFF' ? 'Off' : c==='BDAY' ? 'B' : c;
+const holCode = c=> `<span class="hol-code hol-${esc(c)}" title="${esc(HOL_NAME[c]||'Off')}">${esc(holShow(c))}</span>`;
 const holStatus = s=> `<span class="hol-st ${esc(s)}">${{pend:'Waiting', ok:'Approved', no:'Declined', can:'Cancelled'}[s] || esc(s)}</span>`;
 function holAllow(pid, yr){ const y = ((HOL.people[pid] || {}).y || {})[yr] || {}, s = holSet();
   return {ent: y.ent!=null ? +y.ent : +s.defEnt, carry: +(y.carry || 0)}; }
@@ -8076,11 +8078,11 @@ function holPlanner(){ const [y, m] = HOL.ym, n = new Date(y, m+1, 0).getDate(),
     for(const p of ppl){ h += `<div class="hol-r" style="--n:${n}"><span class="hol-nm">${holAv(p.pid)}${esc(p.name)}</span>${ds.map(d=>{ const s = isoDay(d), bh = HOL_BH.has(s), we = d.getDay()%6===0;
         const nw = !we && !bh && holNwd(p.pid).includes(String(d.getDay()));
         const e = (!we && !bh && !nw) ? ents.find(x=> x.u===p.pid && s>=x.f && s<=x.t) : null; let cls = 'hol-cell'+(we?' we':'')+(bh?' bh':'')+(nw?' nw':'')+(s===today?' today':''), t = '', tip = p.name+' · '+holFmt(s)+(nw ? ' · Not a working day' : '');
-        if(e){ cls += ' f hol-'+e.k+(e.s==='pend'?' p':''); t = e.k==='OFF' ? 'Off' : e.k; // the code, as on the Leave codes chips (AL, SICK, TOIL…; Off for codes others can't see) tip += ' · '+(HOL_NAME[e.k] || 'Off')+(e.s==='pend' ? ' (waiting)' : '');
+        if(e){ cls += ' f hol-'+e.k+(e.s==='pend'?' p':''); t = holShow(e.k); tip += ' · '+(HOL_NAME[e.k] || 'Off')+(e.s==='pend' ? ' (waiting)' : '');
           if(e.h && (e.f===e.t || (s===e.f && e.h==='pm') || (s===e.t && e.h==='am'))) cls += ' '+e.h; }
         else if(bh){ tip += ' · Bank holiday'; t = 'BH'; }
         // A birthday fills the square in the Birthday colour with its code, unless something else is booked that day (then a dot).
-        if(s===holBdayIso(p.pid, y)){ if(e) cls += ' bd'; else { cls += ' f hol-BDAY bdf'; t = 'BDAY'; } tip += ' · Birthday'; }
+        if(s===holBdayIso(p.pid, y)){ if(e) cls += ' bd'; else { cls += ' f hol-BDAY bdf'; t = holShow('BDAY'); } tip += ' · Birthday'; }
         const ck = mg && !we && !bh && !nw ? ` data-holcell="${esc(p.pid)}|${s}" role="button" tabindex="0"` : ''; if(ck){ cls += ' ck'; tip += e ? ' · click to see or change' : ' · click to book'; }
         return `<div class="${cls}" title="${esc(tip)}"${ck}>${t ? '<span>'+esc(t)+'</span>' : ''}</div>`; }).join('')}</div>`; }
     if(mg) h += `<div class="hol-r" style="--n:${n}"><span class="hol-nm" style="color:var(--text-muted);font-weight:500;font-size:11.5px">More than ${mx} off${grouped ? ' in '+esc(adm ? 'admin' : team) : ''}</span>${ds.map(d=>{ const c = holWork(d) ? holOffOn(isoDay(d), ents, null, grouped ? grp : null).length : 0; return `<div class="hol-clash ${c>mx?'x':''}" title="${c} off"></div>`; }).join('')}</div>`; } }
@@ -8100,7 +8102,7 @@ function holPlanTab(){ const me = holMyPid(), yr = HOL.year;
       : `<div class="hol-big">${holRing(t)}<div class="hol-stats"><div>Allowance<b>${t.ent}</b></div><div>Carried over<b>${t.carry}</b></div><div>Taken<b>${t.taken}</b></div><div>Booked<b>${t.booked}</b></div><div>Waiting<b>${t.pend}</b></div><div>Sick days<b>${t.sick}</b></div>${lieu}</div></div>`}
     <form class="hol-form" id="holForm"><h3>Request time off</h3>
       <div class="hol-f2"><label>From<input type="date" id="hol_from" required></label><label>To<input type="date" id="hol_to" required></label></div>
-      <div class="hol-f2"><label>Type<select id="hol_code">${HOL_CODES.map(c=> `<option value="${c[0]}">${c[0]} · ${esc(c[1])}</option>`).join('')}</select></label>
+      <div class="hol-f2"><label>Type<select id="hol_code">${HOL_CODES.map(c=> `<option value="${c[0]}">${esc(holShow(c[0]))} · ${esc(c[1])}</option>`).join('')}</select></label>
         <label>Half day<select id="hol_half"><option value="">Full days</option><option value="pm">Start after lunch</option><option value="am">Finish at lunch</option></select></label></div>
       <label>Note for your manager (optional)<input id="hol_note" maxlength="200" placeholder="e.g. Family wedding"></label>
       <div class="hol-prev" id="holPrev">Pick your dates to see how many days it uses.</div>
@@ -8123,7 +8125,7 @@ function holTeamTab(){ const yr = HOL.year, rows = holRoster(), teams = [...new 
     return sub + `<tr class="click" data-holopen="${esc(p.pid)}"><td><div style="display:flex;gap:8px;align-items:center">${holAv(p.pid)}<div>${esc(p.name)}${t.none ? '' : `<div class="hol-bar"><i style="width:${t.total ? Math.min(100, (t.taken+t.booked)/t.total*100) : 0}%"></i></div>`}</div></div></td>${t.none ? `<td colspan="5" style="text-align:center;color:var(--text-muted)">${esc(t.none)} · ${t.taken+t.booked} days off</td>` : `<td>${t.total}</td><td>${t.taken}</td><td>${t.booked}</td><td>${t.pend || '–'}</td><td><b style="color:${t.left<3 ? 'var(--red)' : 'inherit'}">${t.left}</b></td>`}<td>${t.sick || '–'}</td><td>${t.earned || t.toil ? t.lieuLeft : '–'}</td></tr>`
       + (open ? `<tr><td colspan="8" style="white-space:normal;text-align:left;background:var(--bg)">${holReqs(p.pid).filter(r=> r.from.slice(0,4)===String(yr) || r.to.slice(0,4)===String(yr)).sort((a, b)=> b.from.localeCompare(a.from)).map(r=> holReqRow(r, false)).join('') || '<div class="hol-empty">Nothing booked in '+yr+'.</div>'}${holLieu(p.pid).length ? '<div style="margin-top:8px;font-size:12.5px;color:var(--text-muted)"><b>Lieu days earned:</b> '+holLieu(p.pid).sort((a, b)=> String(a.d).localeCompare(String(b.d))).map(l=> esc(l.ev || 'Event')+' ('+esc(l.d ? holFmt(l.d) : '?')+(l.pay ? ', paid' : '')+')').join(' · ')+'</div>' : ''}</td></tr>` : ''); }).join('')).join('')}</tbody></table></div></section>
    <div class="hol-grid"><section class="hol-panel"><form class="hol-form" id="holManual" style="margin:0;padding:0;border:0"><h3>Add an entry for a colleague</h3><p style="margin:0;font-size:12.5px;color:var(--text-muted)">For sickness, colleagues without a log-in, or leave agreed in person. It goes in as approved.</p>
-     <div class="hol-f2"><label>Colleague<select id="hol_mwho">${holPersonOpts()}</select></label><label>Type<select id="hol_mcode">${HOL_CODES.map(c=> `<option value="${c[0]}" ${c[0]==='SICK'?'selected':''}>${c[0]} · ${esc(c[1])}</option>`).join('')}</select></label></div>
+     <div class="hol-f2"><label>Colleague<select id="hol_mwho">${holPersonOpts()}</select></label><label>Type<select id="hol_mcode">${HOL_CODES.map(c=> `<option value="${c[0]}" ${c[0]==='SICK'?'selected':''}>${esc(holShow(c[0]))} · ${esc(c[1])}</option>`).join('')}</select></label></div>
      <div class="hol-f2"><label>From<input type="date" id="hol_mfrom" required></label><label>To<input type="date" id="hol_mto" required></label></div>
      <div class="hol-f2"><label>Half day<select id="hol_mhalf"><option value="">Full days</option><option value="pm">Start after lunch</option><option value="am">Finish at lunch</option></select></label><label>Note (optional)<input id="hol_mnote" maxlength="200"></label></div>
      <button class="btn btn-primary">Add as approved</button></form></section>
@@ -8208,7 +8210,7 @@ function holQuickOpen(pid, day){ if(!holMgr()) return; const p = holPerson(pid),
         <div class="hol-qact">${hit.status==='pend' ? `<button type="button" class="btn btn-primary btn-sm" data-holok="${esc(pid)}|${esc(hit.id)}" data-holqdone>Approve</button>` : ''}<button type="button" class="btn btn-secondary btn-sm" style="color:var(--red)" data-holcancel="${esc(pid)}|${esc(hit.id)}" data-holqdone>Cancel this booking</button></div>`
       : `<form class="hol-form" id="holQForm" style="border:0;margin:0;padding:0" data-pid="${esc(pid)}">
         <div class="hol-f2"><label>From<input type="date" id="holq_from" value="${day}" required></label><label>To<input type="date" id="holq_to" value="${day}" required></label></div>
-        <div class="hol-f2"><label>Type<select id="holq_code">${HOL_CODES.map(c=> `<option value="${c[0]}">${c[0]} · ${esc(c[1])}</option>`).join('')}</select></label>
+        <div class="hol-f2"><label>Type<select id="holq_code">${HOL_CODES.map(c=> `<option value="${c[0]}">${esc(holShow(c[0]))} · ${esc(c[1])}</option>`).join('')}</select></label>
           <label>Half day<select id="holq_half"><option value="">Full days</option><option value="pm">Start after lunch</option><option value="am">Finish at lunch</option></select></label></div>
         <label>Note (optional)<input id="holq_note" maxlength="200"></label><div class="hol-prev" id="holQPrev"></div>
         <button class="btn btn-primary">Book for ${esc(p.name.split(' ')[0])}</button></form>`);
@@ -8314,6 +8316,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-02j', date:'2026-12-02', items:[ {text:"🎨 <b>Holidays</b>: Birthday day now shows as <b>B</b> and is blue; Time off in lieu (TOIL) is now amber.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-02i', date:'2026-12-02', items:[ {text:"🗓️ <b>Holidays</b>: bank holidays are easier to spot on the planner: the date is in a filled circle and the squares are striped in the theme colour with <b>BH</b> in them. And in the booking box, the Type list no longer covers Half day.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-02h', date:'2026-12-02', items:[ {text:"📒 <b>Bible: All lines</b>: the column names no longer get hidden behind the filters when you scroll down, and a filtered column is highlighted, both its name and its filter box, so you can see at a glance what's filtered.", roles:['admin','management']} ]},
   {id:'2026-12-02g', date:'2026-12-02', items:[ {text:"🗓️ <b>Holidays</b>: every booked day on the planner now shows its code, the same as the Leave codes (AL, SICK, TOIL, BDAY…), and birthdays show <b>BDAY</b>.", roles:['management','admin','mapa']} ]},

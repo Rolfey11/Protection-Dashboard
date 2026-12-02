@@ -1151,11 +1151,12 @@ table.nbr-m-tbl th, table.nbr-m-tbl td, .ask-tbl th, .ask-tbl td{text-align:cent
 .nbr-paid-n{font-weight:500; text-transform:none; letter-spacing:0; opacity:.85; margin-left:6px;}
 .nbr-pays{margin:6px 0 14px; padding:12px; border:1px dashed var(--border-2); border-radius:10px;}
 .nbr-pays-h{margin-bottom:8px; font-size:13px;} .nbr-pays-h .field-hint{display:block; margin-top:2px;}
-.nbr-pay-row{display:grid; grid-template-columns:repeat(6, minmax(0,1fr)) 34px; gap:8px; align-items:end; margin-bottom:8px;}
+.nbr-pay-row{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)) 34px; gap:8px; align-items:end; margin-bottom:8px;}
 .nbr-pay-row label{display:flex; flex-direction:column; gap:4px; font-size:11.5px; font-weight:600; color:var(--text-muted);}
 .nbr-pay-row input{width:100%; min-width:0;width:100%; padding:11px 13px; border:1.5px solid var(--border-2); border-radius:var(--radius-sm);
   background:var(--surface); color:var(--text); font-size:14px; transition:border-color .15s;}
 .nbr-pay-row input:focus{border-color:var(--brand-light);}
+@media (min-width:641px){ .nbr-pay-row .del{grid-column:5; grid-row:1;} } /* each payment line on two rows of four, ✕ top right */
 @media (max-width:640px){ .nbr-pay-row{grid-template-columns:1fr 1fr;} }
 .nbr-board-tabs{display:inline-flex; flex-wrap:wrap; margin:18px 0 2px;}
 .nbr-board-tabs button{padding:8px 16px; font-size:13px;}
@@ -8332,6 +8333,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-02l', date:'2026-12-02', items:[ {text:"📒 <b>Bible</b>: the box that offers to copy a main line's date now lists a fee's parts separately (e.g. a Mums Fee's Initial £100 and Comp £395), and works for the <b>offer date</b> as well as the completion date. Each part of a fee can have its own offer and comp dates (on the line's payment lines); left blank, they follow the line's.", roles:['admin','management']} ]},
   {id:'2026-12-02k', date:'2026-12-02', items:[ {text:"📒 <b>Bible</b>: when you add or change the completion date on a case's main line (Remo, Proc Fee, Prod Tfr…), a box lists the client's Mums Fee, Sols Fee and Val Fee lines, ticked, so you can give them the same completion date in one go. Untick any you want to leave, or choose <b>Just this line</b>.", roles:['admin','management']} ]},
   {id:'2026-12-02j', date:'2026-12-02', items:[ {text:"🎨 <b>Holidays</b>: Birthday day now shows as <b>B</b> and is blue; Time off in lieu (TOIL) is now amber.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-02i', date:'2026-12-02', items:[ {text:"🗓️ <b>Holidays</b>: bank holidays are easier to spot on the planner: the date is in a filled circle and the squares are striped in the theme colour with <b>BH</b> in them. And in the booking box, the Type list no longer covers Half day.", roles:['management','admin','mapa']} ]},
@@ -16977,32 +16979,64 @@ function nbrUpfrontOwed(){
   Object.entries(NBR_BIB).forEach(([id, l])=>{ if(!l || l.npw) return; nbrLineParts(l).forEach(x=>{ if(x.part==='Initial' && x.outstanding >= 0.01) out.push({id, l, amount:x.outstanding, when:x.when}); }); });
   return out;
 }
-/* When the main line of a case (a proc-type product: Remo, Proc Fee, Prod Tfr…) gets or changes its completion date,
-   the client's fee lines from the same case take it too: Mums Fee, Sols Fee and Val Fee. They're the lines from the same
-   NBR case, or (lines from a Bible upload) the same advisor, client and period written. Protection and B&C lines keep
-   their own dates, and a fee line with a different completion date of its own is left as it is. */
-function nbrCompLinked(id, data, old){
-  if(nbrProdKind(data.product)!=='proc') return [];
-  const was = (old && old.compDate) || '', now = data.compDate || '';
-  if(was===now) return [];
-  const ck = nbrClientKey(data.client);
-  return Object.entries(NBR_BIB).filter(([lid, l])=> l && lid!==id && !l.npw && ['mums','sols','val'].includes(nbrProdKind(l.product))
-    && ((data.entry && l.entry===data.entry) || ((l.adv||'')===(data.adv||'') && ck && nbrClientKey(l.client)===ck && l.month===data.month))
-    && (!l.compDate || l.compDate===was) && (l.compDate||'')!==now);
+/* Offer and completion dates of a part of a fee. The line's own part uses the line's dates. A later part (a payment
+   line, e.g. a Mums Fee's Comp) can have its own; until it's given one it follows the line. */
+const NBR_LINK_DATES = [['offerDate','offer date'], ['compDate','completion date']];
+function nbrPartDate(l, x, f){ if(!x || x.own || !x.k) return (l && l[f]) || ''; return x[f]!==undefined && x[f]!==null ? x[f] : ((l && l[f]) || ''); }
+/* When the main line of a case (a proc-type product: Remo, Proc Fee, Prod Tfr…) gets or changes its offer or completion
+   date, the client's fee lines can take it too: Mums Fee, Sols Fee and Val Fee, each part on its own (a Mums Fee's
+   Initial and Comp). They're the lines from the same NBR case, or (lines from a Bible upload) the same advisor, client and
+   period written. Protection and B&C lines keep their own dates, and a part with a different date of its own isn't offered. */
+function nbrDateLinked(id, data, old){
+  if(nbrProdKind(data.product)!=='proc') return {changes:[], items:[]};
+  const changes = NBR_LINK_DATES.map(([f, label])=> ({f, label, was:(old && old[f]) || '', now:data[f] || ''})).filter(c=> c.was!==c.now);
+  if(!changes.length) return {changes, items:[]};
+  const ck = nbrClientKey(data.client), items = [];
+  Object.entries(NBR_BIB).forEach(([lid, l])=>{
+    if(!l || lid===id || l.npw || !['mums','sols','val'].includes(nbrProdKind(l.product))) return;
+    if(!((data.entry && l.entry===data.entry) || ((l.adv||'')===(data.adv||'') && ck && nbrClientKey(l.client)===ck && l.month===data.month))) return;
+    const rows = nbrBibRows({...l, id:lid}).filter(r=> r.key!=='rest'), many = rows.length > 1;
+    const extra = {}; nbrLineExtraPays(l).forEach(x=> extra[x.k] = x);
+    changes.forEach(c=> rows.forEach(r=>{
+      const k = r.key==='own' ? 'own' : r.key, part = k==='own' ? {own:true} : extra[k];
+      const cur = nbrPartDate(l, part, c.f);
+      if((cur && cur!==c.was) || cur===c.now) return;
+      items.push({key:`${c.f}|${lid}|${k}`, f:c.f, lid, k, l, cur, label: esc(l.product||'') + (many && r.provider ? ' · '+esc(r.provider) : (!many && l.provider ? ' · '+esc(l.provider) : '')), amount:r.amount});
+    }));
+  });
+  return {changes, items};
 }
-// The pop-up listing those lines, each with a tick box (ticked to start with). Resolves with the ticked line ids,
+// The pop-up listing those parts, each with a tick box (ticked to start with). Resolves with the ticked keys,
 // [] for "Just this line", or null for Back (the line stays open, not saved).
 var nbrLinkResolve = null; // var: closeModal can look at it before this line has run
-function nbrAskLinked(linked, data){
-  const d = data.compDate ? fmtDateSlash(data.compDate) : '';
-  document.getElementById('nbrLinkBody').innerHTML = `<p style="margin:0 0 12px;">${d ? `Would you like to add the completion date <b>${esc(d)}</b> to these lines for <b>${esc(data.client||'this client')}</b> as well?` : `Would you like to clear the completion date from these lines for <b>${esc(data.client||'this client')}</b> as well?`}</p>
-    <div class="nbr-link-list">${linked.map(([lid, l])=> `<label class="nbr-check nbr-link-row"><input type="checkbox" data-link-id="${esc(lid)}" checked>
-      <span><b>${esc(l.product||'')}</b>${l.provider ? ' · '+esc(l.provider) : ''} · ${nbrMoney(l.amount)}<small>${l.compDate ? 'Completion date now '+esc(fmtDateSlash(l.compDate)) : 'No completion date yet'}</small></span></label>`).join('')}</div>`;
+function nbrAskLinked(L, data){
+  const who = `<b>${esc(data.client||'this client')}</b>`;
+  document.getElementById('nbrLinkBody').innerHTML = L.changes.filter(c=> L.items.some(i=> i.f===c.f)).map(c=>{
+    const d = c.now ? fmtDateSlash(c.now) : '';
+    return `<p style="margin:0 0 10px;">${d ? `Would you like to add the ${c.label} <b>${esc(d)}</b> to these lines for ${who} as well?` : `Would you like to clear the ${c.label} from these lines for ${who} as well?`}</p>
+      <div class="nbr-link-list" style="margin-bottom:16px;">${L.items.filter(i=> i.f===c.f).map(i=> `<label class="nbr-check nbr-link-row"><input type="checkbox" data-link-key="${esc(i.key)}" checked>
+        <span><b>${i.label}</b> · ${nbrMoney(i.amount)}<small>${i.cur ? c.label[0].toUpperCase()+c.label.slice(1)+' now '+esc(fmtDateSlash(i.cur)) : 'No '+c.label+' yet'}</small></span></label>`).join('')}</div>`; }).join('');
   openModal('nbrLinkOverlay');
   return new Promise(res=>{ nbrLinkResolve = res; });
 }
-function nbrLinkDone(ids){ const f = nbrLinkResolve; nbrLinkResolve = null; closeModal('nbrLinkOverlay'); if(f) f(ids); }
-document.getElementById('nbrLinkGo').addEventListener('click', ()=> nbrLinkDone([...document.querySelectorAll('#nbrLinkBody [data-link-id]:checked')].map(c=> c.dataset.linkId)));
+// The database changes for the ticked parts. A payment line of a fee that's touched gets its own date written out, so
+// one left unticked keeps the date it had when the line's own date changes.
+function nbrLinkPatches(L, picked, at, by){
+  const upd = {}, touched = new Set(), done = [];
+  L.changes.forEach(c=>{
+    const its = L.items.filter(i=> i.f===c.f), on = its.filter(i=> picked.includes(i.key));
+    [...new Set(on.map(i=> i.lid))].forEach(lid=>{
+      const l = NBR_BIB[lid]; touched.add(lid);
+      if(on.some(i=> i.lid===lid && i.k==='own')) upd['bible/'+lid+'/'+c.f] = c.now || null;
+      nbrLineExtraPays(l).forEach(x=>{ upd['bible/'+lid+'/pays/'+x.k+'/'+c.f] = on.some(i=> i.lid===lid && i.k===x.k) ? c.now : nbrPartDate(l, x, c.f); });
+    });
+    on.forEach(i=> done.push(`${i.label.replace(/<[^>]*>/g,'').replace(/&amp;/g,'&')} (${c.label})`));
+  });
+  touched.forEach(lid=>{ upd['bible/'+lid+'/updatedAt'] = at; upd['bible/'+lid+'/updatedBy'] = by; });
+  return {upd, done};
+}
+function nbrLinkDone(keys){ const f = nbrLinkResolve; nbrLinkResolve = null; closeModal('nbrLinkOverlay'); if(f) f(keys); }
+document.getElementById('nbrLinkGo').addEventListener('click', ()=> nbrLinkDone([...document.querySelectorAll('#nbrLinkBody [data-link-key]:checked')].map(c=> c.dataset.linkKey)));
 document.getElementById('nbrLinkSkip').addEventListener('click', ()=> nbrLinkDone([]));
 function nbrLineExtraPays(l){ return Object.entries(l && l.pays || {}).filter(([,x])=> x).map(([k,x])=> ({k, ...x})); }
 function nbrLinePays(l){ return [{own:true, datePaid:l.datePaid, paid:l.paid}, ...nbrLineExtraPays(l)]; }
@@ -17486,6 +17520,8 @@ function nbrPayRowHtml(x){
     <label>How<input type="text" data-pay="how" list="blPayHow" value="${v('how')}"></label>
     <label>Date paid<input type="date" data-pay="datePaid" value="${v('datePaid')}"></label>
     <label>Paid<input type="number" step="0.01" data-pay="paid" value="${v('paid')}"></label>
+    <label title="Leave blank to use the line's offer date">Offer date<input type="date" data-pay="offerDate" value="${v('offerDate')}"></label>
+    <label title="Leave blank to use the line's completion date">Comp date<input type="date" data-pay="compDate" value="${v('compDate')}"></label>
     <button type="button" class="icon-btn del" data-pay-del title="Remove this payment line" aria-label="Remove this payment line">✕</button>
   </div>`;
 }
@@ -17543,6 +17579,9 @@ function openNbrLine(id, opts={}){
         const g = f=> row.querySelector('[data-pay="'+f+'"]').value.trim(), num = f=> { const v = g(f); return v==='' ? null : n0(v); };
         const x = nbrClean({amount:num('amount'), part:g('part'), when:g('when'), how:g('how'), datePaid:g('datePaid'), paid:num('paid')});
         if(!Object.keys(x).length) return;
+        // Its own offer / comp date; blank follows the line's (one kept blank on purpose stays blank).
+        const prev = ((id && NBR_BIB[id] && NBR_BIB[id].pays) || {})[row.dataset.payKey] || {};
+        ['offerDate','compDate'].forEach(f=>{ const v = g(f); if(v) x[f] = v; else if(prev[f]==='') x[f] = ''; });
         if(x.paid && !x.datePaid) payErr = 'Add the date paid on each payment line, so it counts as banked in the right month.';
         pays[row.dataset.payKey || nbrKey()] = x;
       });
@@ -17554,16 +17593,15 @@ function openNbrLine(id, opts={}){
       if(!old) data.createdAt = Date.now();
       data.updatedAt = Date.now(); data.updatedBy = currentUser.name;
       const lineId = id || nbrKey();
-      // A completion date on the main line (Remo, Purchase, PT…): ask which of the client's fee lines take it too.
+      // A new offer or completion date on the main line (Remo, Purchase, PT…): ask which of the client's fee lines take it too.
+      const L = nbrDateLinked(lineId, data, old);
       const write = picked=>{
-        const upd = {['bible/'+lineId]: data};
-        picked.forEach(([lid])=>{ upd['bible/'+lid+'/compDate'] = data.compDate || null; upd['bible/'+lid+'/updatedAt'] = data.updatedAt; upd['bible/'+lid+'/updatedBy'] = data.updatedBy; });
-        const also = picked.length ? ` ${data.compDate ? 'Completion date also added to' : 'Completion date also cleared from'} the ${[...new Set(picked.map(([, l])=> l.product))].join(' and ')} line${picked.length===1 ? '' : 's'}.` : '';
+        const P = nbrLinkPatches(L, picked, data.updatedAt, data.updatedBy), upd = {['bible/'+lineId]: data, ...P.upd};
+        const also = P.done.length ? ' Also updated: '+P.done.join(', ')+'.' : '';
         return nbrWrite(upd).then(()=> toast((id ? 'Bible line saved.' : 'Bible line added.') + also, 'success'));
       };
-      const linked = nbrCompLinked(lineId, data, old);
-      if(!linked.length) return write([]);
-      return nbrAskLinked(linked, data).then(ids=> ids===null ? false : write(linked.filter(([lid])=> ids.includes(lid))));
+      if(!L.items.length) return write([]);
+      return nbrAskLinked(L, data).then(keys=> keys===null ? false : write(keys));
     },
     onDelete: id ? ()=> nbrWrite({['bible/'+id]: null, ...nbrUncoverPatches(id)}).then(()=> toast('Bible line deleted.', 'success')) : null});
   document.getElementById('blAddPay').addEventListener('click', ()=>{
@@ -18370,14 +18408,14 @@ function nbrBibRows(l){
   // The Excel Bible's row for the line can be less than the fee (e.g. its £100 Initial on a £295 NBR case): that row, then the rest.
   const bib = !ex.length && n0(l.bibAmt) > 0 && n0(l.bibAmt) < ownAmt - 0.005 ? nbrRound(n0(l.bibAmt)) : null;
   const ownProv = l.provider || '', restProv = mums && nbrPartOf(l.provider, l.when)==='Initial' ? 'Comp' : ownProv;
-  const parts = [{key:'own', provider:ownProv, amount: bib!=null ? bib : ownAmt, when:l.when, how:l.how, datePaid:l.datePaid, paid:l.paid, month:l.month}];
-  if(bib!=null) parts.push({key:'rest', provider:restProv, amount:nbrRound(ownAmt - bib), when:'', how:'', datePaid:'', paid:null, month:l.month, notInBible:true});
-  ex.forEach(x=> parts.push({key:x.k, provider: mums ? (nbrPartLabel(x.part) || nbrPartOf('', x.when) || restProv) : ownProv, amount:nbrRound(n0(x.amount)), when:x.when, how:x.how, datePaid:x.datePaid, paid:x.paid, month:x.month || l.month}));
+  const parts = [{key:'own', provider:ownProv, amount: bib!=null ? bib : ownAmt, when:l.when, how:l.how, datePaid:l.datePaid, paid:l.paid, month:l.month, offerDate:l.offerDate || '', compDate:l.compDate || ''}];
+  if(bib!=null) parts.push({key:'rest', provider:restProv, amount:nbrRound(ownAmt - bib), when:'', how:'', datePaid:'', paid:null, month:l.month, notInBible:true, offerDate:l.offerDate || '', compDate:l.compDate || ''});
+  ex.forEach(x=> parts.push({key:x.k, provider: mums ? (nbrPartLabel(x.part) || nbrPartOf('', x.when) || restProv) : ownProv, amount:nbrRound(n0(x.amount)), when:x.when, how:x.how, datePaid:x.datePaid, paid:x.paid, month:x.month || l.month, offerDate:nbrPartDate(l, x, 'offerDate'), compDate:nbrPartDate(l, x, 'compDate')}));
   if(parts.length===1) return [{id:l.id, l, ...parts[0], amount:l.amount, st:nbrBibStatus(l), owed: l.npw ? 0 : nbrLineOutstanding(l), n:1, i:0}];
   return parts.map((x, i)=>{
     const got = !!x.datePaid || n0(x.paid) > 0;
     const owed = l.npw ? 0 : !got ? Math.max(0, x.amount) : client && n0(x.paid) > 0 ? Math.max(0, nbrRound(x.amount - n0(x.paid))) : 0;
-    const st = l.npw ? 'npw' : got ? (owed >= 0.01 ? 'part' : 'paid') : l.compDate ? 'comp' : l.offerDate ? 'offer' : 'pipe';
+    const st = l.npw ? 'npw' : got ? (owed >= 0.01 ? 'part' : 'paid') : x.compDate ? 'comp' : x.offerDate ? 'offer' : 'pipe';
     return {id:l.id, l, ...x, st, owed, n:parts.length, i};
   });
 }
@@ -18401,8 +18439,8 @@ const NBR_BIB_COLS = [
   ['adv', 'Adv', r=> [r.l.adv ? nbrAdvName(r.l.adv) : NBR_BLANK], '', r=> `<td>${esc(r.l.adv ? nbrAdvName(r.l.adv) : '—')}</td>`],
   ['dept', 'Dept / ref', r=> [nbrColTxt(r.l.dept)], '', r=> `<td class="wrap">${esc(r.l.dept||'')}</td>`],
   ['app', 'App date', r=> [nbrColMonth(r.l.appDate)], 'ym', r=> `<td class="nw">${nbrShortDate(r.l.appDate)}</td>`],
-  ['offer', 'Offer / terms', r=> [nbrColMonth(r.l.offerDate)], 'ym', r=> `<td class="nw">${nbrShortDate(r.l.offerDate)}</td>`],
-  ['comp', 'Comp date', r=> [nbrColMonth(r.l.compDate)], 'ym', r=> `<td class="nw">${nbrShortDate(r.l.compDate)}</td>`],
+  ['offer', 'Offer / terms', r=> [nbrColMonth(r.offerDate)], 'ym', r=> `<td class="nw">${nbrShortDate(r.offerDate)}</td>`],
+  ['comp', 'Comp date', r=> [nbrColMonth(r.compDate)], 'ym', r=> `<td class="nw">${nbrShortDate(r.compDate)}</td>`],
   ['switch', 'Switch date', r=> [nbrColMonth(r.l.switchDate)], 'ym', r=> `<td class="nw">${nbrShortDate(r.l.switchDate)}</td>`],
   ['provider', 'Provider', r=> [nbrColTxt(r.provider)], '', r=> `<td class="wrap">${esc(r.provider||'')}</td>`],
   ['product', 'Product', r=> [nbrColTxt(r.l.product)], '', r=> `<td>${esc(r.l.product||'')}</td>`],

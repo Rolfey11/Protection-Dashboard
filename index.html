@@ -787,10 +787,13 @@ textarea.hol-in{font:inherit; font-size:14px; resize:vertical;}
 .hol-nm{display:flex; gap:8px; align-items:center; font-weight:600; font-size:13px; white-space:nowrap; overflow:hidden; color:var(--text);}
 .hol-av{width:26px; height:26px; border-radius:50%; display:grid; place-items:center; font-size:10.5px; font-weight:800; color:#fff; flex:none; background:var(--brand);}
 .hol-dh{text-align:center; color:var(--text-muted); line-height:1.15; font-size:10.5px;}.hol-dh b{display:block; color:var(--text); font-size:12px;}
-.hol-dh.we,.hol-cell.we{opacity:.4;}.hol-dh.bh b{color:var(--brand);}
+.hol-dh.we,.hol-cell.we{opacity:.4;}
+/* Bank holidays stand out: the date in a filled circle, and the squares striped in the theme colour with BH. */
+.hol-dh.bh{color:var(--brand); font-weight:800;}.hol-dh.bh b{background:var(--brand); color:#fff; border-radius:999px; padding:0 4px; display:inline-block; min-width:18px;}
 .hol-cell{height:28px; border-radius:6px; background:var(--bg); position:relative; color:#fff; font-weight:800; font-size:9px; letter-spacing:-.02em; display:grid; place-items:center; overflow:hidden; white-space:nowrap; container-type:inline-size;}
 .hol-cell>span{font-size:min(9px, 30cqi);} /* the code shrinks to fit narrow squares */
-.hol-cell.bh{background:repeating-linear-gradient(135deg,var(--brand-tint) 0 4px,transparent 4px 8px);}
+.hol-cell.bh,.hol-legend i.hol-bhk{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--brand) 42%,var(--surface)) 0 4px,color-mix(in srgb,var(--brand) 18%,var(--surface)) 4px 8px); color:var(--brand); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 45%,transparent);}
+.hol-cell.bh>span{background:var(--surface); border-radius:3px; padding:0 2px;}
 .hol-cell.f{background:var(--hc);}
 .hol-cell.p{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.5) 0 4px,transparent 4px 8px);}
 .hol-cell.am{clip-path:polygon(0 0,100% 0,0 100%);}.hol-cell.pm{clip-path:polygon(100% 0,100% 100%,0 100%);}
@@ -806,6 +809,8 @@ textarea.hol-in{font:inherit; font-size:14px; resize:vertical;}
 .hol-form{display:grid; gap:10px; margin-top:14px; padding-top:14px; border-top:1px solid var(--border);}
 .hol-form h3{margin:0; font:700 14px var(--fh); color:var(--text);}
 .hol-f2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;}
+/* Fields fill their half and never spill into the next one (a long Type name made the Type box cover Half day). */
+.hol-f2>label{min-width:0; grid-template-columns:minmax(0,1fr);}.hol-form .hol-f2 select,.hol-form .hol-f2 input{width:100%; min-width:0; max-width:100%; box-sizing:border-box; text-overflow:ellipsis;}
 .hol-form label,.hol-lbl{display:grid; gap:4px; font-size:12.5px; font-weight:600; color:var(--text-muted);}
 .hol-form input,.hol-form select,.hol-in{border:1.5px solid var(--border-2); border-radius:9px; padding:8px 10px; background:var(--surface); color:var(--text); font:inherit; font-size:14px;}
 .hol-form input:focus,.hol-form select:focus,.hol-in:focus{outline:none; border-color:var(--brand);}
@@ -8073,7 +8078,7 @@ function holPlanner(){ const [y, m] = HOL.ym, n = new Date(y, m+1, 0).getDate(),
         const e = (!we && !bh && !nw) ? ents.find(x=> x.u===p.pid && s>=x.f && s<=x.t) : null; let cls = 'hol-cell'+(we?' we':'')+(bh?' bh':'')+(nw?' nw':'')+(s===today?' today':''), t = '', tip = p.name+' · '+holFmt(s)+(nw ? ' · Not a working day' : '');
         if(e){ cls += ' f hol-'+e.k+(e.s==='pend'?' p':''); t = e.k==='OFF' ? 'Off' : e.k; // the code, as on the Leave codes chips (AL, SICK, TOIL…; Off for codes others can't see) tip += ' · '+(HOL_NAME[e.k] || 'Off')+(e.s==='pend' ? ' (waiting)' : '');
           if(e.h && (e.f===e.t || (s===e.f && e.h==='pm') || (s===e.t && e.h==='am'))) cls += ' '+e.h; }
-        else if(bh) tip += ' · Bank holiday';
+        else if(bh){ tip += ' · Bank holiday'; t = 'BH'; }
         // A birthday fills the square in the Birthday colour with its code, unless something else is booked that day (then a dot).
         if(s===holBdayIso(p.pid, y)){ if(e) cls += ' bd'; else { cls += ' f hol-BDAY bdf'; t = 'BDAY'; } tip += ' · Birthday'; }
         const ck = mg && !we && !bh && !nw ? ` data-holcell="${esc(p.pid)}|${s}" role="button" tabindex="0"` : ''; if(ck){ cls += ' ck'; tip += e ? ' · click to see or change' : ' · click to book'; }
@@ -8082,7 +8087,7 @@ function holPlanner(){ const [y, m] = HOL.ym, n = new Date(y, m+1, 0).getDate(),
   return `<section class="hol-panel"><div class="hol-ph"><h2>${mg ? 'Team planner' : 'My calendar'}</h2><div class="hol-mnav"><button type="button" data-holm="-1" aria-label="Previous month">‹</button><b>${esc(dfmt({month:'long', year:'numeric'}).format(new Date(y, m, 1)))}</b><button type="button" data-holm="1" aria-label="Next month">›</button></div></div>
     <div class="hol-scroll hol-planbox"><div class="hol-plan">${roster.length ? h : '<div class="hol-empty">'+(mg ? 'Nobody is on the tracker yet.' : 'You\'re not on the holiday tracker yet.')+'</div>'}</div></div>
     ${mg ? (()=>{ const list = roster.map(p=> [p, holBday(p.pid)]).filter(([, b])=> b && +b.slice(3,5)===m+1).sort((a, b)=> a[1].localeCompare(b[1])); return list.length ? `<div class="hol-bdays"><span class="hol-bdi" aria-hidden="true"></span>Birthdays in ${esc(dfmt({month:'long'}).format(new Date(y, m, 1)))}: ${list.map(([p, b])=> esc(p.name)+' ('+esc(holBdayFmt(b))+')').join(', ')}</div>` : ''; })() : ''}
-    <div class="hol-legend">${HOL_CODES.map(c=> `<span class="hol-${c[0]}"><i></i>${esc(c[1])}</span>`).join('')}<span><i style="background:repeating-linear-gradient(135deg,var(--text-muted) 0 3px,transparent 3px 6px)"></i>Waiting for approval</span><span><i style="background:repeating-linear-gradient(135deg,var(--brand-tint) 0 3px,var(--border) 3px 6px)"></i>Bank holiday</span><span class="hol-BDAY"><i class="hol-bdk"></i>Birthday (not booked off)</span><span><i class="hol-nwi"></i>Not a working day (part time)</span></div></section>`; }
+    <div class="hol-legend">${HOL_CODES.map(c=> `<span class="hol-${c[0]}"><i></i>${esc(c[1])}</span>`).join('')}<span><i style="background:repeating-linear-gradient(135deg,var(--text-muted) 0 3px,transparent 3px 6px)"></i>Waiting for approval</span><span><i class="hol-bhk"></i>Bank holiday</span><span class="hol-BDAY"><i class="hol-bdk"></i>Birthday (not booked off)</span><span><i class="hol-nwi"></i>Not a working day (part time)</span></div></section>`; }
 function holRing(t){ const R0 = 52, C = 2*Math.PI*R0, segs = [[t.taken,'var(--brand-darker)'],[t.booked,'var(--brand)'],[t.pend,'var(--amber)']]; let a = 0, s = '';
   for(const [v, c] of segs){ if(!v || !t.total) continue; const l = Math.min(v / t.total, 1) * C; s += `<circle cx="62" cy="62" r="${R0}" fill="none" stroke="${c}" stroke-width="13" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-a}" transform="rotate(-90 62 62)"/>`; a += l; }
   return `<svg class="hol-ring" viewBox="0 0 124 124" role="img" aria-label="${t.left - t.pend} days left"><circle cx="62" cy="62" r="${R0}" fill="none" stroke="var(--border)" stroke-width="13"/>${s}<text x="62" y="64" text-anchor="middle" font-size="32" font-weight="800" fill="var(--text)">${t.left - t.pend}</text><text x="62" y="84" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">days left</text></svg>`; }
@@ -8309,6 +8314,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-02i', date:'2026-12-02', items:[ {text:"🗓️ <b>Holidays</b>: bank holidays are easier to spot on the planner: the date is in a filled circle and the squares are striped in the theme colour with <b>BH</b> in them. And in the booking box, the Type list no longer covers Half day.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-02h', date:'2026-12-02', items:[ {text:"📒 <b>Bible: All lines</b>: the column names no longer get hidden behind the filters when you scroll down, and a filtered column is highlighted, both its name and its filter box, so you can see at a glance what's filtered.", roles:['admin','management']} ]},
   {id:'2026-12-02g', date:'2026-12-02', items:[ {text:"🗓️ <b>Holidays</b>: every booked day on the planner now shows its code, the same as the Leave codes (AL, SICK, TOIL, BDAY…), and birthdays show <b>BDAY</b>.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-02f', date:'2026-12-02', items:[ {text:"🎂 <b>Holidays</b>: birthdays now fill the whole square on the planner, in the Birthday colour with a <b>B</b> in it. If something else is booked that day, it shows that, with a small birthday dot.", roles:['management']},

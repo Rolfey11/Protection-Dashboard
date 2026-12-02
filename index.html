@@ -930,11 +930,18 @@ body:not(.mode-nbr) .nbr-only{display:none !important;}
 .bl-chip{display:inline-block; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--bg); color:var(--text-muted);}
 .bl-chip-offer{background:var(--blue-bg); color:var(--blue);} .bl-chip-comp{background:var(--amber-bg); color:var(--amber);} .bl-chip-paid{background:var(--green-bg); color:var(--green);} .bl-chip-npw{background:var(--bg); color:var(--text-faint); text-decoration:line-through;}
 .nbr-bib-wrap{max-height:calc(100vh - 150px); overflow:auto;}
-.nbr-bib-wrap thead th{position:sticky; top:0; z-index:1; background:var(--surface); box-shadow:inset 0 -1px 0 var(--border);}
+/* The whole heading (names and filters) sticks as one block: each row stuck on its own made the filters cover the names. */
+.nbr-bib-wrap thead{position:sticky; top:0; z-index:2;}
+.nbr-bib-wrap thead th{background:var(--surface);}
+.nbr-bib-wrap thead tr:last-child th{box-shadow:inset 0 -1px 0 var(--border);}
+/* A filtered column: its name and its filter box are highlighted. */
+.nbr-bib-table thead th.colf-on{background:color-mix(in srgb, var(--brand) 16%, var(--surface)); color:var(--brand-dark);}
+.nbr-bib-table thead tr:first-child th.colf-on{border-radius:8px 8px 0 0; font-weight:800;}
+.nbr-bib-table thead tr.nbr-colf th.colf-on{border-radius:0 0 8px 8px;}
 .nbr-bib-table th,.nbr-bib-table td{padding:7px 7px;}
 .nbr-bib-table tr.nbr-colf th{padding:0 4px 7px; text-transform:none; letter-spacing:0;}
 .nbr-colf select{width:100%; min-width:64px; max-width:180px; padding:4px 6px; border:1px solid var(--border-2); border-radius:7px; background:var(--surface); color:var(--text-muted); font:inherit; font-size:11.5px; font-weight:500;}
-.nbr-colf select.on{border-color:var(--brand); background:var(--brand-tint); color:var(--brand); font-weight:700;}
+.nbr-colf select.on{border-color:var(--brand); box-shadow:0 0 0 1px var(--brand); background:var(--surface); color:var(--brand); font-weight:700;}
 .nbr-colf-note{margin:-6px 0 10px;}
 .nbr-bib-table tr.bl-more td{border-top:1px dashed var(--border-2);}
 .nbr-pivot td .linkish{font-weight:inherit;}
@@ -8302,6 +8309,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-02h', date:'2026-12-02', items:[ {text:"📒 <b>Bible: All lines</b>: the column names no longer get hidden behind the filters when you scroll down, and a filtered column is highlighted, both its name and its filter box, so you can see at a glance what's filtered.", roles:['admin','management']} ]},
   {id:'2026-12-02g', date:'2026-12-02', items:[ {text:"🗓️ <b>Holidays</b>: every booked day on the planner now shows its code, the same as the Leave codes (AL, SICK, TOIL, BDAY…), and birthdays show <b>BDAY</b>.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-02f', date:'2026-12-02', items:[ {text:"🎂 <b>Holidays</b>: birthdays now fill the whole square on the planner, in the Birthday colour with a <b>B</b> in it. If something else is booked that day, it shows that, with a small birthday dot.", roles:['management']},
     {text:"💷 <b>Banked</b>: payments on NPW lines no longer count as banked on the Salesboard, the Scorecard, the Bible's Banked and Paid by month views, or Ask Claude, the same as the Excel Bible's Banked tab.", roles:['admin','management']} ]},
@@ -18656,14 +18664,14 @@ function renderNbrBible(){
     const n = {}; base.forEach(r=>{ if(!nbrBibColPass(r, k)) return; val(r).forEach(v=>{ n[v] = (n[v]||0) + 1; }); });
     if(cf[k] && !n[cf[k]]) n[cf[k]] = 0;
     const opts = Object.keys(n).sort(nbrBibColSort(kind));
-    return `<th><select data-bib-col="${k}" aria-label="Filter ${esc(label)}" class="${cf[k] ? 'on' : ''}" title="${cf[k] ? esc(label+': '+cf[k]) : 'Filter '+esc(label)}"><option value="">All</option>${opts.map(v=> `<option value="${esc(v)}" ${v===cf[k] ? 'selected' : ''}>${esc(v)} (${n[v]})</option>`).join('')}</select></th>`; }).join('')}</tr>`;
+    return `<th class="${cf[k] ? 'colf-on' : ''}"><select data-bib-col="${k}" aria-label="Filter ${esc(label)}" class="${cf[k] ? 'on' : ''}" title="${cf[k] ? esc(label+': '+cf[k]) : 'Filter '+esc(label)}"><option value="">All</option>${opts.map(v=> `<option value="${esc(v)}" ${v===cf[k] ? 'selected' : ''}>${esc(v)} (${n[v]})</option>`).join('')}</select></th>`; }).join('')}</tr>`;
   const by = {}; lines.forEach(r=>{ const s = r.st; (by[s] || (by[s] = {n:0, amt:0, paid:0, owed:0})); by[s].n++; by[s].amt += n0(r.amount); by[s].paid += n0(r.paid); by[s].owed += r.owed; });
   const products = [...new Set(Object.values(NBR_BIB).map(l=> l && l.product).filter(Boolean))].sort();
   const noMonth = Object.values(NBR_BIB).some(l=> l && !l.month), noAdv = Object.values(NBR_BIB).some(l=> l && !l.adv);
   const shown = lines.slice(0, nbrUI.bibShown);
   const tableHtml = lines.length ? `<div class="nml-table-wrap nbr-bib-wrap"><table class="nml-table nbr-table nbr-bib-table nbr-bib-fit">
     <colgroup>${NBR_BIB_COLS.map(c=> `<col style="width:${NBR_BIB_W[c[0]] || 4}%">`).join('')}</colgroup>
-    <thead><tr>${NBR_BIB_COLS.map(c=> `<th class="${c[5]||''}">${esc(c[1])}</th>`).join('')}</tr>
+    <thead><tr>${NBR_BIB_COLS.map(c=> `<th class="${c[5]||''}${cf[c[0]] ? ' colf-on' : ''}">${esc(c[1])}</th>`).join('')}</tr>
     ${colFilterRow}</thead>
     <tbody>${shown.map(r=> `<tr class="nbr-click bl-${r.st} ${r.n > 1 && r.i ? 'bl-more' : ''}" data-nbr-line="${esc(r.l.id)}">${NBR_BIB_COLS.map(c=> c[4](r)).join('')}</tr>`).join('')}</tbody></table></div>
     ${lines.length > shown.length ? `<div class="nbr-more"><button type="button" class="btn btn-secondary btn-sm" id="nbrBibMore">Show ${Math.min(NBR_PAGE, lines.length - shown.length)} more (${lines.length - shown.length} not shown)</button></div>` : ''}`

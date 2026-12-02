@@ -947,6 +947,9 @@ body:not(.mode-nbr) .nbr-only{display:none !important;}
 .nbr-bib-table tr.nbr-colf th{padding:0 4px 7px; text-transform:none; letter-spacing:0;}
 .nbr-colf select{width:100%; min-width:64px; max-width:180px; padding:4px 6px; border:1px solid var(--border-2); border-radius:7px; background:var(--surface); color:var(--text-muted); font:inherit; font-size:11.5px; font-weight:500;}
 .nbr-colf select.on{border-color:var(--brand); box-shadow:0 0 0 1px var(--brand); background:var(--surface); color:var(--brand); font-weight:700;}
+.nbr-link-list{display:grid; gap:8px;}
+.nbr-link-row{margin:0 !important; display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg); cursor:pointer;}
+.nbr-link-row input{margin-top:3px;}.nbr-link-row small{display:block; color:var(--text-muted); font-size:12px; margin-top:2px;}
 .nbr-colf-note{margin:-6px 0 10px;}
 .nbr-bib-table tr.bl-more td{border-top:1px dashed var(--border-2);}
 .nbr-pivot td .linkish{font-weight:inherit;}
@@ -3974,6 +3977,18 @@ table thead th, table.nml-table th, table.mini-table th, table.users-table th, t
     </div>
   </div>
 </div>
+<!-- Asked on saving a main Bible line with a new completion date: which of the client's other lines take it too. -->
+<div class="modal-overlay" id="nbrLinkOverlay">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head"><h2>Update the associated lines?</h2><button class="modal-close" data-close="nbrLinkOverlay">✕</button></div>
+    <div class="modal-body" id="nbrLinkBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-secondary" data-close="nbrLinkOverlay" style="margin-right:auto;">Back</button>
+      <button class="btn btn-secondary" id="nbrLinkSkip">Just this line</button>
+      <button class="btn btn-primary" id="nbrLinkGo">Update ticked lines</button>
+    </div>
+  </div>
+</div>
 
 <!-- ============================================================
      MODAL: REASSIGN LEAD (Management)
@@ -4789,6 +4804,7 @@ function closeModal(id, force){
   if(!force && id==='comOverlay' && comOpenId){ const why = comCloseBlock(COM[comOpenId]); if(why){ toast(why,'error'); return; } }
   if(id==='sibChaseOverlay' && sibChaseActive && sibMyChasePending().length) return; // answer every client first
   document.getElementById(id).classList.remove('open');
+  if(id==='nbrLinkOverlay' && nbrLinkResolve){ const f = nbrLinkResolve; nbrLinkResolve = null; f(null); } // closed without choosing: back to the line
   if(id==='overdueOverlay'){ const shell = document.getElementById('appShell'); if(shell) shell.inert = false; }
   if(id!=='overdueOverlay' && id!=='leadOverlay' && id!=='comOverlay' && currentUser) setTimeout(checkOverdueGate, 0);
   if(id==='leadOverlay'){ activeLeadId = null; actionUIState = null; lastRenderedLead = null; ldMoreOpen = false; ldFeedbackOpen = false; ldThanksOpen = false; ldEditClient = false; ldEditNames = null; if(overdueGateActive || currentUser) setTimeout(checkOverdueGate, 0); }
@@ -8316,6 +8332,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-02k', date:'2026-12-02', items:[ {text:"📒 <b>Bible</b>: when you add or change the completion date on a case's main line (Remo, Proc Fee, Prod Tfr…), a box lists the client's Mums Fee, Sols Fee and Val Fee lines, ticked, so you can give them the same completion date in one go. Untick any you want to leave, or choose <b>Just this line</b>.", roles:['admin','management']} ]},
   {id:'2026-12-02j', date:'2026-12-02', items:[ {text:"🎨 <b>Holidays</b>: Birthday day now shows as <b>B</b> and is blue; Time off in lieu (TOIL) is now amber.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-02i', date:'2026-12-02', items:[ {text:"🗓️ <b>Holidays</b>: bank holidays are easier to spot on the planner: the date is in a filled circle and the squares are striped in the theme colour with <b>BH</b> in them. And in the booking box, the Type list no longer covers Half day.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-02h', date:'2026-12-02', items:[ {text:"📒 <b>Bible: All lines</b>: the column names no longer get hidden behind the filters when you scroll down, and a filtered column is highlighted, both its name and its filter box, so you can see at a glance what's filtered.", roles:['admin','management']} ]},
@@ -16960,6 +16977,33 @@ function nbrUpfrontOwed(){
   Object.entries(NBR_BIB).forEach(([id, l])=>{ if(!l || l.npw) return; nbrLineParts(l).forEach(x=>{ if(x.part==='Initial' && x.outstanding >= 0.01) out.push({id, l, amount:x.outstanding, when:x.when}); }); });
   return out;
 }
+/* When the main line of a case (a proc-type product: Remo, Proc Fee, Prod Tfr…) gets or changes its completion date,
+   the client's fee lines from the same case take it too: Mums Fee, Sols Fee and Val Fee. They're the lines from the same
+   NBR case, or (lines from a Bible upload) the same advisor, client and period written. Protection and B&C lines keep
+   their own dates, and a fee line with a different completion date of its own is left as it is. */
+function nbrCompLinked(id, data, old){
+  if(nbrProdKind(data.product)!=='proc') return [];
+  const was = (old && old.compDate) || '', now = data.compDate || '';
+  if(was===now) return [];
+  const ck = nbrClientKey(data.client);
+  return Object.entries(NBR_BIB).filter(([lid, l])=> l && lid!==id && !l.npw && ['mums','sols','val'].includes(nbrProdKind(l.product))
+    && ((data.entry && l.entry===data.entry) || ((l.adv||'')===(data.adv||'') && ck && nbrClientKey(l.client)===ck && l.month===data.month))
+    && (!l.compDate || l.compDate===was) && (l.compDate||'')!==now);
+}
+// The pop-up listing those lines, each with a tick box (ticked to start with). Resolves with the ticked line ids,
+// [] for "Just this line", or null for Back (the line stays open, not saved).
+var nbrLinkResolve = null; // var: closeModal can look at it before this line has run
+function nbrAskLinked(linked, data){
+  const d = data.compDate ? fmtDateSlash(data.compDate) : '';
+  document.getElementById('nbrLinkBody').innerHTML = `<p style="margin:0 0 12px;">${d ? `Would you like to add the completion date <b>${esc(d)}</b> to these lines for <b>${esc(data.client||'this client')}</b> as well?` : `Would you like to clear the completion date from these lines for <b>${esc(data.client||'this client')}</b> as well?`}</p>
+    <div class="nbr-link-list">${linked.map(([lid, l])=> `<label class="nbr-check nbr-link-row"><input type="checkbox" data-link-id="${esc(lid)}" checked>
+      <span><b>${esc(l.product||'')}</b>${l.provider ? ' · '+esc(l.provider) : ''} · ${nbrMoney(l.amount)}<small>${l.compDate ? 'Completion date now '+esc(fmtDateSlash(l.compDate)) : 'No completion date yet'}</small></span></label>`).join('')}</div>`;
+  openModal('nbrLinkOverlay');
+  return new Promise(res=>{ nbrLinkResolve = res; });
+}
+function nbrLinkDone(ids){ const f = nbrLinkResolve; nbrLinkResolve = null; closeModal('nbrLinkOverlay'); if(f) f(ids); }
+document.getElementById('nbrLinkGo').addEventListener('click', ()=> nbrLinkDone([...document.querySelectorAll('#nbrLinkBody [data-link-id]:checked')].map(c=> c.dataset.linkId)));
+document.getElementById('nbrLinkSkip').addEventListener('click', ()=> nbrLinkDone([]));
 function nbrLineExtraPays(l){ return Object.entries(l && l.pays || {}).filter(([,x])=> x).map(([k,x])=> ({k, ...x})); }
 function nbrLinePays(l){ return [{own:true, datePaid:l.datePaid, paid:l.paid}, ...nbrLineExtraPays(l)]; }
 function nbrLinePaidTotal(l){ return nbrLinePays(l).reduce((s,x)=> s + n0(x.paid), 0); }
@@ -17509,7 +17553,17 @@ function openNbrLine(id, opts={}){
       ['entry','kind','src','createdAt','npwNote','covers'].forEach(k=>{ if(old && old[k]!=null) data[k] = old[k]; });
       if(!old) data.createdAt = Date.now();
       data.updatedAt = Date.now(); data.updatedBy = currentUser.name;
-      return nbrWrite({['bible/'+(id || nbrKey())]: data}).then(()=> toast(id ? 'Bible line saved.' : 'Bible line added.', 'success'));
+      const lineId = id || nbrKey();
+      // A completion date on the main line (Remo, Purchase, PT…): ask which of the client's fee lines take it too.
+      const write = picked=>{
+        const upd = {['bible/'+lineId]: data};
+        picked.forEach(([lid])=>{ upd['bible/'+lid+'/compDate'] = data.compDate || null; upd['bible/'+lid+'/updatedAt'] = data.updatedAt; upd['bible/'+lid+'/updatedBy'] = data.updatedBy; });
+        const also = picked.length ? ` ${data.compDate ? 'Completion date also added to' : 'Completion date also cleared from'} the ${[...new Set(picked.map(([, l])=> l.product))].join(' and ')} line${picked.length===1 ? '' : 's'}.` : '';
+        return nbrWrite(upd).then(()=> toast((id ? 'Bible line saved.' : 'Bible line added.') + also, 'success'));
+      };
+      const linked = nbrCompLinked(lineId, data, old);
+      if(!linked.length) return write([]);
+      return nbrAskLinked(linked, data).then(ids=> ids===null ? false : write(linked.filter(([lid])=> ids.includes(lid))));
     },
     onDelete: id ? ()=> nbrWrite({['bible/'+id]: null, ...nbrUncoverPatches(id)}).then(()=> toast('Bible line deleted.', 'success')) : null});
   document.getElementById('blAddPay').addEventListener('click', ()=>{

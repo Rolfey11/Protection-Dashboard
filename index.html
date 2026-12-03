@@ -8026,7 +8026,7 @@ const HOL_BH = new Set(['2025-01-01','2025-04-18','2025-04-21','2025-05-05','202
   '2026-01-01','2026-04-03','2026-04-06','2026-05-04','2026-05-25','2026-08-31','2026-12-25','2026-12-28',
   '2027-01-01','2027-03-26','2027-03-29','2027-05-03','2027-05-31','2027-08-30','2027-12-27','2027-12-28',
   '2028-01-03','2028-04-14','2028-04-17','2028-05-01','2028-05-29','2028-08-28','2028-12-25','2028-12-26']);
-const HOL = {on:false, staff:{}, req:{}, plan:{}, people:{}, lieu:{}, settings:{}, tab:'plan', ym:null, year:null, open:null, pid:null};
+const HOL = {on:false, staff:{}, req:{}, plan:{}, people:{}, lieu:{}, settings:{}, tab:'plan', ym:null, year:null, open:null, pid:null, got:new Set()};
 const holMgr = ()=> !!currentUser && currentUser.role==='management';
 const holToday = ()=> isoDay(new Date());
 const holSet = ()=> ({defEnt:20, maxOff:2, carryMax:5, teamMax:{}, ...(HOL.settings || {})});
@@ -8153,20 +8153,24 @@ function holClashes(r, pid){ const ents = holEntries(), out = [], team = holGrou
 function holPendCount(){ let n = 0; for(const pid in HOL.req) for(const r of holReqs(pid)) if(r.status==='pend') n++; return n; }
 
 /* ---- listeners: started at log-in so Management's badge is live ---- */
-function holStart(){ if(HOL.on || !currentUser) return; HOL.on = true;
-  const err = ()=>{ HOL.err = true; holRender(); };
-  db.ref('holiday/settings').on('value', s=>{ HOL.settings = s.val() || {}; holRender(); }, err);
+// Nothing is drawn until the lists it's built from have all arrived (HOL.got), so the planner doesn't first show everyone
+// alphabetically (the fallback before the colleague list loads) and then jump into department order.
+const holNeed = ()=> ['settings','plan','staff', ...(holMgr() ? ['req','people','lieu'] : [])];
+const holReady = ()=> HOL.err || holNeed().every(k=> HOL.got.has(k));
+function holStart(){ if(HOL.on || !currentUser) return; HOL.on = true; HOL.got = new Set();
+  const err = k=> ()=>{ HOL.got.add(k); HOL.err = true; holRender(); };
+  db.ref('holiday/settings').on('value', s=>{ HOL.settings = s.val() || {}; HOL.got.add('settings'); holRender(); }, err('settings'));
   // Everyone reads the planner list (who's off when; sickness and other private reasons are stored there as just "Off").
-  db.ref('holiday/plan').on('value', s=>{ HOL.plan = s.val() || {}; holRender(); }, ()=>{ HOL.plan = {}; holRender(); });
-  db.ref('holiday/staff').on('value', s=>{ HOL.staff = s.val() || {}; if(!holMgr()) holMine(); holRender(); }, err);
-  if(holMgr()) [['req','req'],['people','people'],['lieu','lieu']].forEach(([p, k])=> db.ref('holiday/'+p).on('value', s=>{ HOL[k] = s.val() || {}; if(k==='req') holBadge(); holRender(); }, err)); }
+  db.ref('holiday/plan').on('value', s=>{ HOL.plan = s.val() || {}; HOL.got.add('plan'); holRender(); }, ()=>{ HOL.plan = {}; HOL.got.add('plan'); holRender(); });
+  db.ref('holiday/staff').on('value', s=>{ HOL.staff = s.val() || {}; HOL.got.add('staff'); if(!holMgr()) holMine(); holRender(); }, err('staff'));
+  if(holMgr()) [['req','req'],['people','people'],['lieu','lieu']].forEach(([p, k])=> db.ref('holiday/'+p).on('value', s=>{ HOL[k] = s.val() || {}; HOL.got.add(k); if(k==='req') holBadge(); holRender(); }, err(k))); }
 // A colleague's own requests, allowance and lieu days, under their tracker id.
 function holMine(){ const pid = holMyPid(); if(pid===HOL.pid) return; holMineOff(); HOL.pid = pid; if(!pid) return;
   const err = ()=>{ HOL.err = true; holRender(); };
   [['req','req'],['people','people'],['lieu','lieu']].forEach(([p, k])=> db.ref('holiday/'+p+'/'+pid).on('value', s=>{ HOL[k] = {[pid]: s.val() || {}}; holRender(); }, err)); }
 function holMineOff(){ if(HOL.pid) ['req','people','lieu'].forEach(p=> db.ref('holiday/'+p+'/'+HOL.pid).off()); HOL.pid = null; }
 function holStop(){ ['settings','plan','staff','req','people','lieu'].forEach(p=> db.ref('holiday/'+p).off()); holMineOff();
-  Object.assign(HOL, {on:false, staff:{}, req:{}, plan:{}, people:{}, lieu:{}, settings:{}, tab:'plan', err:false}); holBadge(); }
+  Object.assign(HOL, {on:false, staff:{}, req:{}, plan:{}, people:{}, lieu:{}, settings:{}, tab:'plan', err:false, got:new Set()}); holBadge(); }
 function holBadge(){ const tab = document.getElementById('holTab'); if(!tab) return; let b = tab.querySelector('.hol-badge'); const n = holMgr() ? holPendCount() : 0;
   if(!n){ if(b) b.remove(); return; } if(!b){ b = document.createElement('span'); b.className = 'hol-badge'; tab.appendChild(b); } b.textContent = n; tab.title = 'Holidays: '+n+' waiting for approval'; }
 function holOpen(tab){ holStart(); if(tab) HOL.tab = tab; if(!holMgr() && HOL.tab!=='plan') HOL.tab = 'plan';
@@ -8180,7 +8184,9 @@ function holRender(){ holBadge(); if(!currentUser || !holVisible()) return; cons
   document.getElementById('holSub').textContent = mg ? 'Approve requests, see who\'s in, and manage everyone\'s allowance.' : 'Book time off and keep track of your allowance. Only you and Management can see your holidays.';
   document.getElementById('holTabs').innerHTML = [['plan','Planner & my leave'], ...(mg ? [['appr','Approvals'+(pend ? ` <span class="hol-badge" style="margin:0">${pend}</span>` : '')],['team','Team totals'],['people','Colleagues & allowances']] : [])]
     .map(([k, l])=> `<button type="button" data-holtab="${k}" class="${HOL.tab===k?'on':''}">${l}</button>`).join('');
-  const el = document.getElementById('holBody'), keep = holKeepForm();
+  const el = document.getElementById('holBody');
+  if(!holReady()){ if(!el.querySelector('.hol-loading')) el.innerHTML = '<div class="hol-empty hol-loading">Loading holidays…</div>'; return; }
+  const keep = holKeepForm();
   el.innerHTML = (HOL.err ? `<div class="hol-empty" style="margin-bottom:12px">Some holiday data couldn't load. Ask Management to publish the latest database rules.</div>` : '') +
     ({plan:holPlanTab, appr:holApprTab, team:holTeamTab, people:holPeopleTab}[HOL.tab] || holPlanTab)();
   holRestoreForm(keep); holPreview(); }
@@ -8474,6 +8480,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03m', date:'2026-12-03', items:[ {text:"🛠️ <b>Holidays</b>: opening the tab no longer shows everyone in alphabetical order for a moment before switching to the team order. It shows \"Loading holidays…\" until everything has arrived, then draws once."} ]},
   {id:'2026-12-03l', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays → Colleagues &amp; allowances</b>: part-time allowances are now worked out pro rata, following the UK rule of 5.6 weeks a year with bank holidays included. A full year is the default days + long-service days + that year's bank holidays (20 + 8 = 28 for 5 days). Someone working 3 days gets 3/5 of that, less the bank holidays that fall on days they work (they get those off anyway), rounded up to the half day. Someone who joins during the year gets it pro rata from their join date. Full-timers are unchanged. Hover the note under Days for the full sum. A typed number still overrides it, with a link back to the worked-out one.", roles:['management']},
     {text:"🗓️ <b>Holidays</b>: if you work part time, your allowance is now worked out pro rata for the days you work, with bank holidays taken into account. Hover \"pro rata\" on your allowance to see the sum.", roles:['admin','mapa']} ]},
   {id:'2026-12-03k', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays → Colleagues &amp; allowances</b>: when a bank holiday falls on one of someone's days off (from <b>Days off each week</b>), they get an extra day on that year's allowance. It's included in their Days, with \"+ 1 bank holiday on a day off\" underneath (hover for the dates), and only counts for that year. Typing or editing Days takes these days into account, so they're never counted twice.", roles:['management']},

@@ -197,7 +197,7 @@
         }
       },
       "plan": {
-        ".read": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management'",
+        ".read": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).exists()",
         "$rid": {
           ".write": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management' || auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).exists() && (newData.exists() && (newData.child('u').val() === root.child('members').child(auth.uid).val() || root.child('holiday').child('staff').child(newData.child('u').val()).child('uid').val() === root.child('members').child(auth.uid).val()) && newData.child('s').val() === 'pend' && (!data.exists() || (data.child('u').val() === root.child('members').child(auth.uid).val() || root.child('holiday').child('staff').child(data.child('u').val()).child('uid').val() === root.child('members').child(auth.uid).val()) && data.child('s').val() === 'pend') || !newData.exists() && (data.child('u').val() === root.child('members').child(auth.uid).val() || root.child('holiday').child('staff').child(data.child('u').val()).child('uid').val() === root.child('members').child(auth.uid).val()) && data.child('s').val() === 'pend')",
           ".validate": "newData.hasChildren(['u','f','t','s','k'])",

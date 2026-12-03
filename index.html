@@ -8067,7 +8067,8 @@ function holService(pid, yr){
 // Days for the year: worked out from the join date (the default plus long-service days) unless a manager has typed a
 // number for that year ("hand"). With no join date it's the number typed for the year, or the default.
 // On top of that, one day for each bank holiday in that year that falls on one of their non-working weekdays (from
-// "Days off each week"). It only counts for that year; "own" is the number before these days, the one that's typed or edited.
+// "Days off each week"). It only counts for that year. The Days box shows the full number; what's saved ("own") is without
+// these days, so typing or editing it takes them back off first and they're never counted twice.
 const holBhOff = (pid, yr)=>{ const nwd = holNwd(pid); return nwd ? [...HOL_BH].filter(d=> d.slice(0, 4)===String(yr) && nwd.includes(String(new Date(d+'T00:00:00').getDay()))) : []; };
 function holAllow(pid, yr){ const y = ((HOL.people[pid] || {}).y || {})[yr] || {}, s = holSet(), sv = holService(pid, yr), bhd = holBhOff(pid, yr), bh = bhd.length;
   if(sv && !y.hand) return {ent: +s.defEnt + sv.extra + bh, own: +s.defEnt + sv.extra, bh, bhd, carry: +(y.carry || 0), auto:true, base:+s.defEnt, extra:sv.extra, sv};
@@ -8216,11 +8217,11 @@ function holTeamTab(){ const yr = HOL.year, rows = holRoster(), teams = [...new 
      <div class="hol-f2"><label>Event date<input type="date" id="hol_ld" required></label><label>Paid instead?<select id="hol_lpay"><option value="">No, a day in lieu</option><option value="1">Yes, paid instead</option></select></label></div>
      <button class="btn btn-primary">Add lieu day</button></form></section></div>`; }
 // With a join date, the days are worked out: shown as a number with an Edit button to override them for the year.
-function holEntAuto(pid, a, yr){ return `<div class="hol-entauto" id="hol_entbox_${esc(pid)}"><b id="hol_entv_${esc(pid)}">${a.own}</b><button type="button" class="btn btn-secondary btn-sm" data-holedit="${esc(pid)}" title="Override the allowance for ${yr}">Edit</button></div>${holEntNote(pid, a)}${holBhNote(a)}`; }
+function holEntAuto(pid, a, yr){ return `<div class="hol-entauto" id="hol_entbox_${esc(pid)}"><b id="hol_entv_${esc(pid)}">${a.ent}</b><button type="button" class="btn btn-secondary btn-sm" data-holedit="${esc(pid)}" title="Override the allowance for ${yr}">Edit</button></div>${holEntNote(pid, a)}${holBhNote(a)}`; }
 // Under the Days box: how the number was worked out from the join date, or that it was typed in (with a way back).
 function holEntNote(pid, a){
   if(!a.sv) return '';
-  if(a.hand) return `<div class="hol-entnote hand">Overridden · <button type="button" class="linkish" data-holauto="${esc(pid)}" title="Go back to working it out from the join date">use ${+holSet().defEnt + a.sv.extra} from join date</button></div>`;
+  if(a.hand) return `<div class="hol-entnote hand">Overridden · <button type="button" class="linkish" data-holauto="${esc(pid)}" title="Go back to working it out from the join date">use ${+holSet().defEnt + a.sv.extra + (a.bh || 0)} from join date</button></div>`;
   if(a.sv.before) return `<div class="hol-entnote">Joins in ${a.sv.join.slice(0, 4)}</div>`;
   return `<div class="hol-entnote" title="${a.sv.years} full year${a.sv.years===1 ? '' : 's'} by the end of last year${a.sv.nextFrom ? ` · next extra day from Jan ${a.sv.nextFrom}` : ' · the most long-service days'}">${a.extra ? `${a.base} + ${a.extra} service` : 'From join date'}</div>`;
 }
@@ -8238,7 +8239,7 @@ function holPeopleTab(){ const yr = HOL.year, s = holSet(), prev = yr - 1, roste
       <td><input class="hol-in hol-bd" id="hol_bd_${esc(p.pid)}" data-holbday="${esc(p.pid)}" value="${esc(holBday(p.pid))}" placeholder="dd/mm" maxlength="5" inputmode="numeric" aria-label="Birthday for ${esc(p.name)}" title="Day and month, e.g. 27/01"></td>
       <td>${real ? `<select class="hol-in" style="width:140px" id="hol_login_${esc(p.pid)}" data-hollogin="${esc(p.pid)}" aria-label="Dashboard log-in">${loginOpts(p)}</select>` : 'Yes'}</td>
       <td>${real ? `<select class="hol-in" style="width:120px" id="hol_na_${esc(p.pid)}" data-holna="${esc(p.pid)}" aria-label="Allowance type">${naOpts(p.noAllow)}</select>` : 'Days'}</td>
-      <td>${p.noAllow ? '–' : a.sv && !a.hand ? holEntAuto(p.pid, a, yr) : `<input class="hol-in" type="number" min="0" max="60" step="0.5" id="hol_ent_${esc(p.pid)}" data-holent="${esc(p.pid)}" value="${a.own}" aria-label="Allowance">${holEntNote(p.pid, a)}${holBhNote(a)}`}</td>
+      <td>${p.noAllow ? '–' : a.sv && !a.hand ? holEntAuto(p.pid, a, yr) : `<input class="hol-in" type="number" min="0" max="60" step="0.5" id="hol_ent_${esc(p.pid)}" data-holent="${esc(p.pid)}" value="${a.ent}" aria-label="Allowance">${holEntNote(p.pid, a)}${holBhNote(a)}`}</td>
       <td>${p.noAllow ? '–' : `<input class="hol-in" type="number" min="0" max="60" step="0.5" id="hol_carry_${esc(p.pid)}" data-holcarry="${esc(p.pid)}" value="${a.carry}" aria-label="Carried over" title="Up to ${s.carryMax} days can carry over">`}</td>
       <td><b>${p.noAllow ? '–' : a.ent + a.carry}</b></td><td>${!p.noAllow && lp>0 && (((HOL.people[p.pid] || {}).y || {})[prev] || holReqs(p.pid).some(r=> r.from.slice(0,4)===String(prev))) ? `<button type="button" class="btn btn-secondary btn-sm" data-holcf="${esc(p.pid)}|${Math.min(lp, +s.carryMax)}" title="Carry ${Math.min(lp, +s.carryMax)} into ${yr}">${lp} · carry ${Math.min(lp, +s.carryMax)}</button>` : '–'}</td>
       <td><button type="button" class="btn btn-secondary btn-sm hol-del" data-holrm="${esc(p.pid)}" title="Delete ${esc(p.name)} from the holiday tracker" aria-label="Delete ${esc(p.name)}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>Delete</button></td></tr>`; }).join('')}</tbody></table></div>
@@ -8339,7 +8340,8 @@ function holLieuAdd(e){ e.preventDefault(); const f = id=> document.getElementBy
   if(!pid || !l.ev || !l.d) return toast('Fill in the colleague, event and date', 'error');
   db.ref('holiday/lieu/'+pid).push(l).then(()=>{ toast('Lieu day added for '+holPerson(pid).name, 'success'); ['hol_lev','hol_ld'].forEach(id=> document.getElementById(id).value = ''); }).catch(()=> toast('Could not save. Try again.', 'error')); }
 const holOk = m=> ()=> toast(m || 'Saved', 'success'), holFail = ()=> toast('Could not save. Try again.', 'error');
-function holAllowSave(pid, field, val){ const v = Math.max(0, Math.min(60, Math.round((+val || 0)*2)/2));
+function holAllowSave(pid, field, val){ let v = Math.max(0, Math.min(60, Math.round((+val || 0)*2)/2));
+  if(field==='ent') v = Math.max(0, v - holAllow(pid, HOL.year).bh);   // the box includes bank holidays on days off; save without them
   if(field==='ent' && holJoin(pid)) return db.ref(`holiday/people/${pid}/y/${HOL.year}`).update({ent:v, hand:true}).then(holOk('Allowance typed in for '+HOL.year)).catch(holFail);
   db.ref(`holiday/people/${pid}/y/${HOL.year}/${field}`).set(v).then(holOk()).catch(holFail); }
 // Before the roster exists, the first edit copies every dashboard colleague onto it so nobody disappears.
@@ -8430,7 +8432,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
-  {id:'2026-12-03k', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays → Colleagues &amp; allowances</b>: when a bank holiday falls on one of someone's days off (from <b>Days off each week</b>), they get an extra day on that year's allowance. It shows under their Days as \"+ 1 bank holiday on a day off\" (hover for the dates) and is included in the Total. It only counts for that year; the Days number and Edit stay as before, without these days.", roles:['management']},
+  {id:'2026-12-03k', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays → Colleagues &amp; allowances</b>: when a bank holiday falls on one of someone's days off (from <b>Days off each week</b>), they get an extra day on that year's allowance. It's included in their Days, with \"+ 1 bank holiday on a day off\" underneath (hover for the dates), and only counts for that year. Typing or editing Days takes these days into account, so they're never counted twice.", roles:['management']},
     {text:"🗓️ <b>Holidays</b>: if a bank holiday falls on a day you don't work, you now get an extra day on that year's allowance. Your panel shows how many are included.", roles:['admin','mapa']} ]},
   {id:'2026-12-03j', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays</b>: the <b>Team planner</b> is now split into departments, with the Admin team under each, in the same order Management see.", roles:['admin','mapa']} ]},
   {id:'2026-12-03i', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays</b>: the <b>Team planner</b> now shows everyone, so you can see who's off when before you book. Other people's sickness and other private reasons just show as <b>Off</b>.", roles:['admin','mapa']},

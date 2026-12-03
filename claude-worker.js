@@ -1,5 +1,5 @@
 /* ============================================================================
-   Claude assistant for the Protection Lead Tracker — a Cloudflare Worker.
+   Claude assistant for MUHub (formerly the Protection Lead Tracker) — a Cloudflare Worker.
 
    The tracker is a static site, so it can't hold an API key. This Worker
    holds it instead: the tracker sends a task and the case details along with

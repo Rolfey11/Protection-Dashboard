@@ -8540,6 +8540,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03u', date:'2026-12-03', items:[ {text:"💷 <b>Bible → Fees owed</b>: all three lists are now <b>Mums Fees only</b>. Offered lists Mums Fees due on offer on offered cases; Completed lists Mums Fees still unpaid on completed cases.", roles:['admin','management']} ]},
   {id:'2026-12-03t', date:'2026-12-03', items:[ {text:"💷 <b>Bible → Fees owed</b> (was Upfront fees owed) now has three buttons: <b>Upfront Fee's Owed</b> (as before), <b>Offered - Fee's Owed</b> (fees due on offer, e.g. a Mums Fee's Comp, on cases offered but not completed, not paid) and <b>Completed - Fee's Owed</b> (everything still unpaid on completed cases: proc fees, protection, sols, vals and client fees). Each has its total, an advisor filter and Download to Excel.", roles:['admin','management']} ]},
   {id:'2026-12-03s', date:'2026-12-03', items:[
     {text:"🗂️ <b>Bible → Export Bible</b>: downloads the Bible as an Excel file laid out like the Excel Bible's DATA sheet: the same 25 columns and headings, one row per fee part, dates and £ amounts formatted, Period, Fin_Year, Date_Rcvd and Fin_Year_Rcvd filled in. Choose the whole Bible or just what the filters show.", roles:['admin','management']},
@@ -18972,23 +18973,23 @@ function renderNbrBibleSwitch(el){
 // Initial (upfront) Mums Fee parts not paid yet: the Excel Bible's Initial rows with no date paid.
 /* Fees owed: three lists, picked with the buttons at the top.
    Upfront: the Initial part of each Mums Fee (the £99 / £100 the client pays upfront) with no date paid.
-   Offered: fee parts due on offer (When "on offer", e.g. a Mums Fee's Comp) where the case has an offer date but isn't
+   Offered: Mums Fee parts due on offer (When "on offer", e.g. the Comp part) where the case has an offer date but isn't
    completed, and the part isn't paid.
-   Completed: anything still unpaid on a case with a completion date (proc fees, protection, sols, vals, client fees).
-   NPWs are never included. Each row is one part of a fee, from the same rows as All lines. */
+   Completed: Mums Fee parts still unpaid on a case with a completion date.
+   All three are Mums Fees only; NPWs are never included. Each row is one part of a fee, from the same rows as All lines. */
 const NBR_OWED = {
   upfront: {btn:"Upfront Fee's Owed", card:'Upfront fees owed', amtHead:'Upfront fee', empty:'No upfront fees are waiting to be paid.',
     note:'The Initial part of each Mums Fee (the £99 / £100 the client pays upfront, marked Initial in the Excel Bible\'s Provider column) with no date paid. Only the upfront part is listed, never the rest of the fee. NPWs aren\'t included.'},
-  offer: {btn:"Offered - Fee's Owed", card:'Fees owed on offer', amtHead:'Owed', empty:'No fees due on offer are waiting to be paid.', dateHead:'Offer date', dateKey:'offerDate',
-    note:'Fees due on offer (When "on offer", e.g. the Comp part of a Mums Fee) where the case has an offer or terms date but isn\'t completed yet, and they haven\'t been paid. NPWs aren\'t included.'},
-  comp: {btn:"Completed - Fee's Owed", card:'Fees owed on completed cases', amtHead:'Owed', empty:'Nothing is owed on completed cases.', dateHead:'Comp date', dateKey:'compDate',
-    note:'Everything still unpaid on a case with a completion date: proc fees, protection, sols and val fees, and any client fee still to come. A fee paid in part shows what\'s left. NPWs aren\'t included.'},
+  offer: {btn:"Offered - Fee's Owed", card:'Mums fees owed on offer', amtHead:'Owed', empty:'No Mums Fees due on offer are waiting to be paid.', dateHead:'Offer date', dateKey:'offerDate',
+    note:'Mums Fees due on offer (When "on offer", e.g. the Comp part) where the case has an offer or terms date but isn\'t completed yet, and they haven\'t been paid. Only Mums Fees are listed. NPWs aren\'t included.'},
+  comp: {btn:"Completed - Fee's Owed", card:'Mums fees owed on completed cases', amtHead:'Owed', empty:'No Mums Fees are owed on completed cases.', dateHead:'Comp date', dateKey:'compDate',
+    note:'Mums Fees still unpaid on a case with a completion date (any part: upfront, on offer or on completion). A fee paid in part shows what\'s left. Only Mums Fees are listed. NPWs aren\'t included.'},
 };
 function nbrOwedRows(kind){
   if(kind==='upfront') return nbrUpfrontOwed().map(x=> ({...x, product:x.l.product, provider:'Initial'}));
   const out = [];
   Object.entries(NBR_BIB).forEach(([id, l])=>{
-    if(!l || l.npw) return;
+    if(!l || l.npw || (l.kind || nbrProdKind(l.product))!=='mums') return;
     nbrBibRows({id, ...l}).forEach(r=>{
       if(!(r.owed >= 0.01)) return;
       const offer = r.offerDate || l.offerDate, comp = r.compDate || l.compDate;

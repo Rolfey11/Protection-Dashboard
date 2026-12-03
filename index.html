@@ -8333,6 +8333,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03a', date:'2026-12-03', items:[ {text:"📊 <b>Salesboard → Advisor month by month</b>: a table at the top with every advisor's year side by side: <b>Written</b>, <b>Net written</b> (less NPWs), <b>NPW</b>, <b>Banked</b> and <b>Protection</b>, with a total for all advisors.", roles:['admin','management']} ]},
+  {id:'2026-12-02m', date:'2026-12-02', items:[ {text:"🗑️ <b>Advisors &amp; upload</b>: every advisor can now be deleted (open them, <b>Delete advisor</b>). One with figures asks first and says what goes with them (NBR cases, NPWs and Bible lines). To keep their figures, untick Active instead.", roles:['admin','management']} ]},
   {id:'2026-12-02l', date:'2026-12-02', items:[ {text:"📒 <b>Bible</b>: the box that offers to copy a main line's date now lists a fee's parts separately (e.g. a Mums Fee's Initial £100 and Comp £395), and works for the <b>offer date</b> as well as the completion date. Each part of a fee can have its own offer and comp dates (on the line's payment lines); left blank, they follow the line's.", roles:['admin','management']} ]},
   {id:'2026-12-02k', date:'2026-12-02', items:[ {text:"📒 <b>Bible</b>: when you add or change the completion date on a case's main line (Remo, Proc Fee, Prod Tfr…), a box lists the client's Mums Fee, Sols Fee and Val Fee lines, ticked, so you can give them the same completion date in one go. Untick any you want to leave, or choose <b>Just this line</b>.", roles:['admin','management']} ]},
   {id:'2026-12-02j', date:'2026-12-02', items:[ {text:"🎨 <b>Holidays</b>: Birthday day now shows as <b>B</b> and is blue; Time off in lieu (TOIL) is now amber.", roles:['management','admin','mapa']} ]},
@@ -17324,9 +17326,9 @@ document.getElementById('nbrFormSave').addEventListener('click', function(){
 });
 document.getElementById('nbrFormDelete').addEventListener('click', function(){
   if(!nbrFormDelete) return;
-  if(this.dataset.armed!=='1'){ this.dataset.armed = '1'; this.textContent = 'Click again to confirm'; setTimeout(()=>{ this.dataset.armed = ''; this.textContent = 'Delete'; }, 4000); return; }
+  if(this.dataset.armed!=='1'){ this.dataset.label = this.textContent; this.dataset.armed = '1'; this.textContent = 'Click again to confirm'; setTimeout(()=>{ if(this.dataset.armed==='1'){ this.dataset.armed = ''; this.textContent = this.dataset.label; } }, 4000); return; }
   this.dataset.armed = ''; this.disabled = true;
-  Promise.resolve(nbrFormDelete()).then(()=> closeModal('nbrFormOverlay', true)).catch(err=>{ toast('Could not delete: '+err.message, 'error'); this.disabled = false; });
+  Promise.resolve(nbrFormDelete()).then(ok=>{ if(ok===false){ this.disabled = false; this.textContent = this.dataset.label || 'Delete'; return; } closeModal('nbrFormOverlay', true); }).catch(err=>{ toast('Could not delete: '+err.message, 'error'); this.disabled = false; });
 });
 document.getElementById('nbrFormBody').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.tagName==='INPUT' && e.target.type!=='checkbox'){ e.preventDefault(); document.getElementById('nbrFormSave').click(); } });
 function nfText(id, label, val, extra=''){ return `<div class="field"><label for="${id}">${label}</label><input type="text" id="${id}" value="${esc(val==null ? '' : val)}" ${extra}></div>`; }
@@ -17662,6 +17664,7 @@ function openNbrAdvisor(id){
     ${nfSelect('naUser','Dashboard login', a.userId||'', nbrLoginOptions())}
     <p class="field-hint" style="margin:-10px 0 16px;">So they see their own figures on the Salesboard. If it's left blank, a login with exactly the same name is used.</p>
     <label class="nbr-check"><input type="checkbox" id="naActive" ${a.active!==false ? 'checked' : ''}> Active (shows on the NBR and Salesboard)</label>
+    ${id ? `<p class="field-hint" style="margin:6px 0 0;"><b>Delete advisor</b> (bottom left) removes them${nbrAdvHasData(id) ? ' <b>and all their figures</b> (NBR cases, NPWs and Bible lines)' : ''}. To keep their figures, untick Active instead.</p>` : ''}
     ${id ? `<div class="nbr-merge">
       <div class="nbr-merge-h">Same person as another advisor here?</div>
       <p class="field-hint">e.g. "Arbin" from the Bible and "Arbin Gurung" from his NBR. Merging moves all of this advisor's cases, NPWs and Bible lines to the other one, adds the Bible codes, and removes this one, so nothing is counted twice.</p>
@@ -17679,11 +17682,26 @@ function openNbrAdvisor(id){
       const data = nbrClean({name, codes: codes.join(', '), office: nfv('naOffice'), userId: uid, of: nfv('naOffice')==='C' ? nfv('naOf') : ''}); data.active = !!nfv('naActive');
       return nbrWrite({['advisors/'+(id || nbrKey())]: data}).then(()=> toast(id ? 'Advisor saved.' : 'Advisor added.', 'success'));
     },
+    deleteLabel: 'Delete advisor',
     onDelete: id ? (()=>{
       setTimeout(()=>{ const btn = document.getElementById('naMergeBtn'); if(btn) btn.addEventListener('click', ()=> nbrMergeAdvisor(id, nfv('naMerge'))); }, 0);
-      const used = Object.values(NBR_ENT).some(e=> e && e.adv===id) || Object.values(NBR_BIB).some(l=> l && l.adv===id) || Object.values(NBR_NPW).some(x=> x && x.adv===id);
-      return used ? null : ()=> nbrWrite({['advisors/'+id]: null}).then(()=> toast('Advisor removed.', 'success'));
+      return ()=> nbrDeleteAdvisor(id);
     })() : null});
+}
+/* Delete an advisor. One with figures goes with all of them (their NBR cases, NPWs and Bible lines), after a warning
+   with the counts; keeping the figures is "untick Active" or Merge instead. Returns false if they change their mind. */
+const nbrAdvHasData = id=> Object.values(NBR_ENT).some(e=> e && e.adv===id) || Object.values(NBR_BIB_ALL).some(l=> l && l.adv===id) || Object.values(NBR_NPW).some(x=> x && x.adv===id);
+function nbrDeleteAdvisor(id){
+  const a = NBR_ADV[id] || {}, name = a.name || 'this advisor';
+  const ents = Object.keys(NBR_ENT).filter(k=> NBR_ENT[k] && NBR_ENT[k].adv===id), npws = Object.keys(NBR_NPW).filter(k=> NBR_NPW[k] && NBR_NPW[k].adv===id);
+  const lines = Object.keys(NBR_BIB_ALL).filter(k=> NBR_BIB_ALL[k] && NBR_BIB_ALL[k].adv===id), paid = lines.reduce((t, k)=> t + nbrLinePaidTotal(NBR_BIB_ALL[k]), 0);
+  const pl = (n, w)=> `${n} ${w}${n===1 ? '' : 's'}`;
+  if((ents.length || npws.length || lines.length) && !confirm(`Delete ${name} and all their figures?\n\nThis also deletes ${pl(ents.length, 'NBR case')}, ${pl(npws.length, 'NPW')} and ${pl(lines.length, 'Bible line')}${paid ? ` (${nbrMoney(paid)} banked)` : ''}, so they come off the Salesboard, the Bible and the totals. It can't be undone.\n\nTo keep their figures, untick Active instead, or use Merge if they're the same person as another advisor.`)) return false;
+  const up = {['advisors/'+id]: null};
+  ents.forEach(k=> up['entries/'+k] = null); npws.forEach(k=> up['npw/'+k] = null); lines.forEach(k=> up['bible/'+k] = null);
+  // Their Commercial NBR stays, no longer linked to them.
+  Object.entries(NBR_ADV).forEach(([k, o])=>{ if(o && o.of===id) up['advisors/'+k+'/of'] = null; });
+  return nbrWrite(up).then(()=> toast(`${name} deleted${lines.length || ents.length ? ', with their figures' : ''}.`, 'success'));
 }
 
 /* ============================== SALESBOARD ============================== */
@@ -17838,6 +17856,14 @@ function renderNbrBoard(){
       <tbody>${rows.map((r,i)=> `<tr><td>${NBR_MONTHS[i]}</td>${NBR_CATS.map(([k])=> `<td class="num">${nbrMoneyCell(r[k])}</td>`).join('')}<td class="num b">${nbrMoneyCell(r.total)}</td><td class="num">${nbrMoneyCell(r.npw)}</td><td class="num">${nbrMoneyCell(r.excl)}</td><td class="num">${nbrMoneyCell(r.banked)}</td></tr>`).join('')}
       <tr class="nbr-grand"><td>Totals</td>${NBR_CATS.map(([k])=> `<td class="num">${nbrMoneyCell(t[k])}</td>`).join('')}<td class="num b">${nbrMoneyCell(t.total)}</td><td class="num">${nbrMoneyCell(t.npw)}</td><td class="num">${nbrMoneyCell(t.excl)}</td><td class="num">${nbrMoneyCell(t.banked)}</td></tr></tbody></table></div></details>`;
   }).join('');
+  // 4a) Above them, every advisor's year in one table: written, net of NPWs, NPW, banked and protection.
+  const advYear = advs.filter(a=> !a.special).map(a=> ({a, t: nbrSum(yms.map(ym=> nbrRow(a.id, ym)))})), advAll = nbrSum(advYear.map(x=> x.t));
+  const advSumCells = t=> `<td class="num b">${nbrMoneyCell(t.total)}</td><td class="num">${nbrMoneyCell(t.excl)}</td><td class="num">${nbrMoneyCell(t.npw)}</td><td class="num">${nbrMoneyCell(t.banked)}</td><td class="num">${nbrMoneyCell(t.prot)}</td>`;
+  const advSummary = advYear.length ? `<div class="nml-table-wrap nbr-adv-all"><table class="nml-table nbr-table">
+    <thead><tr><th>Advisor</th><th class="num">Written</th><th class="num">Net written</th><th class="num">NPW</th><th class="num">Banked</th><th class="num">Protection</th></tr></thead>
+    <tbody>${advYear.map(({a, t})=> `<tr><td>${view ? esc(a.name) : `<button type="button" class="linkish" data-nbr-reg="${esc(a.id)}">${esc(a.name)}</button>`}</td>${advSumCells(t)}</tr>`).join('')}
+      <tr class="nbr-grand"><td>All advisors</td>${advSumCells(advAll)}</tr></tbody></table></div>
+    <p class="field-hint">${Y}${Y===now.getFullYear() ? ' so far' : ''}. Net written is written less NPWs. Protection is the protection written, and is part of Written.</p>` : '';
   const advMob = `<div class="nbr-mob">${mobOffices((code, label)=>{
     const list = advs.filter(a=> !a.special && (a.office||'')===code); if(!list.length) return '';
     return nbrMobGroup(esc(label), list.map(a=>{
@@ -17931,7 +17957,8 @@ function renderNbrBoard(){
     ${view ? `<div class="${mineTab ? '' : 'nbr-desk'}">${myHtml}</div>` : tab==='year' ? `${unassigned.banked ? `<p class="field-hint">Banked from Bible lines with no advisor set: ${nbrMoney(unassigned.banked)} this year (included in the totals below).</p>` : ''}
     <h2 class="nbr-h2">${Y} by month</h2>
     ${yearTable}${yearMob}${fixY || fixL ? `<p class="field-hint">Written ${fixY ? Y : Y-1}${fixY && fixL ? ' and '+(Y-1) : ''}: the signed-off figures for each month (New Business → Advisors &amp; upload), not worked out from the Bible.</p>` : ''}` : tab==='prod' ? `<h2 class="nbr-h2">${Y} written by product</h2>
-    ${prodTable}${prodMob}` : tab==='advs' ? `<h2 class="nbr-h2">Each advisor by month</h2>
+    ${prodTable}${prodMob}` : tab==='advs' ? `<h2 class="nbr-h2">All advisors in ${Y}</h2>${advSummary}
+    <h2 class="nbr-h2">Each advisor by month</h2>
     <div class="nbr-adv-cards nbr-desk">${advCards || '<div class="nml-empty">No advisors yet.</div>'}</div>${advCards ? advMob : '<div class="nml-empty nbr-mob">No advisors yet.</div>'}` : ''}`;
   if(openRows.size) el.querySelectorAll('details[data-mk]').forEach(d=>{ if(d.dataset.mk && openRows.has(d.dataset.mk)) d.open = true; });
   el.querySelectorAll('[data-board-tab]').forEach(b=> b.addEventListener('click', ()=>{

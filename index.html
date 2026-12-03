@@ -1083,6 +1083,8 @@ table.nbr-m-tbl th, table.nbr-m-tbl td, .ask-tbl th, .ask-tbl td{text-align:cent
 .nbr-danger{border-color:color-mix(in srgb, var(--red) 35%, var(--border));}
 .nbr-p{font-size:13px; color:var(--text-muted); margin-bottom:12px;}
 .nbr-upload-btns{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+.nbr-owed-kinds{margin:0 0 12px; flex-wrap:wrap;}.nbr-owed-n{display:inline-block; min-width:20px; padding:0 6px; margin-left:4px; border-radius:10px; background:rgba(0,0,0,.08); font-size:11px; font-weight:700;}
+.nbr-owed-kinds button[aria-pressed="true"] .nbr-owed-n{background:rgba(255,255,255,.25);}.nbr-owed-prov{color:var(--text-muted);}
 .nbr-exp{position:relative;}
 .nbr-exp-menu{position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:240px; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.16); padding:6px; display:flex; flex-direction:column; gap:2px;}
 .nbr-exp-menu.hidden{display:none;}
@@ -8538,6 +8540,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03t', date:'2026-12-03', items:[ {text:"💷 <b>Bible → Fees owed</b> (was Upfront fees owed) now has three buttons: <b>Upfront Fee's Owed</b> (as before), <b>Offered - Fee's Owed</b> (fees due on offer, e.g. a Mums Fee's Comp, on cases offered but not completed, not paid) and <b>Completed - Fee's Owed</b> (everything still unpaid on completed cases: proc fees, protection, sols, vals and client fees). Each has its total, an advisor filter and Download to Excel.", roles:['admin','management']} ]},
   {id:'2026-12-03s', date:'2026-12-03', items:[
     {text:"🗂️ <b>Bible → Export Bible</b>: downloads the Bible as an Excel file laid out like the Excel Bible's DATA sheet: the same 25 columns and headings, one row per fee part, dates and £ amounts formatted, Period, Fin_Year, Date_Rcvd and Fin_Year_Rcvd filled in. Choose the whole Bible or just what the filters show.", roles:['admin','management']},
     {text:"✏️ <b>Holidays</b>: bookings can now be <b>amended</b> as well as cancelled. Press <b>Amend</b> on a booking (on a day on the planner, under Team totals, or your own under My requests) to change the dates, type, half day or note. It keeps its status (approved stays approved), and the colleague is told.", roles:['management']} ]},
@@ -18835,7 +18838,7 @@ function nbrPaidMonths(){
   return [...s].filter(ym=> /^\d{4}-\d{2}$/.test(ym)).sort().reverse();
 }
 function nbrBibViewSwitch(){
-  return `<div class="cond-seg nbr-bib-views" role="group" aria-label="Bible view">${[['lines','All lines'], ['paid','Paid by month'], ['upfront','Upfront fees owed'], ['pipe','PIPE'], ['offered','Offered / Pipe'], ['completed','Completed'], ['banked','Banked'], ['switch','PT Switch Dates']].map(([k, l])=> `<button type="button" data-bib-view="${k}" aria-pressed="${nbrUI.bibView===k}">${l}</button>`).join('')}</div>`;
+  return `<div class="cond-seg nbr-bib-views" role="group" aria-label="Bible view">${[['lines','All lines'], ['paid','Paid by month'], ['upfront','Fees owed'], ['pipe','PIPE'], ['offered','Offered / Pipe'], ['completed','Completed'], ['banked','Banked'], ['switch','PT Switch Dates']].map(([k, l])=> `<button type="button" data-bib-view="${k}" aria-pressed="${nbrUI.bibView===k}">${l}</button>`).join('')}</div>`;
 }
 function renderNbrBiblePaid(el){
   const months = nbrPaidMonths(), thisYm = nbrThisYm();
@@ -18967,32 +18970,67 @@ function renderNbrBibleSwitch(el){
   nbrBindBibViews(el);
 }
 // Initial (upfront) Mums Fee parts not paid yet: the Excel Bible's Initial rows with no date paid.
+/* Fees owed: three lists, picked with the buttons at the top.
+   Upfront: the Initial part of each Mums Fee (the £99 / £100 the client pays upfront) with no date paid.
+   Offered: fee parts due on offer (When "on offer", e.g. a Mums Fee's Comp) where the case has an offer date but isn't
+   completed, and the part isn't paid.
+   Completed: anything still unpaid on a case with a completion date (proc fees, protection, sols, vals, client fees).
+   NPWs are never included. Each row is one part of a fee, from the same rows as All lines. */
+const NBR_OWED = {
+  upfront: {btn:"Upfront Fee's Owed", card:'Upfront fees owed', amtHead:'Upfront fee', empty:'No upfront fees are waiting to be paid.',
+    note:'The Initial part of each Mums Fee (the £99 / £100 the client pays upfront, marked Initial in the Excel Bible\'s Provider column) with no date paid. Only the upfront part is listed, never the rest of the fee. NPWs aren\'t included.'},
+  offer: {btn:"Offered - Fee's Owed", card:'Fees owed on offer', amtHead:'Owed', empty:'No fees due on offer are waiting to be paid.', dateHead:'Offer date', dateKey:'offerDate',
+    note:'Fees due on offer (When "on offer", e.g. the Comp part of a Mums Fee) where the case has an offer or terms date but isn\'t completed yet, and they haven\'t been paid. NPWs aren\'t included.'},
+  comp: {btn:"Completed - Fee's Owed", card:'Fees owed on completed cases', amtHead:'Owed', empty:'Nothing is owed on completed cases.', dateHead:'Comp date', dateKey:'compDate',
+    note:'Everything still unpaid on a case with a completion date: proc fees, protection, sols and val fees, and any client fee still to come. A fee paid in part shows what\'s left. NPWs aren\'t included.'},
+};
+function nbrOwedRows(kind){
+  if(kind==='upfront') return nbrUpfrontOwed().map(x=> ({...x, product:x.l.product, provider:'Initial'}));
+  const out = [];
+  Object.entries(NBR_BIB).forEach(([id, l])=>{
+    if(!l || l.npw) return;
+    nbrBibRows({id, ...l}).forEach(r=>{
+      if(!(r.owed >= 0.01)) return;
+      const offer = r.offerDate || l.offerDate, comp = r.compDate || l.compDate;
+      if(kind==='offer' ? (offer && !comp && /offer/i.test(r.when || '')) : !!comp)
+        out.push({id, l, amount:r.owed, when:r.when || '', product:l.product, provider:r.provider || l.provider || '', date: kind==='offer' ? offer : comp, partAmt:r.n > 1 ? nbrRound(r.amount) : null});
+    });
+  });
+  return out;
+}
 function renderNbrBibleUpfront(el){
   const nameOf = id=> id ? nbrAdvName(id) : '(no advisor)';
-  const all = nbrUpfrontOwed(), rows = all.filter(x=> !nbrUI.bibAdv || (x.l.adv||'')===(nbrUI.bibAdv==='none' ? '' : nbrUI.bibAdv))
+  const kind = NBR_OWED[nbrUI.owedKind] ? nbrUI.owedKind : 'upfront', K = NBR_OWED[kind], up = kind==='upfront';
+  const all = nbrOwedRows(kind), rows = all.filter(x=> !nbrUI.bibAdv || (x.l.adv||'')===(nbrUI.bibAdv==='none' ? '' : nbrUI.bibAdv))
     .sort((a,b)=> String(a.l.month||'').localeCompare(String(b.l.month||'')) || nameOf(a.l.adv).localeCompare(nameOf(b.l.adv)) || String(a.l.client||'').localeCompare(String(b.l.client||'')));
   const total = rows.reduce((t,x)=> t + x.amount, 0), thisYm = nbrThisYm(), old = rows.filter(x=> (x.l.month||'') < thisYm);
+  const clients = new Set(rows.map(x=> (x.l.adv||'')+'|'+nbrClientKey(x.l.client))).size;
   const advOpts = [['','All advisors'], ...nbrAdvs(true).map(a=> [a.id, a.name])];
+  const counts = Object.fromEntries(Object.keys(NBR_OWED).map(k=> [k, k===kind ? all.length : nbrOwedRows(k).length]));
   el.innerHTML = `
     ${nbrBibViewSwitch()}
+    <div class="cond-seg nbr-owed-kinds" role="group" aria-label="Which fees owed">${Object.entries(NBR_OWED).map(([k, o])=> `<button type="button" data-nbr-owed="${k}" aria-pressed="${k===kind}">${esc(o.btn)} <span class="nbr-owed-n">${counts[k]}</span></button>`).join('')}</div>
     <div class="nbr-toolbar nbr-filters">
       <label>Advisor <select id="nbrBibAdv">${advOpts.map(([v,t])=> `<option value="${esc(v)}" ${v===nbrUI.bibAdv ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       ${rows.length ? '<button type="button" class="btn btn-secondary btn-sm" id="nbrUpfrontXl">⬇ Download to Excel</button>' : ''}
     </div>
     <div class="stat-grid nbr-paid-cards">
-      <div class="stat-card ${rows.length ? 'warn' : 'good'}"><div class="sv">${nbrMoney(total)}</div><div class="sl">Upfront fees owed · ${rows.length} client${rows.length===1 ? '' : 's'}</div></div>
+      <div class="stat-card ${rows.length ? 'warn' : 'good'}"><div class="sv">${nbrMoney(total)}</div><div class="sl">${esc(K.card)} · ${up ? `${rows.length} client${rows.length===1 ? '' : 's'}` : `${rows.length} fee${rows.length===1 ? '' : 's'}, ${clients} client${clients===1 ? '' : 's'}`}</div></div>
       <div class="stat-card ${old.length ? 'warn' : ''}"><div class="sv">${old.length}</div><div class="sl">Written before ${esc(nbrYmLabel(thisYm, true))}</div></div>
     </div>
-    <p class="field-hint nbr-bib-note">The Initial part of each Mums Fee (the £99 / £100 the client pays upfront, marked Initial in the Excel Bible's Provider column) with no date paid. Only the upfront part is listed, never the rest of the fee. NPWs aren't included. Upload the latest Bible to bring it up to date.</p>
-    ${rows.length ? `<div class="nml-table-wrap nbr-bib-wrap"><table class="nml-table nbr-table nbr-bib-table"><thead><tr><th>Period written</th><th>Adv</th><th>Client</th><th>App date</th><th>When</th><th class="num">Upfront fee</th><th class="num">Whole fee</th></tr></thead><tbody>
-      ${rows.map(x=> `<tr class="nbr-click" data-nbr-line="${esc(x.id)}" data-nbr-partamt="${nbrRound(x.amount)}"><td>${esc(x.l.month ? nbrYmLabel(x.l.month) : '—')}</td><td>${esc(nameOf(x.l.adv))}</td><td class="wrap nbr-bib-client"><b>${esc(x.l.client||'')}</b></td><td>${esc(x.l.appDate ? fmtDateSlash(x.l.appDate) : '')}</td><td>${esc(x.when||'')}</td><td class="num b">${nbrMoney(x.amount)}</td><td class="num">${nbrMoney(x.l.amount)}</td></tr>`).join('')}
-      <tr class="nbr-grand"><td colspan="5">Total</td><td class="num b">${nbrMoney(total)}</td><td></td></tr></tbody></table></div>`
-      : '<div class="nml-empty">No upfront fees are waiting to be paid.</div>'}`;
+    <p class="field-hint nbr-bib-note">${esc(K.note)} Upload the latest Bible, or mark fees paid on their Bible line, to bring it up to date.</p>
+    ${rows.length ? `<div class="nml-table-wrap nbr-bib-wrap"><table class="nml-table nbr-table nbr-bib-table"><thead><tr><th>Period written</th><th>Adv</th><th>Client</th>${up ? '' : '<th>Fee</th>'}<th>App date</th>${K.dateHead ? `<th>${esc(K.dateHead)}</th>` : ''}<th>When</th><th class="num">${esc(K.amtHead)}</th><th class="num">Whole fee</th></tr></thead><tbody>
+      ${rows.map(x=> `<tr class="nbr-click" data-nbr-line="${esc(x.id)}" data-nbr-partamt="${nbrRound(x.partAmt!=null ? x.partAmt : x.amount)}"><td>${esc(x.l.month ? nbrYmLabel(x.l.month) : '—')}</td><td>${esc(nameOf(x.l.adv))}</td><td class="wrap nbr-bib-client"><b>${esc(x.l.client||'')}</b></td>${up ? '' : `<td>${esc(x.product || '')}${x.provider && x.provider!==x.product ? `<small class="nbr-owed-prov"> · ${esc(x.provider)}</small>` : ''}</td>`}<td>${esc(x.l.appDate ? fmtDateSlash(x.l.appDate) : '')}</td>${K.dateKey ? `<td>${esc(x.date ? fmtDateSlash(x.date) : '')}</td>` : ''}<td>${esc(x.when||'')}</td><td class="num b">${nbrMoney(x.amount)}</td><td class="num">${nbrMoney(x.l.amount)}</td></tr>`).join('')}
+      <tr class="nbr-grand"><td colspan="${up ? 5 : 7}">Total</td><td class="num b">${nbrMoney(total)}</td><td></td></tr></tbody></table></div>`
+      : `<div class="nml-empty">${esc(K.empty)}</div>`}`;
+  el.querySelectorAll('[data-nbr-owed]').forEach(b=> b.addEventListener('click', ()=>{ nbrUI.owedKind = b.dataset.nbrOwed; renderNbrBible(); }));
   document.getElementById('nbrBibAdv').addEventListener('change', e=>{ nbrUI.bibAdv = e.target.value; renderNbrBible(); });
   const xl = document.getElementById('nbrUpfrontXl');
   if(xl) xl.addEventListener('click', ()=> loadXlsx().then(()=>{
-    const aoa = [['Period written','Advisor','Client','App date','When','Upfront fee owed','Whole fee'], ...rows.map(x=> [x.l.month ? nbrYmLabel(x.l.month) : '', nameOf(x.l.adv), x.l.client||'', x.l.appDate||'', x.when||'', nbrRound(x.amount), nbrRound(n0(x.l.amount))]), ['Total','','','','', nbrRound(total), '']];
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Upfront fees owed'); XLSX.writeFile(wb, `Upfront fees owed ${aiqDate(Date.now())}.xlsx`);
+    const head = ['Period written','Advisor','Client', ...(up ? [] : ['Fee']), 'App date', ...(K.dateHead ? [K.dateHead] : []), 'When', up ? 'Upfront fee owed' : 'Owed', 'Whole fee'];
+    const aoa = [head, ...rows.map(x=> [x.l.month ? nbrYmLabel(x.l.month) : '', nameOf(x.l.adv), x.l.client||'', ...(up ? [] : [[x.product, x.provider && x.provider!==x.product ? x.provider : ''].filter(Boolean).join(' · ')]), x.l.appDate||'', ...(K.dateKey ? [x.date || ''] : []), x.when||'', nbrRound(x.amount), nbrRound(n0(x.l.amount))]),
+      ['Total', ...Array(head.length - 3).fill(''), nbrRound(total), '']];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), K.card.slice(0, 31)); XLSX.writeFile(wb, `${K.card} ${aiqDate(Date.now())}.xlsx`);
   }).catch(e=> toast('Could not make the file: '+e.message, 'error')));
   nbrBindBibViews(el);
 }

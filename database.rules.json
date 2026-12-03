@@ -229,6 +229,9 @@
         ".write": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management'",
         "$userId": {
           ".read": "auth != null && ($userId === root.child('members').child(auth.uid).val() || root.child('holiday').child('staff').child($userId).child('uid').val() === root.child('members').child(auth.uid).val())",
+          "join": {
+            ".validate": "newData.isString() && newData.val().matches(/^(19[6-9][0-9]|20[0-9][0-9])-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)"
+          },
           "nwd": {
             ".validate": "newData.isString() && newData.val().matches(/^[1-5]{1,4}$/)"
           },
@@ -243,6 +246,9 @@
               },
               "carry": {
                 ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60"
+              },
+              "hand": {
+                ".validate": "newData.isBoolean()"
               },
               "$other": {
                 ".validate": false

@@ -8142,9 +8142,9 @@ function holRender(){ holBadge(); if(!currentUser || !holVisible()) return; cons
 function holKeepForm(){ const f = {}; document.querySelectorAll('#holBody [id^="hol_"]').forEach(i=>{ if(i.type!=='file') f[i.id] = i.value; }); return f; }
 function holRestoreForm(f){ for(const k in f){ const i = document.getElementById(k); if(i && !/^hol_(ent|carry|team|login|na|tmax|bd)_/.test(k)) i.value = f[k]; } }
 function holPlanner(){ const [y, m] = HOL.ym, n = new Date(y, m+1, 0).getDate(), ents = holEntries(), today = holToday(), mg = holMgr(), me = holMyPid();
-  // Everyone sees the whole team; only Management can click to book, and only they get the clash and birthday lines.
+  // Everyone sees the whole team, split into departments in Management's order; only Management can click to book, and only they get the clash and birthday lines.
   const roster = holRoster().length ? holRoster() : (me ? [holPerson(me)] : []);
-  const ds = [...Array(n)].map((_, i)=> new Date(y, m, i+1)), grouped = mg && roster.some(p=> p.team!=='Team');
+  const ds = [...Array(n)].map((_, i)=> new Date(y, m, i+1)), grouped = roster.some(p=> p.team!=='Team');
   let h = `<div class="hol-r hol-head" style="--n:${n}"><span class="hol-nm"></span>${ds.map(d=> `<div class="hol-dh ${d.getDay()%6===0?'we':''} ${HOL_BH.has(isoDay(d))?'bh':''}">${'SMTWTFS'[d.getDay()]}<b>${d.getDate()}</b></div>`).join('')}</div>`;
   const teams = [...new Set(roster.map(p=> p.team))];
   for(const team of teams){ const all = roster.filter(p=> p.team===team);
@@ -8425,6 +8425,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03j', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays</b>: the <b>Team planner</b> is now split into departments, with the Admin team under each, in the same order Management see.", roles:['admin','mapa']} ]},
   {id:'2026-12-03i', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays</b>: the <b>Team planner</b> now shows everyone, so you can see who's off when before you book. Other people's sickness and other private reasons just show as <b>Off</b>.", roles:['admin','mapa']},
     {text:"🗓️ <b>Holidays</b>: colleagues now see the whole Team planner, like you do (other people's sickness and private reasons show only as Off). Approvals, Team totals and Colleagues &amp; allowances stay Management only.", roles:['management']} ]},
   {id:'2026-12-03h', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays → Colleagues &amp; allowances</b>: a <b>Saturday working</b> tick box under each person's weekdays. Ticked, they can book Saturdays off (and click-to-book works on their Saturdays), a Saturday off counts towards their allowance, and their Saturdays show as working days on the planner, with a teal line. Everyone else still can't book Saturdays.", roles:['management']},

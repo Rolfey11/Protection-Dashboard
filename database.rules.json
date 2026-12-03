@@ -314,6 +314,9 @@
           "admin": {
             ".validate": "newData.isBoolean()"
           },
+          "sat": {
+            ".validate": "newData.isBoolean()"
+          },
           "$other": {
             ".validate": false
           }

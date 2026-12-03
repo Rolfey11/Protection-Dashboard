@@ -8085,13 +8085,13 @@ function holService(pid, yr){
   return {join:j, years, extra, nextFrom, before: yr < jy};
 }
 /* Days for the year, following the UK rule of 5.6 weeks a year with bank holidays included.
-   A full-time year is the default days + long-service days + that year's bank holidays (20 + 8 = 28, the legal minimum for
-   5 days a week). Part-timers get that pro rata for the weekdays they work (from "Days off each week"; Saturday working counts
-   as a day, capped at 5), and someone who joins during the year gets it pro rata from their join date. Bank holidays that land
-   on a day they work then come out, because they get those off anyway; ones on a day they don't work stay in. Rounded up to
-   the nearest half day. Full-timers come out at the default + service days, exactly as before.
+   A full-time year is the default days + that year's bank holidays (20 + 8 = 28, the legal minimum for 5 days a week).
+   Part-timers get that pro rata for the weekdays they work (from "Days off each week"; Saturday working counts as a day,
+   capped at 5), and someone who joins during the year gets it pro rata from their join date. Long-service days are then added
+   in full (not pro rata). Bank holidays that land on a day they work come out, because they get those off anyway; ones on a
+   day they don't work stay in. Rounded up to a whole day. Full-timers come out at the default + service days, as before.
    A manager can still type a number for the year (with a join date it's saved as "hand"); that's used as it is. */
-const holCeilHalf = x=> Math.max(0, Math.ceil(x*2 - 1e-6)/2);
+const holCeilDay = x=> Math.max(0, Math.ceil(x - 1e-6));
 const holR1 = x=> Math.round(x*10)/10;
 function holCalc(pid, yr){
   const s = holSet(), sv = holService(pid, yr), base = +s.defEnt, extra = sv ? sv.extra : 0, nwd = holNwd(pid), Y = String(yr);
@@ -8100,17 +8100,18 @@ function holCalc(pid, yr){
   const f = sv && sv.before ? 0 : (yEnd - Date.parse(from+'T00:00:00Z')) / (yEnd - Date.UTC(+yr, 0, 1));
   const bh = [...HOL_BH].filter(d=> d.slice(0, 4)===Y), off = d=> nwd.includes(String(new Date(d+'T00:00:00').getDay()));
   const bhWork = bh.filter(d=> d >= from && !off(d)), bhOff = bh.filter(d=> d >= from && off(d));
-  const full = base + extra + bh.length, pro = full * r * f;
-  return {ent: holCeilHalf(pro - bhWork.length), base, extra, wd, r, f, from, bh:bh.length, full, pro, bhWork, bhOff, part: wd < 5, starter: f > 0 && f < 1}; }
+  const full = base + bh.length, proBase = full * r * f, pro = proBase + extra;
+  return {ent: holCeilDay(pro - bhWork.length), base, extra, wd, r, f, from, bh:bh.length, full, proBase, pro, bhWork, bhOff, part: wd < 5, starter: f > 0 && f < 1}; }
 function holAllow(pid, yr){ const y = ((HOL.people[pid] || {}).y || {})[yr] || {}, sv = holService(pid, yr), c = holCalc(pid, yr);
   const typed = sv ? (y.hand && y.ent!=null ? +y.ent : null) : (y.ent!=null ? +y.ent : null);
   return {ent: typed!=null ? typed : c.ent, carry: +(y.carry || 0), auto: typed==null, hand: typed!=null, base:c.base, extra:c.extra, sv, c}; }
 // How the number was worked out, in words (hover text under the Days and on the colleague's own panel).
 function holCalcText(c){ const days = n=> n+' day'+(n===1 ? '' : 's');
-  const parts = [`Full year: ${c.base} days${c.extra ? ` + ${c.extra} service` : ''} + ${c.bh} bank holidays = ${c.full}`];
+  const parts = [`Full year: ${c.base} days + ${c.bh} bank holidays = ${c.full}`];
   if(c.part) parts.push(`× ${c.wd}/5 for ${days(c.wd)} a week`);
   if(c.starter) parts.push(`× ${holR1(c.f*100)}% of the year from ${holDateFmt(c.from)}`);
-  if(c.part || c.starter) parts.push(`= ${holR1(c.pro)}`);
+  if(c.part || c.starter) parts.push(`= ${holR1(c.proBase)}`);
+  if(c.extra) parts.push(`+ ${c.extra} service = ${holR1(c.pro)}`);
   if(c.bhWork.length) parts.push(`less ${c.bhWork.length} bank holiday${c.bhWork.length===1 ? '' : 's'} on days they work (${c.bhWork.map(holFmt).join(', ')})`);
   parts.push(`= ${holR1(c.pro - c.bhWork.length)}${holR1(c.pro - c.bhWork.length)!==c.ent ? ', rounded up to '+c.ent : ''}`);
   return parts.join(' '); }
@@ -8269,8 +8270,9 @@ function holEntNote(pid, a){ const c = a.c, tip = esc(holCalcText(c));
   if(a.hand) return `<div class="hol-entnote hand">Overridden · <button type="button" class="linkish" data-holauto="${esc(pid)}" title="${tip}">use ${c.ent} worked out</button></div>`;
   if(a.sv && a.sv.before) return `<div class="hol-entnote">Joins in ${a.sv.join.slice(0, 4)}</div>`;
   let h = '';
-  if(a.sv && (c.extra || !c.starter)) h += `<div class="hol-entnote" title="${a.sv.years} full year${a.sv.years===1 ? '' : 's'} by the end of last year${a.sv.nextFrom ? ` · next extra day from Jan ${a.sv.nextFrom}` : ' · the most long-service days'}">${c.extra ? `${c.base} + ${c.extra} service` : c.starter ? '' : 'From join date'}</div>`;
-  if(c.part || c.starter) h += `<div class="hol-entnote" title="${tip}">${c.part ? `${c.wd} day${c.wd===1 ? '' : 's'} a week` : 'Full time'}${c.starter ? ` from ${esc(holDateFmt(c.from))}` : ''}: ${holR1(c.pro)} incl. bank hols</div>`
+  if(a.sv && !c.part && (c.extra || !c.starter)) h += `<div class="hol-entnote" title="${a.sv.years} full year${a.sv.years===1 ? '' : 's'} by the end of last year${a.sv.nextFrom ? ` · next extra day from Jan ${a.sv.nextFrom}` : ' · the most long-service days'}">${c.extra ? `${c.base} + ${c.extra} service` : c.starter ? '' : 'From join date'}</div>`;
+  if(c.part || c.starter) h += `<div class="hol-entnote" title="${tip}">${c.part ? `${c.wd} day${c.wd===1 ? '' : 's'} a week` : 'Full time'}${c.starter ? ` from ${esc(holDateFmt(c.from))}` : ''}: ${holR1(c.proBase)} incl. bank hols</div>`
+    + (c.extra ? `<div class="hol-entnote" title="${tip}">+ ${c.extra} service</div>` : '')
     + (c.bhWork.length ? `<div class="hol-entnote" title="${tip}">− ${c.bhWork.length} bank hol${c.bhWork.length===1 ? '' : 's'} on working days</div>` : '');
   else if(c.bhOff.length) h += `<div class="hol-entnote" title="${tip}">+ ${c.bhOff.length} bank holiday${c.bhOff.length===1 ? '' : 's'} on a day off</div>`;
   return h; }
@@ -8480,6 +8482,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03n', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays → Colleagues &amp; allowances</b>: part-timers now get their long-service days in full (not pro rata), and allowances are rounded up to a whole day. E.g. 4 days a week with 3 service days: 4 × 5.6 = 22.4, + 3 service, − 3 bank holidays on working days = 22.4, rounded up to 23. Full-timers are unchanged.", roles:['management']} ]},
   {id:'2026-12-03m', date:'2026-12-03', items:[ {text:"🛠️ <b>Holidays</b>: opening the tab no longer shows everyone in alphabetical order for a moment before switching to the team order. It shows \"Loading holidays…\" until everything has arrived, then draws once."} ]},
   {id:'2026-12-03l', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays → Colleagues &amp; allowances</b>: part-time allowances are now worked out pro rata, following the UK rule of 5.6 weeks a year with bank holidays included. A full year is the default days + long-service days + that year's bank holidays (20 + 8 = 28 for 5 days). Someone working 3 days gets 3/5 of that, less the bank holidays that fall on days they work (they get those off anyway), rounded up to the half day. Someone who joins during the year gets it pro rata from their join date. Full-timers are unchanged. Hover the note under Days for the full sum. A typed number still overrides it, with a link back to the worked-out one.", roles:['management']},
     {text:"🗓️ <b>Holidays</b>: if you work part time, your allowance is now worked out pro rata for the days you work, with bank holidays taken into account. Hover \"pro rata\" on your allowance to see the sum.", roles:['admin','mapa']} ]},

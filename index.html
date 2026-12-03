@@ -8545,6 +8545,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03x', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible upload</b>: a line an earlier upload put on the wrong one of two similar clients of the same advisor (e.g. \"Ann & Ben Smith\" and \"Cara & Ann & Ben Smith\") is now put back on the next Bible upload, and the payment goes to the right client. Upload the latest Bible to fix any already wrong.", roles:['admin','management']} ]},
   {id:'2026-12-03w', date:'2026-12-03', items:[ {text:"🚫 <b>Bible: NPWs aren't outstanding</b>. A client with an NPW on their advisor's NBR (e.g. from the NBR's NPW sheet) no longer has anything outstanding on their Bible lines written up to that NPW's month, even if NPW wasn't ticked on the line. Unpaid lines show as NPW (\"on NBR\"); anything already paid stays paid and banked. Fees owed, the Outstanding column and the totals all follow.", roles:['admin','management']} ]},
   {id:'2026-12-03v', date:'2026-12-03', items:[ {text:"✏️ <b>Bible line → a fee in parts</b>: the parts box has an <b>Edit parts</b> button. Change each part's amount due, when, whether it's paid, the date paid and the amount paid, or add and remove parts. The whole fee becomes the parts added up; press Save to keep it.", roles:['admin','management']} ]},
   {id:'2026-12-03u', date:'2026-12-03', items:[ {text:"💷 <b>Bible → Fees owed</b>: all three lists are now <b>Mums Fees only</b>. Offered lists Mums Fees due on offer on offered cases; Completed lists Mums Fees still unpaid on completed cases.", roles:['admin','management']} ]},
@@ -20059,13 +20060,19 @@ function nbrBibleMatch(it){
   /* Lines taken by another client's row: an earlier upload could match a row to a different client's NBR line when the
      names shared a couple of words and the amount was the same (it then took that row's name, dates and payment). Such
      a line no longer reads as its own NBR case, and its name is another case's client. It's put back to its NBR case
-     here, so the rows can go to the right lines. */
+     here, so the rows can go to the right lines. That's when its name shares nothing with its own case's client and
+     matches another case's, or when it's only part of its own case's names but exactly another case's: e.g. a line on
+     "Cara & Ann & Ben Smith"'s case renamed "Smith Ann & Ben", which is exactly the advisor's "Ann & Ben Smith" case
+     (unless its address is its own case's property, by postcode). */
   const entToks = {}; Object.entries(NBR_ENT).forEach(([id, e])=>{ if(e && e.adv) entToks[id] = nbrNameToks(e.client); });
   const restored = {};
   Object.entries(NBR_BIB).forEach(([id, l])=>{
     const e = l && l.entry && l.kind ? NBR_ENT[l.entry] : null; if(!e || !l.inBible || l.covers || l.coveredBy) return;
-    const lt = nbrNameToks(l.client); if(!lt.size || nbrNameScore(lt, entToks[l.entry]) > 0) return;
-    const owner = Object.entries(NBR_ENT).some(([eid, o])=> o && eid!==l.entry && o.adv===e.adv && nbrNameScore(lt, entToks[eid]) >= 2);
+    const lt = nbrNameToks(l.client), own = lt.size ? nbrNameScore(lt, entToks[l.entry]) : 3; if(own===3) return;
+    const lpc = nbrPc(l.address), opc = nbrPc(e.notes);
+    if(own > 0 && lpc && opc && lpc===opc) return; // the address is its own case's property: the Excel just names fewer people
+    const owner = Object.entries(NBR_ENT).some(([eid, o])=> o && eid!==l.entry && o.adv===e.adv &&
+      (own===0 ? nbrNameScore(lt, entToks[eid]) >= 2 : nbrNameScore(lt, entToks[eid])===3 && !nbrPcClash(lpc, nbrPc(o.notes))));
     if(!owner) return;
     const amt = NBR_CATS.some(([k])=> k===l.kind) ? nbrRound(e[l.kind]) : null;
     restored[id] = {client:e.client || null, appDate:e.appSub || null, switchDate:e.switchDate || null, month:e.month || l.month || null, address:e.notes || null, ...(amt ? {amount:amt} : {}),

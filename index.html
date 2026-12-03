@@ -924,12 +924,29 @@ body:not(.mode-nbr) .nbr-only{display:none !important;}
 .nbr-month{display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 4px; border:1.5px solid var(--border); border-radius:10px; background:var(--surface); font:inherit; cursor:pointer; color:var(--text);}
 .nbr-month span{font-size:11px; color:var(--text-muted); white-space:nowrap;}
 .nbr-month.on{border-color:#8A5A00; background:color-mix(in srgb, #8A5A00 10%, var(--surface));}
-.nbr-adv-cards{display:flex; flex-direction:column; gap:8px;}
-.nbr-adv-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:0 12px;}
-.nbr-adv-card summary{display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; padding:11px 2px; cursor:pointer; font-size:13.5px;}
-.nbr-adv-card summary span{color:var(--text-muted); font-size:12px;}
-.nbr-adv-card .nbr-adv-sum{margin-left:auto;}
-.nbr-adv-card[open]{padding-bottom:12px;}
+/* Each advisor is a card to click; the open one stretches across the page with its month-by-month table. */
+.nbr-adv-cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; align-items:start; grid-auto-flow:dense;}
+.nbr-adv-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-sm); transition:border-color .15s, box-shadow .15s, transform .15s;}
+.nbr-adv-card:not([open]):hover{border-color:var(--brand); box-shadow:0 6px 18px color-mix(in srgb, var(--brand) 18%, transparent); transform:translateY(-2px);}
+.nbr-adv-card[open]{grid-column:1 / -1; border-color:var(--brand); padding:0 14px 14px;}
+.nbr-adv-card summary{list-style:none; cursor:pointer; display:grid; grid-template-columns:auto 1fr 1fr; gap:10px 12px; align-items:center; padding:14px; border-radius:14px;}
+.nbr-adv-card summary::-webkit-details-marker{display:none;}
+.nbr-adv-card summary:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+.nbr-ac-av{width:40px; height:40px; border-radius:50%; background:var(--brand-tint); color:var(--brand); font-weight:800; font-size:14px; display:grid; place-items:center;}
+.nbr-ac-who{grid-column:2 / -1; display:flex; flex-direction:column; min-width:0;}
+.nbr-ac-who b{font-size:15px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.nbr-ac-who small,.nbr-ac-fig small{font-size:11.5px; color:var(--text-muted);}
+.nbr-ac-fig{grid-column:span 1; display:flex; flex-direction:column;}
+.nbr-ac-fig:nth-of-type(3){grid-column:1 / 3;}
+.nbr-ac-fig b{font-size:17px; font-family:var(--fh); color:var(--text);}
+.nbr-ac-go{grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:2px; padding-top:10px; border-top:1px solid var(--border); font-size:12.5px; font-weight:700; color:var(--brand);}
+.nbr-ac-go i{font-style:normal; font-size:18px; line-height:1; transition:transform .15s;}
+.nbr-ac-go .when-open{display:none;}
+.nbr-adv-card[open] .nbr-ac-go .when-open{display:inline;} .nbr-adv-card[open] .nbr-ac-go .when-closed{display:none;} .nbr-adv-card[open] .nbr-ac-go i{transform:rotate(90deg);}
+.nbr-adv-card[open] summary{grid-template-columns:auto minmax(160px, 1fr) auto auto auto; padding:14px 0;}
+.nbr-adv-card[open] .nbr-ac-who{grid-column:auto;} .nbr-adv-card[open] .nbr-ac-fig{grid-column:auto !important; padding:0 14px; text-align:right;}
+.nbr-adv-card[open] .nbr-ac-go{grid-column:auto; border-top:0; padding-top:0; margin-top:0;}
+@media(prefers-reduced-motion:reduce){ .nbr-adv-card,.nbr-ac-go i{transition:none;} .nbr-adv-card:not([open]):hover{transform:none;} }
 .nbr-status-cards .stat-card{text-align:left; font:inherit; cursor:pointer;}
 .nbr-status-cards .stat-card.on{outline:2px solid #8A5A00;}
 .bl-chip{display:inline-block; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--bg); color:var(--text-muted);}
@@ -947,6 +964,15 @@ body:not(.mode-nbr) .nbr-only{display:none !important;}
 .nbr-bib-table tr.nbr-colf th{padding:0 4px 7px; text-transform:none; letter-spacing:0;}
 .nbr-colf select{width:100%; min-width:64px; max-width:180px; padding:4px 6px; border:1px solid var(--border-2); border-radius:7px; background:var(--surface); color:var(--text-muted); font:inherit; font-size:11.5px; font-weight:500;}
 .nbr-colf select.on{border-color:var(--brand); box-shadow:0 0 0 1px var(--brand); background:var(--surface); color:var(--brand); font-weight:700;}
+.nbr-fee-box{border:1.5px solid var(--brand); background:var(--brand-tint); border-radius:14px; padding:14px 16px; margin-bottom:18px;}
+.nbr-fee-h{font-size:14.5px; color:var(--text); margin-bottom:10px;}
+.nbr-fee-parts{width:100%; background:var(--surface); border-radius:10px; overflow:hidden;}
+.nbr-fee-parts tr.on td{background:color-mix(in srgb, var(--amber) 22%, var(--surface)); font-weight:700;}
+.nbr-fee-paid{color:var(--green); font-weight:700;} .nbr-fee-box .nbr-owed,.nbr-assoc .nbr-owed{color:var(--amber); font-weight:800;}
+.nbr-assoc{margin-top:18px; padding-top:16px; border-top:1px solid var(--border);}
+.nbr-assoc-h{font-family:var(--fh); font-weight:700; font-size:15px; margin-bottom:10px; color:var(--text);}
+.nbr-assoc-h span{font-family:var(--fb); font-size:11.5px; font-weight:700; background:var(--brand-tint); color:var(--brand); border-radius:999px; padding:1px 8px; margin-left:6px;}
+.nbr-assoc-t{width:100%;} .nbr-assoc-t tr.nbr-click{cursor:pointer;} .nbr-assoc-t tr.nbr-click:hover td{background:var(--brand-tint);}
 .nbr-link-list{display:grid; gap:8px;}
 .nbr-link-row{margin:0 !important; display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg); cursor:pointer;}
 .nbr-link-row input{margin-top:3px;}.nbr-link-row small{display:block; color:var(--text-muted); font-size:12px; margin-top:2px;}
@@ -8333,6 +8359,9 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03c', date:'2026-12-03', items:[ {text:"📒 <b>Bible line</b>: a fee in parts now says so at the top of its window, e.g. \u201cYou opened the £100 Initial part of this fee. The whole fee is £595\u201d, with each part, whether it's paid and what's still to pay. The Amount box is labelled <b>Amount (whole fee)</b>.", roles:['admin','management']},
+    {text:"📒 <b>Bible line</b>: the bottom of the window lists the client's <b>other lines</b> (product, amount, status, date paid and what's outstanding). Click one to open it.", roles:['admin','management']} ]},
+  {id:'2026-12-03b', date:'2026-12-03', items:[ {text:"📊 <b>Salesboard → Advisor month by month</b>: under the all-advisors table, each advisor is now a card with their written and banked for the year. <b>Click a card</b> to open their figures month by month; click it again to close.", roles:['admin','management']} ]},
   {id:'2026-12-03a', date:'2026-12-03', items:[ {text:"📊 <b>Salesboard → Advisor month by month</b>: a table at the top with every advisor's year side by side: <b>Written</b>, <b>Net written</b> (less NPWs), <b>NPW</b>, <b>Banked</b> and <b>Protection</b>, with a total for all advisors.", roles:['admin','management']} ]},
   {id:'2026-12-02m', date:'2026-12-02', items:[ {text:"🗑️ <b>Advisors &amp; upload</b>: every advisor can now be deleted (open them, <b>Delete advisor</b>). One with figures asks first and says what goes with them (NBR cases, NPWs and Bible lines). To keep their figures, untick Active instead.", roles:['admin','management']} ]},
   {id:'2026-12-02l', date:'2026-12-02', items:[ {text:"📒 <b>Bible</b>: the box that offers to copy a main line's date now lists a fee's parts separately (e.g. a Mums Fee's Initial £100 and Comp £395), and works for the <b>offer date</b> as well as the completion date. Each part of a fee can have its own offer and comp dates (on the line's payment lines); left blank, they follow the line's.", roles:['admin','management']} ]},
@@ -17530,7 +17559,27 @@ function nbrPayRowHtml(x){
 function openNbrLine(id, opts={}){
   const l = id ? (NBR_BIB[id] || {}) : {month: nbrThisYm(), adv: nbrUI.bibAdv || ''};
   if(id && !NBR_BIB[id]) return;
-  const body = `<div class="nbr-grid">
+  // A fee in parts: say so at the top (the Amount box is the whole fee, the row clicked may be one part of it).
+  const feeParts = id ? nbrLineParts(l) : [], owedNow = feeParts.reduce((t, x)=> t + x.outstanding, 0);
+  let hi = -1; if(opts.partAmt!=null){ hi = feeParts.findIndex(x=> Math.abs(x.amount - opts.partAmt) < 0.01 && x.outstanding >= 0.01); if(hi < 0) hi = feeParts.findIndex(x=> Math.abs(x.amount - opts.partAmt) < 0.01); }
+  const partName = (x, i)=> x.part || `Part ${i + 1}`;
+  const feeBox = feeParts.length > 1 ? `<div class="nbr-fee-box" id="blFeeBox">
+      <div class="nbr-fee-h">${hi >= 0 ? `You opened the <b>${nbrMoney(feeParts[hi].amount)} ${esc(partName(feeParts[hi], hi))}</b> part of this fee. The whole fee is <b>${nbrMoney(l.amount)}</b>.` : `This fee is <b>${nbrMoney(l.amount)}</b> in total, in ${feeParts.length} parts.`}</div>
+      <table class="mini-table nbr-fee-parts"><thead><tr><th>Part</th><th class="num">Amount</th><th>When</th><th>Status</th></tr></thead><tbody>
+      ${feeParts.map((x, i)=> `<tr class="${i===hi ? 'on' : ''}"><td><b>${esc(partName(x, i))}</b></td><td class="num">${nbrMoney(x.amount)}</td><td>${esc(x.when || '—')}</td><td>${l.npw ? 'NPW' : x.outstanding >= 0.01 ? `<span class="nbr-owed">Still to pay ${nbrMoney(x.outstanding)}</span>` : `<span class="nbr-fee-paid">Paid${x.datePaid ? ' '+esc(fmtDateSlash(x.datePaid)) : ''}</span>`}</td></tr>`).join('')}
+      </tbody></table>
+      <p class="field-hint" style="margin:8px 0 0;">${owedNow >= 0.01 ? `Still to pay in total: <b>${nbrMoney(owedNow)}</b>. ` : ''}The <b>Amount</b> box below is the whole fee.</p></div>` : '';
+  // The client's other Bible lines (same advisor and client), so the whole case can be seen from here.
+  const tk = nbrNameToks(l.client), ck = nbrClientKey(l.client);
+  const others = id ? Object.entries(NBR_BIB).filter(([oid, o])=> o && oid!==id && ((l.entry && o.entry===l.entry) || ((o.adv||'')===(l.adv||'') && ck && (nbrClientKey(o.client)===ck || nbrNameScore(tk, nbrNameToks(o.client)) >= 2))))
+    .sort((a, b)=> String(a[1].month||'').localeCompare(String(b[1].month||'')) || String(a[1].product||'').localeCompare(String(b[1].product||''))) : [];
+  const otherRows = others.flatMap(([oid, o])=> nbrBibRows({...o, id:oid}).map(r=> ({oid, o, r})));
+  const othersHtml = id ? `<div class="nbr-assoc" id="blAssoc"><div class="nbr-assoc-h">Other lines for this client${others.length ? ` <span>${others.length}</span>` : ''}</div>
+      ${otherRows.length ? `<div class="nml-table-wrap"><table class="mini-table nbr-assoc-t"><thead><tr><th>Period</th><th>Product</th><th>Provider / part</th><th class="num">Amount</th><th>Status</th><th>Date paid</th><th class="num">Outstanding</th></tr></thead><tbody>
+        ${otherRows.map(({oid, o, r})=> `<tr class="nbr-click" data-bl-open="${esc(oid)}" title="Open this line"><td>${esc(o.month ? nbrYmLabel(o.month) : '—')}</td><td><b>${esc(o.product || '')}</b></td><td>${esc(r.provider || '')}</td><td class="num">${nbrMoney(r.amount)}</td><td><span class="bl-chip bl-chip-${r.st}">${BIB_STATUS[r.st][0]}</span></td><td>${r.datePaid ? esc(fmtDateSlash(r.datePaid)) : '–'}</td><td class="num">${r.owed >= 0.01 ? `<span class="nbr-owed">${nbrMoney(r.owed)}</span>` : '–'}</td></tr>`).join('')}
+        </tbody></table></div><p class="field-hint" style="margin:8px 0 0;">Click a line to open it. Save this one first if you've changed it.</p>`
+        : '<p class="field-hint" style="margin:0;">No other Bible lines for this client under this advisor.</p>'}</div>` : '';
+  const body = `${feeBox}<div class="nbr-grid">
       ${nfSelect('blAdv','Advisor', l.adv, nbrAdvOptions(l.adv))}
       ${nfSelect('blOffice','Office', l.office||'', [['','—'],['F','Frimley (F)'],['G','Gurkha (G)']])}
       ${nfMonth('blMonth','Period (month written)', l.month)}
@@ -17539,7 +17588,7 @@ function openNbrLine(id, opts={}){
       ${nfList('blProvider','Provider', l.provider, [])}
       ${nfList('blProduct','Product', l.product, NBR_PRODUCTS)}
       ${nfText('blSource','Income source', l.source)}
-      ${nfMoney('blAmount','Amount', l.amount)}
+      ${nfMoney('blAmount', feeParts.length > 1 ? 'Amount (whole fee)' : 'Amount', l.amount)}
       ${nfDate('blApp','App date', l.appDate)}
       ${nfDate('blOffer','Offer / terms', l.offerDate)}
       ${nfDate('blComp','Completion date', l.compDate)}
@@ -17565,7 +17614,8 @@ function openNbrLine(id, opts={}){
       <button type="button" class="btn btn-secondary btn-sm" id="blPaidToday">Paid in full today</button>
     </div>
     ${l.npwNote ? `<p class="field-hint">NPW column in the uploaded Bible said: ${esc(l.npwNote)}</p>` : ''}
-    ${l.entry && NBR_ENT[l.entry] ? `<p class="field-hint">Created from ${esc(nbrAdvName(NBR_ENT[l.entry].adv))}'s NBR (${esc(nbrYmLabel(NBR_ENT[l.entry].month))}). Amounts changed on the NBR update this line.</p>` : ''}`;
+    ${l.entry && NBR_ENT[l.entry] ? `<p class="field-hint">Created from ${esc(nbrAdvName(NBR_ENT[l.entry].adv))}'s NBR (${esc(nbrYmLabel(NBR_ENT[l.entry].month))}). Amounts changed on the NBR update this line.</p>` : ''}
+    ${othersHtml}`;
   openNbrForm({title: id ? 'Bible line' : 'Add a Bible line', body, saveLabel: id ? 'Save' : 'Add line',
     onSave: ()=>{
       const data = nbrClean({adv:nfv('blAdv'), office:nfv('blOffice'), month:nfv('blMonth'), client:nfv('blClient'), dept:nfv('blDept'), provider:nfv('blProvider'),
@@ -17606,6 +17656,7 @@ function openNbrLine(id, opts={}){
       return nbrAskLinked(L, data).then(keys=> keys===null ? false : write(keys));
     },
     onDelete: id ? ()=> nbrWrite({['bible/'+id]: null, ...nbrUncoverPatches(id)}).then(()=> toast('Bible line deleted.', 'success')) : null});
+  const assoc = document.getElementById('blAssoc'); if(assoc) assoc.addEventListener('click', e=>{ const r = e.target.closest('[data-bl-open]'); if(r) openNbrLine(r.dataset.blOpen); });
   document.getElementById('blAddPay').addEventListener('click', ()=>{
     const box = document.getElementById('blPays'); box.insertAdjacentHTML('beforeend', nbrPayRowHtml({k: nbrKey()}));
     const row = box.lastElementChild; row.querySelector('[data-pay="amount"]').focus();
@@ -17850,7 +17901,13 @@ function renderNbrBoard(){
   // 4) Each advisor by month (the spreadsheet's "Advisor by Mth").
   const advCards = advs.filter(a=> !a.special).map(a=>{
     const rows = yms.map(ym=> nbrRow(a.id, ym)), t = nbrSum(rows);
-    return `<details class="nbr-adv-card"><summary><b>${esc(a.name)}</b><span>${esc((NBR_OFFICES.find(o=> o[0]===a.office)||['','No office'])[1])}</span><span class="nbr-adv-sum">Written ${nbrMoney(t.total)} · NPW ${nbrMoney(t.npw)} · Banked ${nbrMoney(t.banked)}</span></summary>
+    // A card to click: it opens across the page with that advisor's year month by month.
+    return `<details class="nbr-adv-card" data-mk="ac:${esc(a.id)}"><summary title="Click to see ${esc(a.name)}'s ${Y} figures month by month">
+        <span class="nbr-ac-av" aria-hidden="true">${esc(initials(a.name))}</span>
+        <span class="nbr-ac-who"><b>${esc(a.name)}</b><small>${esc((NBR_OFFICES.find(o=> o[0]===a.office)||['','No office'])[1])}</small></span>
+        <span class="nbr-ac-fig"><small>Written</small><b>${nbrMoney(t.total)}</b></span>
+        <span class="nbr-ac-fig"><small>Banked</small><b>${nbrMoney(t.banked)}</b></span>
+        <span class="nbr-ac-go"><span class="when-closed">Click to see ${Y} month by month</span><span class="when-open">Click to close</span><i aria-hidden="true">›</i></span></summary>
       <div class="nml-table-wrap"><table class="nml-table nbr-table">
       <thead><tr><th>${Y}</th>${NBR_CATS.map(([,l])=> `<th class="num">${l}</th>`).join('')}<th class="num">Total written</th><th class="num">NPW</th><th class="num">Total exc NPW</th><th class="num">Banked</th></tr></thead>
       <tbody>${rows.map((r,i)=> `<tr><td>${NBR_MONTHS[i]}</td>${NBR_CATS.map(([k])=> `<td class="num">${nbrMoneyCell(r[k])}</td>`).join('')}<td class="num b">${nbrMoneyCell(r.total)}</td><td class="num">${nbrMoneyCell(r.npw)}</td><td class="num">${nbrMoneyCell(r.excl)}</td><td class="num">${nbrMoneyCell(r.banked)}</td></tr>`).join('')}
@@ -17959,6 +18016,7 @@ function renderNbrBoard(){
     ${yearTable}${yearMob}${fixY || fixL ? `<p class="field-hint">Written ${fixY ? Y : Y-1}${fixY && fixL ? ' and '+(Y-1) : ''}: the signed-off figures for each month (New Business → Advisors &amp; upload), not worked out from the Bible.</p>` : ''}` : tab==='prod' ? `<h2 class="nbr-h2">${Y} written by product</h2>
     ${prodTable}${prodMob}` : tab==='advs' ? `<h2 class="nbr-h2">All advisors in ${Y}</h2>${advSummary}
     <h2 class="nbr-h2">Each advisor by month</h2>
+    <p class="field-hint nbr-desk nbr-ac-hint">Click an advisor's card to see their ${Y} figures month by month. Click it again to close.</p>
     <div class="nbr-adv-cards nbr-desk">${advCards || '<div class="nml-empty">No advisors yet.</div>'}</div>${advCards ? advMob : '<div class="nml-empty nbr-mob">No advisors yet.</div>'}` : ''}`;
   if(openRows.size) el.querySelectorAll('details[data-mk]').forEach(d=>{ if(d.dataset.mk && openRows.has(d.dataset.mk)) d.open = true; });
   el.querySelectorAll('[data-board-tab]').forEach(b=> b.addEventListener('click', ()=>{
@@ -18670,7 +18728,7 @@ function renderNbrBibleUpfront(el){
     </div>
     <p class="field-hint nbr-bib-note">The Initial part of each Mums Fee (the £99 / £100 the client pays upfront, marked Initial in the Excel Bible's Provider column) with no date paid. Only the upfront part is listed, never the rest of the fee. NPWs aren't included. Upload the latest Bible to bring it up to date.</p>
     ${rows.length ? `<div class="nml-table-wrap nbr-bib-wrap"><table class="nml-table nbr-table nbr-bib-table"><thead><tr><th>Period written</th><th>Adv</th><th>Client</th><th>App date</th><th>When</th><th class="num">Upfront fee</th><th class="num">Whole fee</th></tr></thead><tbody>
-      ${rows.map(x=> `<tr class="nbr-click" data-nbr-line="${esc(x.id)}"><td>${esc(x.l.month ? nbrYmLabel(x.l.month) : '—')}</td><td>${esc(nameOf(x.l.adv))}</td><td class="wrap nbr-bib-client"><b>${esc(x.l.client||'')}</b></td><td>${esc(x.l.appDate ? fmtDateSlash(x.l.appDate) : '')}</td><td>${esc(x.when||'')}</td><td class="num b">${nbrMoney(x.amount)}</td><td class="num">${nbrMoney(x.l.amount)}</td></tr>`).join('')}
+      ${rows.map(x=> `<tr class="nbr-click" data-nbr-line="${esc(x.id)}" data-nbr-partamt="${nbrRound(x.amount)}"><td>${esc(x.l.month ? nbrYmLabel(x.l.month) : '—')}</td><td>${esc(nameOf(x.l.adv))}</td><td class="wrap nbr-bib-client"><b>${esc(x.l.client||'')}</b></td><td>${esc(x.l.appDate ? fmtDateSlash(x.l.appDate) : '')}</td><td>${esc(x.when||'')}</td><td class="num b">${nbrMoney(x.amount)}</td><td class="num">${nbrMoney(x.l.amount)}</td></tr>`).join('')}
       <tr class="nbr-grand"><td colspan="5">Total</td><td class="num b">${nbrMoney(total)}</td><td></td></tr></tbody></table></div>`
       : '<div class="nml-empty">No upfront fees are waiting to be paid.</div>'}`;
   document.getElementById('nbrBibAdv').addEventListener('change', e=>{ nbrUI.bibAdv = e.target.value; renderNbrBible(); });
@@ -18801,7 +18859,7 @@ function renderNbrBible(){
     <colgroup>${NBR_BIB_COLS.map(c=> `<col style="width:${NBR_BIB_W[c[0]] || 4}%">`).join('')}</colgroup>
     <thead><tr>${NBR_BIB_COLS.map(c=> `<th class="${c[5]||''}${cf[c[0]] ? ' colf-on' : ''}">${esc(c[1])}</th>`).join('')}</tr>
     ${colFilterRow}</thead>
-    <tbody>${shown.map(r=> `<tr class="nbr-click bl-${r.st} ${r.n > 1 && r.i ? 'bl-more' : ''}" data-nbr-line="${esc(r.l.id)}">${NBR_BIB_COLS.map(c=> c[4](r)).join('')}</tr>`).join('')}</tbody></table></div>
+    <tbody>${shown.map(r=> `<tr class="nbr-click bl-${r.st} ${r.n > 1 && r.i ? 'bl-more' : ''}" data-nbr-line="${esc(r.l.id)}"${r.n > 1 ? ` data-nbr-partamt="${nbrRound(r.amount)}"` : ''}>${NBR_BIB_COLS.map(c=> c[4](r)).join('')}</tr>`).join('')}</tbody></table></div>
     ${lines.length > shown.length ? `<div class="nbr-more"><button type="button" class="btn btn-secondary btn-sm" id="nbrBibMore">Show ${Math.min(NBR_PAGE, lines.length - shown.length)} more (${lines.length - shown.length} not shown)</button></div>` : ''}`
     : '<div class="nml-empty">No Bible lines match.</div>';
 
@@ -20384,7 +20442,7 @@ document.addEventListener('click', e=>{
   else if(d.nbrEnt) openNbrEntry(d.nbrEnt);
   else if(d.nbrNpw) openNbrNpw(d.nbrNpw);
   else if(d.nbrPay){ e.stopPropagation(); openNbrLine(d.nbrPay, {paid:true}); }
-  else if(d.nbrLine) openNbrLine(d.nbrLine);
+  else if(d.nbrLine) openNbrLine(d.nbrLine, d.nbrPartamt ? {partAmt:+d.nbrPartamt} : {});
   else if(d.nbrAdv) openNbrAdvisor(d.nbrAdv);
   else if(d.nbrMonth){ nbrUI.regMonth = d.nbrMonth; renderNbrReg(); }
   else if(d.nbrBcmonth){ nbrUI.bcMonth = d.nbrBcmonth; renderNbrBC(); }

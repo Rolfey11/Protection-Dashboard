@@ -1083,6 +1083,10 @@ table.nbr-m-tbl th, table.nbr-m-tbl td, .ask-tbl th, .ask-tbl td{text-align:cent
 .nbr-danger{border-color:color-mix(in srgb, var(--red) 35%, var(--border));}
 .nbr-p{font-size:13px; color:var(--text-muted); margin-bottom:12px;}
 .nbr-upload-btns{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+.nbr-fee-box{position:relative;}.nbr-fee-box > .nbr-fee-h{padding-right:110px;}.nbr-fee-edit{position:absolute; top:12px; right:12px;}
+.nbr-fee-edit-t input{width:100%; min-width:70px; box-sizing:border-box; padding:5px 7px; border:1.5px solid var(--border-2); border-radius:8px; font:inherit; font-size:12.5px; background:var(--surface); color:var(--text);}
+.nbr-fee-edit-t input[type=checkbox]{width:auto; min-width:0;}.nbr-fee-edit-t td{padding:4px 5px;}.nbr-fe-got label{display:flex; gap:5px; align-items:center; font-weight:600; white-space:nowrap;}
+.nbr-fee-btns{display:flex; gap:8px; align-items:center; margin-top:8px;}
 .nbr-owed-kinds{margin:0 0 12px; flex-wrap:wrap;}.nbr-owed-n{display:inline-block; min-width:20px; padding:0 6px; margin-left:4px; border-radius:10px; background:rgba(0,0,0,.08); font-size:11px; font-weight:700;}
 .nbr-owed-kinds button[aria-pressed="true"] .nbr-owed-n{background:rgba(255,255,255,.25);}.nbr-owed-prov{color:var(--text-muted);}
 .nbr-exp{position:relative;}
@@ -8540,6 +8544,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03v', date:'2026-12-03', items:[ {text:"✏️ <b>Bible line → a fee in parts</b>: the parts box has an <b>Edit parts</b> button. Change each part's amount due, when, whether it's paid, the date paid and the amount paid, or add and remove parts. The whole fee becomes the parts added up; press Save to keep it.", roles:['admin','management']} ]},
   {id:'2026-12-03u', date:'2026-12-03', items:[ {text:"💷 <b>Bible → Fees owed</b>: all three lists are now <b>Mums Fees only</b>. Offered lists Mums Fees due on offer on offered cases; Completed lists Mums Fees still unpaid on completed cases.", roles:['admin','management']} ]},
   {id:'2026-12-03t', date:'2026-12-03', items:[ {text:"💷 <b>Bible → Fees owed</b> (was Upfront fees owed) now has three buttons: <b>Upfront Fee's Owed</b> (as before), <b>Offered - Fee's Owed</b> (fees due on offer, e.g. a Mums Fee's Comp, on cases offered but not completed, not paid) and <b>Completed - Fee's Owed</b> (everything still unpaid on completed cases: proc fees, protection, sols, vals and client fees). Each has its total, an advisor filter and Download to Excel.", roles:['admin','management']} ]},
   {id:'2026-12-03s', date:'2026-12-03', items:[
@@ -17816,6 +17821,70 @@ function nbrPayRowHtml(x){
     <button type="button" class="icon-btn del" data-pay-del title="Remove this payment line" aria-label="Remove this payment line">✕</button>
   </div>`;
 }
+// The fee-in-parts box at the top of a Bible line: the parts, each with its status, and an Edit parts button.
+function nbrFeeBoxInner(l, feeParts, hi){
+  const owedNow = feeParts.reduce((t, x)=> t + x.outstanding, 0), partName = (x, i)=> x.part || `Part ${i + 1}`;
+  return `<button type="button" class="btn btn-secondary btn-sm nbr-fee-edit" id="blFeeEdit">Edit parts</button>
+      <div class="nbr-fee-h">${hi >= 0 ? `You opened the <b>${nbrMoney(feeParts[hi].amount)} ${esc(partName(feeParts[hi], hi))}</b> part of this fee. The whole fee is <b>${nbrMoney(l.amount)}</b>.` : `This fee is <b>${nbrMoney(l.amount)}</b> in total, in ${feeParts.length} parts.`}</div>
+      <table class="mini-table nbr-fee-parts"><thead><tr><th>Part</th><th class="num">Amount</th><th>When</th><th>Status</th></tr></thead><tbody>
+      ${feeParts.map((x, i)=> `<tr class="${i===hi ? 'on' : ''}"><td><b>${esc(partName(x, i))}</b></td><td class="num">${nbrMoney(x.amount)}</td><td>${esc(x.when || '—')}</td><td>${l.npw ? 'NPW' : x.outstanding >= 0.01 ? `<span class="nbr-owed">Still to pay ${nbrMoney(x.outstanding)}</span>` : `<span class="nbr-fee-paid">Paid${x.datePaid ? ' '+esc(fmtDateSlash(x.datePaid)) : ''}</span>`}</td></tr>`).join('')}
+      </tbody></table>
+      <p class="field-hint" style="margin:8px 0 0;">${l._edited ? '<b>Changed: press Save to keep it.</b> ' : ''}${owedNow >= 0.01 ? `Still to pay in total: <b>${nbrMoney(owedNow)}</b>. ` : ''}The <b>Amount</b> box below is the whole fee.</p>`;
+}
+// The parts as they are in the form now: the line's own part, then each payment line.
+function nbrFeeFormParts(l){
+  const v = id=> (document.getElementById(id) || {}).value || '', mums = (l.kind || nbrProdKind(v('blProduct') || l.product))==='mums';
+  const extra = [...document.querySelectorAll('#blPays .nbr-pay-row')].map(row=>{ const g = f=> row.querySelector(`[data-pay="${f}"]`).value.trim(); return {k:row.dataset.payKey, part:g('part'), amount:g('amount'), when:g('when'), datePaid:g('datePaid'), paid:g('paid')}; });
+  const own = {own:true, part: mums ? (nbrPartLabel(v('blProvider')) || nbrPartOf(v('blProvider'), v('blWhen')) || 'Initial') : '', amount: nbrRound(n0(v('blAmount')) - extra.reduce((t, x)=> t + n0(x.amount), 0)), when:v('blWhen'), datePaid:v('blPaidDate'), paid:v('blPaid')};
+  return {mums, parts:[own, ...extra]};
+}
+function nbrFeeEditRow(x, own, mums){
+  const v = k=> esc(x[k]==null ? '' : String(x[k])), got = !!x.datePaid || n0(x.paid) > 0;
+  return `<tr data-fe-key="${esc(x.k || '')}"${own ? ' data-fe-own="1"' : ''}>
+    <td><input type="text" data-fe="part" list="blPayPart" value="${v('part')}" placeholder="${own && !mums ? 'This line' : 'e.g. Comp'}" ${own && !mums ? 'disabled' : ''} aria-label="Part"></td>
+    <td><input type="number" step="0.01" data-fe="amount" value="${v('amount')}" aria-label="Amount due"></td>
+    <td><input type="text" data-fe="when" list="blPayWhen" value="${v('when')}" placeholder="e.g. on offer" aria-label="When"></td>
+    <td class="nbr-fe-got"><label><input type="checkbox" data-fe="got" ${got ? 'checked' : ''}> Paid</label></td>
+    <td><input type="date" data-fe="datePaid" value="${v('datePaid')}" aria-label="Date paid"></td>
+    <td><input type="number" step="0.01" data-fe="paid" value="${v('paid')}" aria-label="Amount paid"></td>
+    <td>${own ? '' : '<button type="button" class="icon-btn del" data-fe-del title="Remove this part" aria-label="Remove this part">✕</button>'}</td></tr>`;
+}
+function nbrFeeEditOpen(l){
+  const box = document.getElementById('blFeeBox'), F = nbrFeeFormParts(l);
+  box.innerHTML = `<div class="nbr-fee-h"><b>Edit the parts of this fee</b></div>
+    <table class="mini-table nbr-fee-parts nbr-fee-edit-t"><thead><tr><th>Part</th><th>Amount due</th><th>When</th><th>Paid?</th><th>Date paid</th><th>Amount paid</th><th></th></tr></thead>
+    <tbody id="blFeeRows">${F.parts.map((x, i)=> nbrFeeEditRow(x, i===0, F.mums)).join('')}</tbody></table>
+    <div class="nbr-fee-btns"><button type="button" class="btn btn-secondary btn-sm" data-fe-add>+ Add part</button><span class="nbr-spacer"></span><button type="button" class="btn btn-secondary btn-sm" data-fe-cancel>Cancel</button><button type="button" class="btn btn-primary btn-sm" data-fe-done>Done</button></div>
+    <p class="field-hint" style="margin:8px 0 0;">The whole fee becomes the parts added up. Done puts the changes into the form below; press <b>Save</b> to keep them.</p>`;
+  const first = box.querySelector('[data-fe="amount"]'); if(first) first.focus();
+}
+function nbrFeeEditDone(l){
+  const rows = [...document.querySelectorAll('#blFeeRows tr')], read = tr=>{ const q = f=> tr.querySelector(`[data-fe="${f}"]`).value.trim(); return {k:tr.dataset.feKey, own:tr.dataset.feOwn==='1', part:q('part'), amount:q('amount'), when:q('when'), datePaid:q('datePaid'), paid:q('paid')}; };
+  const P = rows.map(read);
+  if(P.some(x=> x.amount==='' || isNaN(+x.amount))){ toast('Give every part an amount due.', 'error'); return; }
+  if(P.some(x=> n0(x.paid) && !x.datePaid)){ toast('Add the date paid for each part that\'s been paid.', 'error'); return; }
+  const own = P[0], extra = P.slice(1), set = (id, val)=>{ const el = document.getElementById(id); if(el) el.value = val; };
+  set('blAmount', nbrRound(P.reduce((t, x)=> t + n0(x.amount), 0)));
+  set('blWhen', own.when); set('blPaidDate', own.datePaid); set('blPaid', own.paid);
+  if(nbrFeeFormParts(l).mums && own.part) set('blProvider', own.part);
+  // The payment lines: change the ones kept (keeping their How and own offer / comp dates), remove the rest, add the new.
+  const pays = document.getElementById('blPays'), keep = new Set(extra.map(x=> x.k));
+  [...pays.querySelectorAll('.nbr-pay-row')].forEach(row=>{ if(!keep.has(row.dataset.payKey)) row.remove(); });
+  extra.forEach(x=>{
+    let row = [...pays.querySelectorAll('.nbr-pay-row')].find(r=> r.dataset.payKey===x.k);
+    if(!row){ pays.insertAdjacentHTML('beforeend', nbrPayRowHtml({k:x.k})); row = pays.lastElementChild; }
+    ['part','amount','when','datePaid','paid'].forEach(f=>{ row.querySelector(`[data-pay="${f}"]`).value = x[f]; });
+  });
+  nbrFeeBoxRedraw(l, true);
+}
+// The box drawn again from what's in the form (after editing), or as saved (Cancel).
+function nbrFeeBoxRedraw(l, edited){
+  const box = document.getElementById('blFeeBox'); if(!box) return;
+  const F = nbrFeeFormParts(l), pseudo = {...l, _edited: !!edited, amount: n0(document.getElementById('blAmount').value), when:F.parts[0].when, datePaid:F.parts[0].datePaid, paid: F.parts[0].paid==='' ? null : n0(F.parts[0].paid),
+    provider: F.mums && F.parts[0].part ? F.parts[0].part : l.provider, pays: Object.fromEntries(F.parts.slice(1).map(x=> [x.k, {part:x.part, amount:n0(x.amount), when:x.when, datePaid:x.datePaid, paid: x.paid==='' ? null : n0(x.paid)}]))};
+  if(!edited) return (box.innerHTML = nbrFeeBoxInner(l, nbrLineParts(l), -1));
+  box.innerHTML = nbrFeeBoxInner(pseudo, nbrLineParts(pseudo), -1);
+}
 function openNbrLine(id, opts={}){
   const l = id ? (NBR_BIB[id] || {}) : {month: nbrThisYm(), adv: nbrUI.bibAdv || ''};
   if(id && !NBR_BIB[id]) return;
@@ -17823,12 +17892,7 @@ function openNbrLine(id, opts={}){
   const feeParts = id ? nbrLineParts(l) : [], owedNow = feeParts.reduce((t, x)=> t + x.outstanding, 0);
   let hi = -1; if(opts.partAmt!=null){ hi = feeParts.findIndex(x=> Math.abs(x.amount - opts.partAmt) < 0.01 && x.outstanding >= 0.01); if(hi < 0) hi = feeParts.findIndex(x=> Math.abs(x.amount - opts.partAmt) < 0.01); }
   const partName = (x, i)=> x.part || `Part ${i + 1}`;
-  const feeBox = feeParts.length > 1 ? `<div class="nbr-fee-box" id="blFeeBox">
-      <div class="nbr-fee-h">${hi >= 0 ? `You opened the <b>${nbrMoney(feeParts[hi].amount)} ${esc(partName(feeParts[hi], hi))}</b> part of this fee. The whole fee is <b>${nbrMoney(l.amount)}</b>.` : `This fee is <b>${nbrMoney(l.amount)}</b> in total, in ${feeParts.length} parts.`}</div>
-      <table class="mini-table nbr-fee-parts"><thead><tr><th>Part</th><th class="num">Amount</th><th>When</th><th>Status</th></tr></thead><tbody>
-      ${feeParts.map((x, i)=> `<tr class="${i===hi ? 'on' : ''}"><td><b>${esc(partName(x, i))}</b></td><td class="num">${nbrMoney(x.amount)}</td><td>${esc(x.when || '—')}</td><td>${l.npw ? 'NPW' : x.outstanding >= 0.01 ? `<span class="nbr-owed">Still to pay ${nbrMoney(x.outstanding)}</span>` : `<span class="nbr-fee-paid">Paid${x.datePaid ? ' '+esc(fmtDateSlash(x.datePaid)) : ''}</span>`}</td></tr>`).join('')}
-      </tbody></table>
-      <p class="field-hint" style="margin:8px 0 0;">${owedNow >= 0.01 ? `Still to pay in total: <b>${nbrMoney(owedNow)}</b>. ` : ''}The <b>Amount</b> box below is the whole fee.</p></div>` : '';
+  const feeBox = feeParts.length > 1 ? `<div class="nbr-fee-box" id="blFeeBox">${nbrFeeBoxInner(l, feeParts, hi)}</div>` : '';
   // The client's other Bible lines (same advisor and client), so the whole case can be seen from here.
   const tk = nbrNameToks(l.client), ck = nbrClientKey(l.client);
   const others = id ? Object.entries(NBR_BIB).filter(([oid, o])=> o && oid!==id && ((l.entry && o.entry===l.entry) || ((o.adv||'')===(l.adv||'') && ck && (nbrClientKey(o.client)===ck || nbrNameScore(tk, nbrNameToks(o.client)) >= 2))))
@@ -17918,6 +17982,20 @@ function openNbrLine(id, opts={}){
     },
     onDelete: id ? ()=> nbrWrite({['bible/'+id]: null, ...nbrUncoverPatches(id)}).then(()=> toast('Bible line deleted.', 'success')) : null});
   const assoc = document.getElementById('blAssoc'); if(assoc) assoc.addEventListener('click', e=>{ const r = e.target.closest('[data-bl-open]'); if(r) openNbrLine(r.dataset.blOpen); });
+  // Edit parts: the parts as a table to change (amount, when, paid or not, date and amount paid), added to or removed from.
+  // Done puts them into the form (the line's own part is the Amount, When, Date paid and Paid boxes; the others are the
+  // payment lines) and redraws the box; Save keeps it.
+  const feeBoxEl = document.getElementById('blFeeBox');
+  if(feeBoxEl) feeBoxEl.addEventListener('click', e=>{
+    if(e.target.closest('#blFeeEdit')) return nbrFeeEditOpen(l);
+    if(e.target.closest('[data-fe-add]')){ document.getElementById('blFeeRows').insertAdjacentHTML('beforeend', nbrFeeEditRow({k:nbrKey(), part:'', amount:'', when:'', datePaid:'', paid:''}, false)); return; }
+    const del = e.target.closest('[data-fe-del]'); if(del){ del.closest('tr').remove(); return; }
+    if(e.target.closest('[data-fe-cancel]')) return nbrFeeBoxRedraw(l);
+    if(e.target.closest('[data-fe-done]')) return nbrFeeEditDone(l);
+  });
+  if(feeBoxEl) feeBoxEl.addEventListener('change', e=>{ const c = e.target.closest('[data-fe="got"]'); if(!c) return; const tr = c.closest('tr'), q = f=> tr.querySelector(`[data-fe="${f}"]`);
+    if(c.checked){ if(!q('datePaid').value) q('datePaid').value = nbrToday(); if(!q('paid').value) q('paid').value = q('amount').value; }
+    else { q('datePaid').value = ''; q('paid').value = ''; } });
   document.getElementById('blAddPay').addEventListener('click', ()=>{
     const box = document.getElementById('blPays'); box.insertAdjacentHTML('beforeend', nbrPayRowHtml({k: nbrKey()}));
     const row = box.lastElementChild; row.querySelector('[data-pay="amount"]').focus();

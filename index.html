@@ -8359,6 +8359,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03e', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible upload</b>: fixed the upload stopping part-way with \u201cupdate failed: … is ancestor of another path\u201d. <b>Upload the Bible again</b> (Match to the Excel Bible) to finish: it carries on from where it stopped.", roles:['admin','management']} ]},
   {id:'2026-12-03d', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible upload</b>: fixed rows being matched to the wrong client. When two clients of the same advisor had names sharing a couple of words (e.g. \u201cGC … &amp; KC …\u201d) and the same fee amount, one client's row (and its payment) could land on the other's line, leaving the right line showing as unpaid. Names now have to be the same people, and an exact name always wins. <b>Upload the Bible again</b>: lines that were affected are put back to their own client and the payments go to the right lines.", roles:['admin','management']} ]},
   {id:'2026-12-03c', date:'2026-12-03', items:[ {text:"📒 <b>Bible line</b>: a fee in parts now says so at the top of its window, e.g. \u201cYou opened the £100 Initial part of this fee. The whole fee is £595\u201d, with each part, whether it's paid and what's still to pay. The Amount box is labelled <b>Amount (whole fee)</b>.", roles:['admin','management']},
     {text:"📒 <b>Bible line</b>: the bottom of the window lists the client's <b>other lines</b> (product, amount, status, date paid and what's outstanding). Click one to open it.", roles:['admin','management']} ]},
@@ -17381,6 +17382,7 @@ function nbrWeekFor(dateStr, ym){
 }
 function nbrWrite(updates){
   // Multi-path writes under nbr/, in batches so a big upload doesn't time out.
+  nbrFixPaths(updates);
   const keys = Object.keys(updates); let p = Promise.resolve();
   for(let i=0; i<keys.length; i+=400){ const part = {}; keys.slice(i, i+400).forEach(k=> part[k] = updates[k]); p = p.then(()=> db.ref('nbr').update(part)); }
   return p;
@@ -19902,7 +19904,10 @@ function nbrBibleFillPatches(it){
   const M = nbrBibleMatch(it);
   const newLine = (l, extra, key)=>{ const data = nbrClean({...l, adv: l.code ? ids[l.code] : '', src:'upload', createdAt:now, inBible:true, ...extra}); delete data.code; const id = key || nbrKey(); updates['bible/'+id] = data; return id; };
   // Lines put back to their own NBR case first (see nbrBibleMatch); what the Excel has for them is then filled in as usual.
-  Object.entries(M.restored || {}).forEach(([id, set])=>{ Object.entries(set).forEach(([k, v])=>{ updates['bible/'+id+'/'+k] = v; }); updates['bible/'+id+'/updatedAt'] = now; updates['bible/'+id+'/updatedBy'] = by; });
+  // (Its old payment lines are cleared one by one: the database won't take "clear all of pays" and "add this payment line" in one go.)
+  Object.entries(M.restored || {}).forEach(([id, set])=>{
+    Object.entries(set).forEach(([k, v])=>{ if(k==='pays') Object.keys((NBR_BIB[id] || {}).pays || {}).forEach(pk=>{ updates['bible/'+id+'/pays/'+pk] = null; }); else updates['bible/'+id+'/'+k] = v; });
+    updates['bible/'+id+'/updatedAt'] = now; updates['bible/'+id+'/updatedBy'] = by; });
   M.fill.forEach(f=>{ Object.entries(f.set).forEach(([k,v])=>{ updates['bible/'+f.id+'/'+k] = v; }); updates['bible/'+f.id+'/updatedAt'] = now; updates['bible/'+f.id+'/updatedBy'] = by; });
   // Part payments: the earliest row is the line's own payment, the others are its payment lines.
   const PAY_FIELDS = ['part','month','when','how','datePaid','paid'];
@@ -19992,7 +19997,25 @@ function nbrBibleFillPatches(it){
   return {updates, msg: (bits.join('; ') || 'nothing to change') + '.' + nbrNpwCheck(p, ids, updates)};
 }
 // Writes in chunks so a big file doesn't hit the size limit, showing progress on the file's card.
+/* The database refuses one save that writes a record (or clears it) and also one of the fields inside it. Sort any
+   such pair out before anything is written, so an upload can't stop part-way on it: a field goes into the record
+   being written; a "clear" of something that's also being written into is dropped. */
+function nbrFixPaths(updates){
+  const keys = new Set(Object.keys(updates));
+  Object.keys(updates).forEach(k=>{
+    const parts = k.split('/');
+    for(let n = parts.length - 1; n >= 1; n--){
+      const anc = parts.slice(0, n).join('/'); if(!keys.has(anc) || !(anc in updates)) continue;
+      const v = updates[anc];
+      if(v && typeof v==='object'){ let o = updates[anc] = {...v}; const rest = parts.slice(n); rest.slice(0, -1).forEach(seg=>{ o = o[seg] = (o[seg] && typeof o[seg]==='object') ? {...o[seg]} : {}; }); if(updates[k]===null) delete o[rest[rest.length-1]]; else o[rest[rest.length-1]] = updates[k]; delete updates[k]; }
+      else delete updates[anc];
+      break;
+    }
+  });
+  return updates;
+}
 function nbrWriteChunks(updates, it){
+  nbrFixPaths(updates);
   const keys = Object.keys(updates); let done = 0, chain = Promise.resolve();
   for(let i=0; i<keys.length; i+=400){
     const part = {}; keys.slice(i, i+400).forEach(k=> part[k] = updates[k]);
@@ -20020,7 +20043,7 @@ function nbrRunUpload(){
       if(up.kind==='bc'){ nbrUI.bcOffice = r.office; nbrUI.bcYear = r.year; nbrUI.bcMonth = null; }
       return nbrWriteChunks(r.updates, it)
         .then(()=>{ it.state = 'done'; it.msg = r.msg.charAt(0).toUpperCase() + r.msg.slice(1); ok++; if(r.adv) last = r; })
-        .catch(err=>{ it.state = 'error'; it.error = 'Stopped part-way: '+err.message+'. Upload this file again to finish (tick "Replace").'; });
+        .catch(err=>{ it.state = 'error'; it.error = 'Stopped part-way: '+err.message+'. Upload this file again to finish'+(it.mode==='fill' ? ' (keep "Match to the Excel Bible" selected).' : ' (tick "Replace").'); });
     });
   });
   chain.then(()=>{

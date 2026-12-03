@@ -8359,6 +8359,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03d', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible upload</b>: fixed rows being matched to the wrong client. When two clients of the same advisor had names sharing a couple of words (e.g. \u201cGC … &amp; KC …\u201d) and the same fee amount, one client's row (and its payment) could land on the other's line, leaving the right line showing as unpaid. Names now have to be the same people, and an exact name always wins. <b>Upload the Bible again</b>: lines that were affected are put back to their own client and the payments go to the right lines.", roles:['admin','management']} ]},
   {id:'2026-12-03c', date:'2026-12-03', items:[ {text:"📒 <b>Bible line</b>: a fee in parts now says so at the top of its window, e.g. \u201cYou opened the £100 Initial part of this fee. The whole fee is £595\u201d, with each part, whether it's paid and what's still to pay. The Amount box is labelled <b>Amount (whole fee)</b>.", roles:['admin','management']},
     {text:"📒 <b>Bible line</b>: the bottom of the window lists the client's <b>other lines</b> (product, amount, status, date paid and what's outstanding). Click one to open it.", roles:['admin','management']} ]},
   {id:'2026-12-03b', date:'2026-12-03', items:[ {text:"📊 <b>Salesboard → Advisor month by month</b>: under the all-advisors table, each advisor is now a card with their written and banked for the year. <b>Click a card</b> to open their figures month by month; click it again to close.", roles:['admin','management']} ]},
@@ -19320,6 +19321,7 @@ function nbrFillPreview(it){
       ${matched ? `<li><b>${matched}</b> row${n(matched)} match a Bible line already here: <b>${M.fill.length}</b> will be updated to match the Excel Bible${M.same ? `, ${M.same} already the same` : ''}.</li>` : ''}
       ${M.link.length ? `<li><b>${M.link.length}</b> row${n(M.link.length)} match an NBR case or B&amp;C policy that has no Bible line yet: they'll be added and linked to it.</li>` : ''}
       ${M.paidAdded ? `<li><b>${M.paidAdded}</b> date${n(M.paidAdded)} paid will be added to these, so they show as Banked on the Salesboard.</li>` : ''}
+      ${Object.keys(M.restored || {}).length ? `<li><b>${Object.keys(M.restored).length}</b> line${n(Object.keys(M.restored).length)} had been matched to another client's row by an earlier upload (similar names, same amount). ${Object.keys(M.restored).length===1 ? "It's" : "They're"} put back to ${Object.keys(M.restored).length===1 ? 'its' : 'their'} own client, and the rows go to the right lines.</li>` : ''}
       ${!matched && !M.link.length ? `<li>No rows match the cases or Bible lines already here. Check each code above is matched to the right advisor.</li>` : ''}
       ${M.skipped ? `<li>${M.skipped} row${n(M.skipped)} left out (codes set to "Leave these lines out").</li>` : ''}
     </ul>
@@ -19630,7 +19632,12 @@ function nbrNameScore(a, b){
   if(!a.size || !b.size) return 0;
   let hit = 0; a.forEach(w=>{ if(b.has(w)) hit++; });
   if(hit===a.size && hit===b.size) return 3;
-  return hit>=2 ? 2 : hit===1 ? 1 : 0;
+  // A partial match has to be the same people written differently: every word of the shorter name is in the longer one
+  // ("GC Sharad" and "GC Sharad & KC Sima"), or nearly all the words are shared (one spelling apart). Two different
+  // clients who share a couple of words ("GC … & KC …", a surname) aren't a match, whatever the amount.
+  const contained = hit===Math.min(a.size, b.size), close = hit/(a.size + b.size - hit) >= 0.6;
+  if(hit>=2 && (contained || close)) return 2;
+  return hit===1 && contained ? 1 : 0;
 }
 const nbrMonthNo = ym=> ym ? (+ym.slice(0,4))*12 + (+ym.slice(5,7)) : null;
 const nbrBlank = v=> v==null || v==='' || (typeof v==='number' && !v);
@@ -19647,8 +19654,27 @@ function nbrBibleMatch(it){
   const targets = {}, add = (key, t)=> (targets[key] || (targets[key] = [])).push(t);
   const linked = new Set();
   Object.values(NBR_BIB_ALL).forEach(l=>{ if(l && l.entry && l.kind) linked.add(l.entry+'|'+l.kind); });
-  Object.entries(NBR_BIB).forEach(([id,l])=>{
-    if(!l) return;
+  /* Lines taken by another client's row: an earlier upload could match a row to a different client's NBR line when the
+     names shared a couple of words and the amount was the same (it then took that row's name, dates and payment). Such
+     a line no longer reads as its own NBR case, and its name is another case's client. It's put back to its NBR case
+     here, so the rows can go to the right lines. */
+  const entToks = {}; Object.entries(NBR_ENT).forEach(([id, e])=>{ if(e && e.adv) entToks[id] = nbrNameToks(e.client); });
+  const restored = {};
+  Object.entries(NBR_BIB).forEach(([id, l])=>{
+    const e = l && l.entry && l.kind ? NBR_ENT[l.entry] : null; if(!e || !l.inBible || l.covers || l.coveredBy) return;
+    const lt = nbrNameToks(l.client); if(!lt.size || nbrNameScore(lt, entToks[l.entry]) > 0) return;
+    const owner = Object.entries(NBR_ENT).some(([eid, o])=> o && eid!==l.entry && o.adv===e.adv && nbrNameScore(lt, entToks[eid]) >= 2);
+    if(!owner) return;
+    const amt = NBR_CATS.some(([k])=> k===l.kind) ? nbrRound(e[l.kind]) : null;
+    restored[id] = {client:e.client || null, appDate:e.appSub || null, switchDate:e.switchDate || null, month:e.month || l.month || null, address:e.notes || null, ...(amt ? {amount:amt} : {}),
+      provider: l.kind==='proc' || l.kind==='prot' ? e.lender || null : l.kind==='sols' ? e.solsName || null : l.kind==='val' ? e.valName || null : null,
+      source: l.kind==='mums' ? nbrSurname(e.client) || null : l.kind==='sols' ? e.solsName || null : l.kind==='val' ? e.valName || null : nbrDefaultSource() || null,
+      dept:null, offerDate:null, compDate:null, when:null, mumsType:null, how:null, datePaid:null, paid:null, life:null, bibAmt:null, pays:null, inBible:null, npwNote:null};
+  });
+  const lineNow = (id, l)=>{ if(!restored[id]) return l; const o = {...l}; Object.entries(restored[id]).forEach(([k, v])=>{ if(v==null) delete o[k]; else o[k] = v; }); return o; };
+  Object.entries(NBR_BIB).forEach(([id,l0])=>{
+    if(!l0) return;
+    const l = lineNow(id, l0);
     const k = l.kind || nbrProdKind(l.product) || 'x:'+String(l.product||'').toLowerCase();
     const g = k==='bc' ? 'bc:'+nbrLineOffice(l) : l.adv; if(!g) return; // B&C lines are matched by office
     add(g+'|'+k, {type:'line', id, l, toks:nbrNameToks(l.client), m:nbrMonthNo(l.month), amt:nbrRound(l.amount)});
@@ -19679,13 +19705,19 @@ function nbrBibleMatch(it){
   const near = (key, m)=> m==null ? (targets[key] || []) : [-3,-2,-1,0,1,2,3].flatMap(d=> byMonth[key+'|'+(m+d)] || []).concat(byMonth[key+'|'] || []);
   rows.forEach(r=>{
     if(!r.grp) return;
+    const mine = [];
     near(r.grp+'|'+r.kind, r.m).forEach(t=>{
       const ti = t.ti;
       if(r.m!=null && t.m!=null && Math.abs(r.m - t.m) > 3) return;
       const name = nbrNameScore(r.toks, t.toks), same = Math.abs(r.amt - t.amt) < 0.01;
       if(!name || (name===1 && !same)) return;
-      pairs.push({r:r.i, t:r.grp+'|'+r.kind+'|'+ti, target:t, score: name*10 + (same ? 15 : 0) - (r.m!=null && t.m!=null ? Math.abs(r.m - t.m) : 2) + (t.type==='line' ? 1 : 0)});
+      // The same name always beats a partial one, whatever the amounts (a fee in parts never has its line's amount).
+      mine.push({name, p:{r:r.i, t:r.grp+'|'+r.kind+'|'+ti, target:t, score: (name===3 ? 100 : 0) + name*10 + (same ? 15 : 0) - (r.m!=null && t.m!=null ? Math.abs(r.m - t.m) : 2) + (t.type==='line' ? 1 : 0)}});
     });
+    // A row whose client is here under exactly that name is only ever matched to that client (if its line is taken by
+    // another of the client's rows, it's a part payment on it, never someone else's line).
+    const exact = mine.some(x=> x.name===3);
+    mine.forEach(x=>{ if(!exact || x.name===3) pairs.push(x.p); });
   });
   // A Life Ins row the B&C team wrote can be a policy on their register (e.g. "LV GI" there, "LV Life Ins" in the Bible):
   // the same client, the same amount and the same office. The Bible names it, so the line takes the Bible's product and lender.
@@ -19712,8 +19744,9 @@ function nbrBibleMatch(it){
     const t = rowDone.get(r0); if(t.type!=='entry' && !(t.type==='line' && t.l.entry)) return;
     const need = nbrRound(t.amt - rows[r0].amt); if(need < 0.01) return;
     const key = tk.slice(0, tk.lastIndexOf('|'));
-    const cands = (targets[key] ? near(key, rows[r0].m) : []).length ? rows.filter(r=> !rowDone.has(r.i) && !splitRow.has(r.i) && r.grp && r.grp+'|'+r.kind===key && r.amt>0
+    const cands0 = (targets[key] ? near(key, rows[r0].m) : []).length ? rows.filter(r=> !rowDone.has(r.i) && !splitRow.has(r.i) && r.grp && r.grp+'|'+r.kind===key && r.amt>0
       && (r.m==null || t.m==null || Math.abs(r.m - t.m) <= 3) && nbrNameScore(r.toks, t.toks) >= 1) : [];
+    const sameName = cands0.filter(r=> nbrNameScore(r.toks, t.toks)===3 || nbrNameScore(r.toks, rows[r0].toks)===3), cands = sameName.length ? sameName : cands0;
     // The fewest rows (up to three) that make up the rest of the fee.
     let pick = null;
     for(let i=0; i<cands.length && !pick; i++){ if(Math.abs(cands[i].amt - need) < 0.01) pick = [cands[i]]; }
@@ -19742,7 +19775,7 @@ function nbrBibleMatch(it){
     pick.forEach(x=> tDone.add(key+'|'+x.ti));
     combine.set(r0, {row:r, members:[t, ...pick]});
   });
-  const out = {fill:[], same:0, link:[], extra:[], unmatched:[], skipped:0, paidAdded:0, split:[], paysAdded:0, combine:[]};
+  const out = {fill:[], same:0, link:[], extra:[], unmatched:[], skipped:0, paidAdded:0, split:[], paysAdded:0, combine:[], restored};
   split.forEach(sp=> out.split.push(sp));
   combine.forEach(c=> out.combine.push(c));
   rows.forEach(r=>{
@@ -19868,6 +19901,8 @@ function nbrBibleFillPatches(it){
   });
   const M = nbrBibleMatch(it);
   const newLine = (l, extra, key)=>{ const data = nbrClean({...l, adv: l.code ? ids[l.code] : '', src:'upload', createdAt:now, inBible:true, ...extra}); delete data.code; const id = key || nbrKey(); updates['bible/'+id] = data; return id; };
+  // Lines put back to their own NBR case first (see nbrBibleMatch); what the Excel has for them is then filled in as usual.
+  Object.entries(M.restored || {}).forEach(([id, set])=>{ Object.entries(set).forEach(([k, v])=>{ updates['bible/'+id+'/'+k] = v; }); updates['bible/'+id+'/updatedAt'] = now; updates['bible/'+id+'/updatedBy'] = by; });
   M.fill.forEach(f=>{ Object.entries(f.set).forEach(([k,v])=>{ updates['bible/'+f.id+'/'+k] = v; }); updates['bible/'+f.id+'/updatedAt'] = now; updates['bible/'+f.id+'/updatedBy'] = by; });
   // Part payments: the earliest row is the line's own payment, the others are its payment lines.
   const PAY_FIELDS = ['part','month','when','how','datePaid','paid'];

@@ -741,6 +741,7 @@ html.rail-mini .siderail .nav-tab,html.rail-mini .siderail .mode-switch button{j
 .hol-badge{margin-left:auto; background:var(--red); color:#fff; border-radius:99px; font-size:11px; font-weight:800; padding:0 7px; line-height:18px;}
 html.rail-mini .siderail .hol-badge{position:absolute; margin:0; transform:translate(12px,-10px); padding:0 5px; font-size:10px;}
 .hol-AL{--hc:var(--brand);}.hol-SICK{--hc:var(--red);}.hol-TOIL{--hc:var(--amber);}.hol-MED{--hc:var(--violet);}.hol-TRN{--hc:var(--teal);}.hol-COMP{--hc:var(--indigo);}.hol-BDAY{--hc:var(--blue);}.hol-UNP{--hc:var(--text-faint);}.hol-FAM{--hc:var(--green);}.hol-KIT{--hc:var(--brand-light);}.hol-OTH{--hc:var(--ink-2);}.hol-OFF{--hc:var(--text-muted);}
+.hol-reqbtns{display:grid; gap:4px; justify-items:end;}.hol-reqbtns > span{display:flex; gap:6px;}
 .hol-team{font:700 12.5px var(--fh); color:var(--brand); padding:8px 0 2px; display:flex; gap:6px; align-items:center;}.hol-team span{font-weight:600; color:var(--text-muted);}
 .hol-who{display:grid; grid-template-columns:auto minmax(0,1fr); gap:3px 8px; align-items:center; min-width:270px;}
 .hol-who .hol-av{grid-row:span 3; align-self:start; margin-top:2px;}.hol-who span{font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
@@ -1082,6 +1083,12 @@ table.nbr-m-tbl th, table.nbr-m-tbl td, .ask-tbl th, .ask-tbl td{text-align:cent
 .nbr-danger{border-color:color-mix(in srgb, var(--red) 35%, var(--border));}
 .nbr-p{font-size:13px; color:var(--text-muted); margin-bottom:12px;}
 .nbr-upload-btns{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+.nbr-exp{position:relative;}
+.nbr-exp-menu{position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:240px; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.16); padding:6px; display:flex; flex-direction:column; gap:2px;}
+.nbr-exp-menu.hidden{display:none;}
+.nbr-exp-menu button{display:flex; flex-direction:column; align-items:flex-start; gap:1px; text-align:left; border:0; background:none; padding:8px 10px; border-radius:8px; font:600 13px var(--fb); color:var(--text); cursor:pointer;}
+.nbr-exp-menu button:hover{background:var(--bg);}
+.nbr-exp-menu small{font-weight:500; font-size:11.5px; color:var(--text-muted);}
 .nbr-upload-btns label{cursor:pointer;}
 .nbr-ubox{border:1px solid var(--border); border-radius:12px; padding:14px; background:var(--bg); font-size:13px;}
 .nbr-ubox p{margin-bottom:8px;}
@@ -8255,7 +8262,9 @@ function holPlanTab(){ const me = holMyPid(), yr = HOL.year;
    + holCodesPanel(); }
 function holReqRow(r, own){ const n = holDays(r), dn = r.dBy ? ((USERS[r.dBy]||{}).name || 'Manager') : 'Manager';
   return `<div class="hol-req">${holCode(r.code)}<div><b>${esc(holRange(r))}</b><small>${holPl(n)} · ${esc(HOL_NAME[r.code]||'')}${r.note ? ' · “'+esc(r.note)+'”' : ''}${r.by ? ' · added by '+esc(r.by) : ''}${r.reply ? ' · '+esc(dn)+': '+esc(r.reply) : ''}</small></div>
-    <div style="display:grid;gap:4px;justify-items:end">${holStatus(r.status)}${(own && r.status==='pend') || (!own && holMgr() && (r.status==='ok' || r.status==='pend')) ? `<button type="button" class="btn btn-secondary btn-sm" data-holcancel="${esc(r.uid)}|${esc(r.id)}">Cancel</button>` : ''}</div></div>`; }
+    <div class="hol-reqbtns">${holStatus(r.status)}<span>${holCanAmend(r) ? `<button type="button" class="btn btn-secondary btn-sm" data-holamend="${esc(r.uid)}|${esc(r.id)}">Amend</button>` : ''}${(own && r.status==='pend') || (!own && holMgr() && (r.status==='ok' || r.status==='pend')) ? `<button type="button" class="btn btn-secondary btn-sm" data-holcancel="${esc(r.uid)}|${esc(r.id)}">Cancel</button>` : ''}</span></div></div>`; }
+// Amend a booking: Management only (any waiting or approved booking).
+function holCanAmend(r){ return holMgr() && (r.status==='ok' || r.status==='pend'); }
 function holCodesPanel(){ return `<section class="hol-panel" style="margin-top:14px"><div class="hol-ph"><h2>Leave codes</h2></div><div class="hol-codes">${HOL_CODES.map(c=> `<div>${holCode(c[0])}<span><b>${esc(c[1])}</b><small>${esc(c[2])}</small></span></div>`).join('')}</div></section>`; }
 function holApprTab(){ const list = []; for(const pid in HOL.req) for(const r of holReqs(pid)) if(r.status==='pend') list.push(r); list.sort((a, b)=> a.from.localeCompare(b.from));
   return `<section class="hol-panel"><div class="hol-ph"><h2>Approvals</h2><span class="sub">Earliest dates first</span></div>${list.length ? list.map(r=>{ const p = holPerson(r.uid), n = holDays(r), cl = holClashes(r, r.uid), yr = r.from.slice(0,4), t = holBal(r.uid, yr), after = t.left - (r.code==='AL' ? holDays(r, yr) : 0);
@@ -8370,7 +8379,7 @@ function holQuickOpen(pid, day){ if(!holMgr()) return; const p = holPerson(pid),
   const hit = holReqs(pid).find(r=> (r.status==='ok' || r.status==='pend') && day>=r.from && day<=r.to);
   box.innerHTML = `<button type="button" class="hol-qx" data-holqx aria-label="Close">×</button><div style="display:flex;gap:10px;align-items:center">${holAv(pid)}<div><h3 id="holQTitle">${esc(p.name)}</h3><div class="sub">${esc(holFmt(day))}${p.team!=='Team' ? ' · '+esc(holGroupName(p.team, p.admin)) : ''}</div></div></div>`
     + (hit ? `<div class="hol-req" style="border:0">${holCode(hit.code)}<div><b>${esc(holRange(hit))}</b><small>${holPl(holDays(hit))} · ${esc(HOL_NAME[hit.code]||'')}${hit.note ? ' · “'+esc(hit.note)+'”' : ''}${hit.by ? ' · added by '+esc(hit.by) : ''}</small></div>${holStatus(hit.status)}</div>
-        <div class="hol-qact">${hit.status==='pend' ? `<button type="button" class="btn btn-primary btn-sm" data-holok="${esc(pid)}|${esc(hit.id)}" data-holqdone>Approve</button>` : ''}<button type="button" class="btn btn-secondary btn-sm" style="color:var(--red)" data-holcancel="${esc(pid)}|${esc(hit.id)}" data-holqdone>Cancel this booking</button></div>`
+        <div class="hol-qact">${hit.status==='pend' ? `<button type="button" class="btn btn-primary btn-sm" data-holok="${esc(pid)}|${esc(hit.id)}" data-holqdone>Approve</button>` : ''}<button type="button" class="btn btn-secondary btn-sm" data-holamend="${esc(pid)}|${esc(hit.id)}">Amend</button><button type="button" class="btn btn-secondary btn-sm" style="color:var(--red)" data-holcancel="${esc(pid)}|${esc(hit.id)}" data-holqdone>Cancel this booking</button></div>`
       : `<form class="hol-form" id="holQForm" style="border:0;margin:0;padding:0" data-pid="${esc(pid)}">
         <div class="hol-f2"><label>From<input type="date" id="holq_from" value="${day}" required></label><label>To<input type="date" id="holq_to" value="${day}" required></label></div>
         <div class="hol-f2"><label>Type<select id="holq_code">${HOL_CODES.map(c=> `<option value="${c[0]}">${esc(holShow(c[0]))} · ${esc(c[1])}</option>`).join('')}</select></label>
@@ -8379,6 +8388,35 @@ function holQuickOpen(pid, day){ if(!holMgr()) return; const p = holPerson(pid),
         <button class="btn btn-primary">Book for ${esc(p.name.split(' ')[0])}</button></form>`);
   document.getElementById('holQuick').classList.remove('hidden'); holQuickPrev(); (document.getElementById('holq_code') || box.querySelector('button')).focus(); }
 function holQuickClose(){ document.getElementById('holQuick').classList.add('hidden'); }
+/* Management: amend a booking in place (same request, so the planner, approvals and notifications follow it). It keeps its
+   status (an approved booking stays approved), and the colleague is told what changed. */
+function holAmendOpen(key){ const [pid, rid] = key.split('|'), r = (HOL.req[pid] || {})[rid]; if(!r || !holMgr()) return; const p = holPerson(pid), box = document.getElementById('holQBox');
+  const sel = (v, opts)=> opts.map(([k, l])=> `<option value="${esc(k)}" ${k===(v||'') ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  box.innerHTML = `<button type="button" class="hol-qx" data-holqx aria-label="Close">×</button><div style="display:flex;gap:10px;align-items:center">${holAv(pid)}<div><h3 id="holQTitle">Amend ${pid===holMyPid() ? 'your booking' : esc(p.name)+"'s booking"}</h3><div class="sub">Now: ${esc(holRange(r))} · ${esc(HOL_NAME[r.code] || '')} · ${holStatus(r.status)}</div></div></div>
+    <form class="hol-form" id="holAForm" style="border:0;margin:0;padding:0" data-key="${esc(key)}">
+      <div class="hol-f2"><label>From<input type="date" id="hola_from" value="${esc(r.from)}" required></label><label>To<input type="date" id="hola_to" value="${esc(r.to)}" required></label></div>
+      <div class="hol-f2"><label>Type<select id="hola_code">${sel(r.code, HOL_CODES.map(c=> [c[0], holShow(c[0])+' · '+c[1]]))}</select></label>
+        <label>Half day<select id="hola_half">${sel(r.half, [['','Full days'],['pm','Start after lunch'],['am','Finish at lunch']])}</select></label></div>
+      <label>Note (optional)<input id="hola_note" maxlength="200" value="${esc(r.note || '')}"></label><div class="hol-prev" id="holAPrev"></div>
+      <button class="btn btn-primary">Save changes</button></form>`;
+  document.getElementById('holQuick').classList.remove('hidden'); holAmendPrev(); document.getElementById('hola_from').focus(); }
+function holAmendVals(){ const f = id=> document.getElementById(id).value.trim(); return {from:f('hola_from'), to:f('hola_to') || f('hola_from'), code:f('hola_code'), half:f('hola_half'), note:f('hola_note')}; }
+function holAmendPrev(){ const el = document.getElementById('holAPrev'), form = document.getElementById('holAForm'); if(!el || !form) return;
+  const [pid, rid] = form.dataset.key.split('|'), old = (HOL.req[pid] || {})[rid] || {}, v = holAmendVals();
+  if(!v.from || v.to < v.from){ el.className = 'hol-prev bad'; el.innerHTML = '<b>Check the dates:</b> the end is before the start.'; return; }
+  const n = holDays(v, 0, pid), yr = v.from.slice(0,4), t = holBal(pid, yr), cl = holClashes(v, pid).map(c=> [c[0], c[1].filter(nm=> nm!==holPerson(pid).name)]).filter(c=> c[1].length);
+  // What's left: the booking being changed no longer counts, the new dates do.
+  const oldYr = old.code==='AL' ? holDays(old, yr, pid) : 0, left = t.left - t.pend + oldYr - (v.code==='AL' ? holDays(v, yr, pid) : 0);
+  el.className = 'hol-prev'+(n ? '' : ' bad'); el.innerHTML = !n ? '<b>No working days</b> in those dates.' : `Uses <b>${holPl(n)}</b> (was ${holPl(holDays(old, 0, pid))})${v.code==='AL' && !t.none ? `, leaving <b>${left}</b> of ${t.total} for ${esc(yr)}` : ''}.`
+    + (cl.length ? ` <span class="hol-warn">Clash: ${cl.slice(0,2).map(c=> esc(holFmt(c[0]))+' ('+esc(c[1].join(', '))+')').join('; ')}</span>` : ''); }
+function holAmendSave(e){ e.preventDefault(); const [pid, rid] = e.target.dataset.key.split('|'), r0 = (HOL.req[pid] || {})[rid]; if(!r0 || !holMgr()) return; const v = holAmendVals();
+  if(!v.from || v.to < v.from) return toast('Check the dates', 'error'); const days = holDays(v, 0, pid); if(!days) return toast('No working days in those dates', 'error');
+  if(v.from===r0.from && v.to===r0.to && v.code===r0.code && (v.half||'')===(r0.half||'') && v.note===(r0.note||'')){ holQuickClose(); return toast('Nothing changed.', 'info'); }
+  const r = {...r0, ...v, days, at:r0.at || Date.now()}; if(!r.half) delete r.half; if(!r.note) delete r.note;
+  if(r.status==='ok'){ r.dBy = currentUser.id; r.dAt = Date.now(); }
+  holSave(pid, rid, r, holPlanOf(pid, r), holTell(pid, `${currentUser.name} changed your ${HOL_NAME[r0.code].toLowerCase()} from ${holRange(r0)} to ${HOL_NAME[r.code].toLowerCase()} ${holRange(r)}`))
+    .then(()=>{ toast('Booking changed for '+holPerson(pid).name, 'success'); holQuickClose(); })
+    .catch(()=> toast('Could not save the change. Check your connection and try again.', 'error')); }
 function holQuickPrev(){ const f = id=> document.getElementById(id), el = f('holQPrev'); if(!el) return; const pid = f('holQForm').dataset.pid;
   const r = {from:f('holq_from').value, to:f('holq_to').value || f('holq_from').value, half:f('holq_half').value, code:f('holq_code').value};
   if(!r.from || r.to < r.from){ el.className = 'hol-prev bad'; el.innerHTML = '<b>Check the dates:</b> the end is before the start.'; return; }
@@ -8392,10 +8430,12 @@ function holQuickBook(e){ e.preventDefault(); const f = id=> document.getElement
     .then(()=>{ toast('Booked for '+holPerson(pid).name, 'success'); holQuickClose(); }).catch(()=> toast('Could not save. Try again.', 'error')); }
 (function(){ const q = document.getElementById('holQuick');
   q.addEventListener('click', e=>{ if(e.target===q || e.target.closest('[data-holqx]')) return holQuickClose();
+    const am = e.target.closest('[data-holamend]'); if(am) return holAmendOpen(am.dataset.holamend);
     const t = e.target.closest('[data-holok],[data-holcancel]'); if(!t) return;
     if(t.dataset.holok) holDecide(t.dataset.holok, true); else holCancel(t.dataset.holcancel); holQuickClose(); });
-  q.addEventListener('input', holQuickPrev); q.addEventListener('change', holQuickPrev);
-  q.addEventListener('submit', e=>{ if(e.target.id==='holQForm') holQuickBook(e); });
+  const prev = ()=>{ holQuickPrev(); holAmendPrev(); };
+  q.addEventListener('input', prev); q.addEventListener('change', prev);
+  q.addEventListener('submit', e=>{ if(e.target.id==='holQForm') holQuickBook(e); else if(e.target.id==='holAForm') holAmendSave(e); });
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !q.classList.contains('hidden')) holQuickClose(); }); })();
 function holManual(e){ e.preventDefault(); const f = id=> document.getElementById(id).value.trim(), pid = f('hol_mwho');
   const r = {from:f('hol_mfrom'), to:f('hol_mto') || f('hol_mfrom'), code:f('hol_mcode'), half:f('hol_mhalf'), note:f('hol_mnote'), status:'ok', at:Date.now(), by:currentUser.name.slice(0,40), dBy:currentUser.id, dAt:Date.now()};
@@ -8473,7 +8513,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
       db.ref('holiday/settings').update({defEnt:Math.max(0, Math.min(60, g('hol_sdef'))), maxOff:Math.max(1, Math.min(20, Math.round(g('hol_smax')))), carryMax:Math.max(0, Math.min(20, g('hol_scarry'))), teamMax:tm}).then(holOk('Settings saved')).catch(holFail); } });
   body.addEventListener('click', e=>{ const c = e.target.closest('[data-holcell]'); if(c){ const [pid, day] = c.dataset.holcell.split('|'); return holQuickOpen(pid, day); } });
   body.addEventListener('keydown', e=>{ const c = e.target.closest('[data-holcell]'); if(c && (e.key==='Enter' || e.key===' ')){ e.preventDefault(); const [pid, day] = c.dataset.holcell.split('|'); holQuickOpen(pid, day); } });
-  body.addEventListener('click', e=>{ const t = e.target.closest('[data-holm],[data-holok],[data-holno],[data-holcancel],[data-holopen],[data-holcf],[data-holrm],[data-holnwd],[data-holdo],[data-holauto],[data-holedit],[data-holeditx]'); if(!t) return;
+  body.addEventListener('click', e=>{ const am = e.target.closest('[data-holamend]'); if(am) return holAmendOpen(am.dataset.holamend);
+    const t = e.target.closest('[data-holm],[data-holok],[data-holno],[data-holcancel],[data-holopen],[data-holcf],[data-holrm],[data-holnwd],[data-holdo],[data-holauto],[data-holedit],[data-holeditx]'); if(!t) return;
     // Edit: the worked-out days become a box to type an override for the year (saved when it changes; Cancel puts it back).
     if(t.dataset.holedit){ const pid = t.dataset.holedit, box = document.getElementById('hol_entbox_'+pid), v = document.getElementById('hol_entv_'+pid).textContent;
       box.innerHTML = `<input class="hol-in" type="number" min="0" max="60" step="0.5" id="hol_ent_${esc(pid)}" data-holent="${esc(pid)}" value="${esc(v)}" aria-label="Override the allowance"><button type="button" class="linkish" data-holeditx="1">Cancel</button>`;
@@ -8497,6 +8538,9 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03s', date:'2026-12-03', items:[
+    {text:"🗂️ <b>Bible → Export Bible</b>: downloads the Bible as an Excel file laid out like the Excel Bible's DATA sheet: the same 25 columns and headings, one row per fee part, dates and £ amounts formatted, Period, Fin_Year, Date_Rcvd and Fin_Year_Rcvd filled in. Choose the whole Bible or just what the filters show.", roles:['admin','management']},
+    {text:"✏️ <b>Holidays</b>: bookings can now be <b>amended</b> as well as cancelled. Press <b>Amend</b> on a booking (on a day on the planner, under Team totals, or your own under My requests) to change the dates, type, half day or note. It keeps its status (approved stays approved), and the colleague is told.", roles:['management']} ]},
   {id:'2026-12-03r', date:'2026-12-03', items:[ {text:"🕒 <b>Log in Data</b> now lists everyone with a log-in, Management and Wills included (was MAPAs and Admins only).", roles:['management']} ]},
   {id:'2026-12-03q', date:'2026-12-03', items:[ {text:"✨ The tracker has a new name: <b>MUHub</b>. Same place, same log-in, now named for everything it does: Protection, Send in Blue, New Business, Wills and Holidays. If you installed it as an app, it shows as MUHub."} ]},
   {id:'2026-12-03p', date:'2026-12-03', items:[ {text:"👤 <b>New user level: Wills</b>. In Settings → Colleagues, choose <b>Wills</b> for someone who only does Wills. They see just the <b>Wills</b> tab, <b>Holidays</b>, <b>Themes</b> and their own Settings (name, PIN and alerts); nothing from Protection, Send in Blue or the rest of New Business. <b>Publish the updated database rules</b> so this is enforced.", roles:['management']},
@@ -19106,6 +19150,8 @@ function renderNbrBible(){
       <label>Status <select id="nbrBibStatus"><option value="">All</option>${Object.entries(BIB_STATUS).map(([k,v])=> `<option value="${k}" ${k===nbrUI.bibStatus ? 'selected' : ''}>${esc(v[1])}</option>`).join('')}</select></label>
       <label>Product <select id="nbrBibProduct"><option value="">All</option>${products.map(p=> `<option ${p===nbrUI.bibProduct ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
       <input type="search" id="nbrBibSearch" placeholder="Search client, provider, address…" value="${esc(nbrUI.bibSearch)}">
+      <div class="nbr-exp"><button type="button" class="btn btn-secondary btn-sm" id="nbrBibExp" aria-haspopup="true" aria-expanded="false">Export Bible ▾</button>
+        <div class="nbr-exp-menu hidden" id="nbrBibExpMenu" role="menu"><button type="button" role="menuitem" data-bib-exp="all">Whole Bible, every year<small>${(n=> `${n} row${n===1 ? '' : 's'}`)(Object.entries(NBR_BIB).filter(([,l])=> l).map(([id, l])=> ({id, ...l})).flatMap(nbrBibRows).length)}</small></button><button type="button" role="menuitem" data-bib-exp="shown">Just what's shown<small>${lines.length} row${lines.length===1 ? '' : 's'}, with these filters</small></button></div></div>
       <button type="button" class="btn btn-primary btn-sm" id="nbrAddLine">+ Add line</button>
     </div>
     <div class="stat-grid nbr-status-cards">${Object.entries(BIB_STATUS).map(([k,v])=>{ const s = by[k] || {n:0, amt:0, paid:0, owed:0}; return `<button type="button" class="stat-card nbr-sc bl-card-${k} ${nbrUI.bibStatus===k ? 'on' : ''}" data-nbr-status="${k}"><div class="sv">${nbrMoney(k==='paid' ? s.paid : k==='part' ? s.owed : s.amt)}</div><div class="sl">${esc(k==='part' ? 'Part paid: still to come' : v[1])} · ${s.n} line${s.n===1?'':'s'}</div></button>`; }).join('')}</div>
@@ -19119,6 +19165,10 @@ function renderNbrBible(){
   let t = null;
   document.getElementById('nbrBibSearch').addEventListener('input', e=>{ clearTimeout(t); t = setTimeout(()=>{ nbrUI.bibSearch = e.target.value.trim(); nbrUI.bibShown = NBR_PAGE; renderNbrBible(); const s = document.getElementById('nbrBibSearch'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }, 250); });
   document.getElementById('nbrAddLine').addEventListener('click', ()=> openNbrLine(null));
+  const expBtn = document.getElementById('nbrBibExp'), expMenu = document.getElementById('nbrBibExpMenu');
+  expBtn.addEventListener('click', e=>{ e.stopPropagation(); const open = expMenu.classList.toggle('hidden')===false; expBtn.setAttribute('aria-expanded', open); });
+  expMenu.addEventListener('click', e=>{ const b = e.target.closest('[data-bib-exp]'); if(!b) return; expMenu.classList.add('hidden'); expBtn.setAttribute('aria-expanded', false);
+    nbrExportBible(b.dataset.bibExp==='all' ? Object.entries(NBR_BIB).filter(([,l])=> l).map(([id, l])=> ({id, ...l})).flatMap(nbrBibRows) : lines, b.dataset.bibExp==='all'); });
   el.querySelectorAll('[data-bib-col]').forEach(sel=> sel.addEventListener('change', ()=>{ nbrUI.bibCol[sel.dataset.bibCol] = sel.value; nbrUI.bibShown = NBR_PAGE; renderNbrBible();
     const again = document.querySelector(`[data-bib-col="${sel.dataset.bibCol}"]`); if(again) again.focus(); }));
   const cc = document.getElementById('nbrColClear'); if(cc) cc.addEventListener('click', ()=>{ nbrUI.bibCol = {}; nbrUI.bibShown = NBR_PAGE; renderNbrBible(); });
@@ -20561,6 +20611,72 @@ function nbrSheetFrom(X, aoa, formulas, widths){
   return ws;
 }
 const nbrDateObj = iso=> iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? new Date(+iso.slice(0,4), +iso.slice(5,7)-1, +iso.slice(8,10)) : null;
+/* ---- Export the Bible as the Excel Bible's DATA sheet ----
+   The same 25 columns in the same order and with the same headings as the Excel Bible, one row per Excel row (a fee in
+   parts is a row per part, as on the Bible page). Dates are real dates (dd/mm/yyyy), money is in the accounting £ format,
+   with Period (March = 1), Date (the month written), Fin_Year, Date_Rcvd (the month paid, or UNPAID) and Fin_Year_Rcvd
+   worked out as in the Excel. The sheet is called DATA, so the file can be uploaded again. ExcelJS writes the formatting
+   (the spreadsheet reader the rest of the dashboard uses can't). */
+let excelJsLoading = null;
+// A click anywhere else closes the Export Bible menu.
+document.addEventListener('click', e=>{ const m = document.getElementById('nbrBibExpMenu'); if(m && !e.target.closest('.nbr-exp')) m.classList.add('hidden'); });
+function loadExcelJs(){
+  if(window.ExcelJS) return Promise.resolve(window.ExcelJS);
+  if(!excelJsLoading) excelJsLoading = new Promise((res, rej)=>{
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+    s.onload = ()=> res(window.ExcelJS); s.onerror = ()=>{ excelJsLoading = null; rej(new Error('Could not load the Excel writer. Check your connection.')); };
+    document.head.appendChild(s);
+  });
+  return excelJsLoading;
+}
+const NBR_BIB_XL = [
+  // heading (exactly as the Excel Bible), width, kind
+  ['Client', 26, 't'], ['x', 4, 't'], ['Adv', 9, 't'], ['Dept/Ref', 10, 't'], ['App Date', 11.5, 'd'], ['Offer/Terms', 11.5, 'd'], ['Comp Date', 11.5, 'd'], ['Switch Date', 11.5, 'd'],
+  ['Provider', 16, 't'], ['Product', 11, 't'], ['Income Source', 14, 't'], [' Amount', 13, 'm'], ['When', 10, 't'], ['Mums Fee Type', 9, 't'], ['HOW', 8, 't'], ['Date paid', 11.5, 'd'],
+  ['Period', 7, 'n'], ['Date', 11, 't'], ['Fin_Year', 8.5, 't'], ['NPW?', 7, 't'], ['PAID', 13, 'm'], [' Life ', 6, 't'], [' Address', 40, 't'], ['Date_Rcvd', 11, 't'], ['Fin_Year_Rcvd', 13, 't']];
+const NBR_XL_MONEY = '_-£* #,##0.00_-;-£* #,##0.00_-;_-£* "-"??_-;_-@_-';
+function nbrBibXlRow(r){
+  const l = r.l || {}, adv = NBR_ADV[l.adv] || {}, ym = /^\d{4}-\d{2}/.test(r.month || l.month || '') ? String(r.month || l.month).slice(0,7) : '';
+  const paidYm = /^\d{4}-\d{2}/.test(r.datePaid || '') ? String(r.datePaid).slice(0,7) : '';
+  const monthName = m=> m ? NBR_MONTHS_LONG[+m.slice(5,7) - 1] : '';
+  const num = v=> v==null || v==='' ? null : nbrRound(v);
+  // ExcelJS writes dates as UTC, so a date is made at UTC midnight (local midnight in British Summer Time would land on the day before).
+  const xd = iso=> iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? new Date(Date.UTC(+iso.slice(0,4), +iso.slice(5,7)-1, +iso.slice(8,10))) : null;
+  return [l.client || '', l.office || adv.office || '', l.code || nbrAdvCodes(adv)[0] || (l.adv ? nbrAdvName(l.adv) : ''), l.dept || '',
+    xd(l.appDate), xd(r.offerDate), xd(r.compDate), xd(l.switchDate),
+    r.provider || '', l.product || '', l.source || '', num(r.amount), r.when || '', l.mumsType || '', r.how || '', xd(r.datePaid),
+    ym ? ((+ym.slice(5,7) + 9) % 12) + 1 : null, monthName(ym), ym ? nbrFyOf(ym) : '', l.npw ? 'NPW' : (l.npwNote || ''), num(r.paid) || null,
+    l.life || '', l.address || '', paidYm ? monthName(paidYm) : 'UNPAID', paidYm ? nbrFyOf(paidYm) : ''];
+}
+function nbrExportBible(rows, all){
+  if(!rows.length){ toast('There are no Bible lines to export.', 'error'); return; }
+  toast('Making the spreadsheet…', 'info');
+  loadExcelJs().then(ExcelJS=>{
+    const wb = new ExcelJS.Workbook(); wb.creator = 'MUHub';
+    const ws = wb.addWorksheet('DATA', {views:[{state:'frozen', ySplit:1}]});
+    ws.columns = NBR_BIB_XL.map(([h, w])=> ({header:h, width:w}));
+    const sorted = rows.slice().sort((a,b)=> (a.month || a.l.month || '').localeCompare(b.month || b.l.month || '') || String(a.l.appDate||'').localeCompare(String(b.l.appDate||''))
+      || nbrAdvName(a.l.adv).localeCompare(nbrAdvName(b.l.adv)) || (a.l.client||'').localeCompare(b.l.client||'') || String(a.id).localeCompare(String(b.id)) || (a.i||0) - (b.i||0));
+    sorted.forEach(r=> ws.addRow(nbrBibXlRow(r)));
+    const head = ws.getRow(1); head.height = 18;
+    head.eachCell(c=>{ c.font = {name:'Calibri', size:11, bold:true}; c.alignment = {vertical:'middle'}; c.border = {bottom:{style:'thin'}}; });
+    NBR_BIB_XL.forEach(([, , kind], i)=>{
+      const col = ws.getColumn(i + 1);
+      if(kind==='d') col.numFmt = 'dd/mm/yyyy';
+      if(kind==='m') col.numFmt = NBR_XL_MONEY;
+      col.font = {name:'Calibri', size:11};
+    });
+    ws.getRow(1).eachCell(c=>{ c.font = {name:'Calibri', size:11, bold:true}; c.numFmt = 'General'; });
+    ws.autoFilter = {from:{row:1, column:1}, to:{row:1, column:NBR_BIB_XL.length}};
+    return wb.xlsx.writeBuffer();
+  }).then(buf=>{
+    const blob = new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `Bible${all ? '' : ' (filtered)'} ${todayISO()}.xlsx`;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast(`Bible exported: ${rows.length} row${rows.length===1 ? '' : 's'}.`, 'success');
+  }).catch(err=> toast('Could not export the Bible: '+(err && err.message || err), 'error'));
+}
 function nbrExportWills(Y){
   loadXlsx().then(X=>{
     const wb = X.utils.book_new(), yms = nbrYearMonths(Y), names = NBR_WILLS_SHEETS.map(n=> `${n} ${Y}`);

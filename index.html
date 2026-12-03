@@ -878,6 +878,7 @@ body.mode-nbr .mode-switch button.on{background:#8A5A00;}
 body.mode-nbr .prot-only{display:none !important;}
 body.nbr-view .nbr-only:not([data-page="nbrBoard"]){display:none !important;}
 body:not(.mode-nbr) .nbr-only{display:none !important;}
+body.wills-view .nbr-only:not([data-page="nbrWills"]), body.wills-view #modeSwitch, body.wills-view #askBtn, body.wills-view #helpBtn{display:none !important;}
 .nbr-toolbar{display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:16px;}
 .nbr-toolbar label{display:flex; flex-direction:column; gap:4px; font-size:11.5px; font-weight:700; color:var(--text-muted);}
 .nbr-toolbar select,.nbr-toolbar input[type=search],.nbr-row-btns input[type=text]{padding:8px 10px; border:1.5px solid var(--border-2); border-radius:9px; background:var(--surface); color:var(--text); font:inherit; font-size:13px;}
@@ -2434,6 +2435,7 @@ table.users-table tr:hover td{background:var(--brand-tint);}
 .role-badge.admin{background:var(--brand-tint); color:var(--brand-dark);}
 .role-badge.mapa{background:var(--blue-bg); color:var(--blue);}
 .role-badge.pa{background:var(--green-bg); color:var(--green);}
+.role-badge.wills{background:var(--amber-bg); color:var(--amber);}
 .ai-btn{display:inline-flex; align-items:center; gap:6px; border:1.5px solid color-mix(in srgb, #7C3AED 40%, var(--border-2)); background:color-mix(in srgb, #7C3AED 7%, var(--surface)); color:#6D28D9; border-radius:10px; padding:7px 12px; font:inherit; font-size:13px; font-weight:700; cursor:pointer;}
 .ai-btn:hover{background:color-mix(in srgb, #7C3AED 13%, var(--surface));}
 .ai-sum{padding:12px 18px 0;}
@@ -4183,6 +4185,7 @@ table thead th, table.nml-table th, table.mini-table th, table.users-table th, t
           <div class="role-opt" data-role="mapa">MAPA</div>
           <div class="role-opt" data-role="pa">Protection Adviser</div>
           <div class="role-opt" data-role="management">Management</div>
+          <div class="role-opt" data-role="wills">Wills</div>
         </div>
       </div>
       <div class="field">
@@ -4711,7 +4714,11 @@ function bootFromCache(){
 // user is mid-flow doesn't wipe out what they were doing.
 let actionUIState = null;
 
-const ROLE_LABEL = {admin:'Admin', mapa:'MAPA', management:'Management'};
+const ROLE_LABEL = {admin:'Admin', mapa:'MAPA', management:'Management', wills:'Wills'};
+/* A Wills login only gets the Wills tab (in New Business), Holidays, Themes and their own Settings. The database
+   rules back this up: they can't read Protection leads, Send in Blue or the rest of New Business. */
+const isWillsUser = ()=> !!currentUser && currentUser.role==='wills';
+const WILLS_PAGES = ['nbrWills','holiday','themes','settings'];
 /* A Protection Adviser is a MAPA (same pots, booking rules, locks and
    insights) flagged protAdviser: they only work Protection (no Send in
    Blue), and MAPAs can refer cases to them. */
@@ -5237,7 +5244,7 @@ function logout(){
   db.ref('logins').off(); loginsListening = false; LOGINS = {};
   db.ref('sib/cases').off(); sibListening = false; sibLoaded = false; SIB = {}; sibOpenKey = null;
   db.ref('commercial/cases').off(); comListening = false; comLoaded = false; COM = {}; comOpenId = null; comAct = null;
-  stopNbrListener();
+  stopNbrListener(); stopWillsOnly(); document.body.classList.remove('wills-view');
   selectedAdvisorFilter = null; searchTerm = ''; dateRangeFrom = null; dateRangeTo = null;
   document.getElementById('globalSearch').value = '';
   document.getElementById('dateFrom').value = ''; document.getElementById('dateTo').value = '';
@@ -5517,7 +5524,8 @@ document.querySelectorAll('.nav-tab').forEach(tab=>{
 });
 function goPage(page){
   const speedT = performance.now(); requestAnimationFrame(()=> requestAnimationFrame(()=> speedPage(page, performance.now() - speedT)));
-  if(/^nbr/.test(page) && page!=='nbrBoard' && currentUser && !nbrAccess()) page = 'nbrBoard';
+  if(isWillsUser() && !WILLS_PAGES.includes(page)) page = 'nbrWills';
+  if(/^nbr/.test(page) && page!=='nbrBoard' && currentUser && !nbrAccess() && !(isWillsUser() && page==='nbrWills')) page = 'nbrBoard';
   if(page==='commission' && !commAccess()) page = 'dashboard';
   document.querySelectorAll('.nav-tab').forEach(t=> t.classList.toggle('active', t.dataset.page===page));
   document.getElementById('page-dashboard').classList.toggle('hidden', page!=='dashboard');
@@ -5544,7 +5552,7 @@ function goPage(page){
   document.getElementById('daterangeWrap').style.visibility = (page==='calendar' || page==='useful' || page==='commission' || page==='holiday' || page==='logins' || /^nbr/.test(page)) ? 'hidden' : '';
   document.getElementById('page-settings').classList.toggle('hidden', page!=='settings');
   if(page==='settings'){
-    const isMapa = currentUser.role==='mapa';
+    const isMapa = currentUser.role==='mapa' || isWillsUser();
     document.getElementById('settingsMyAccountSection').classList.toggle('hidden', currentUser.role==='management');
     document.getElementById('settingsColleagueSection').classList.toggle('hidden', currentUser.role!=='management');
     document.getElementById('settingsUploadSection').classList.toggle('hidden', currentUser.role!=='management');
@@ -6528,7 +6536,7 @@ function sibOutcomeCls(c){ return c.retentionKey==='Retained' ? 'out-ret' : c.re
 function sibChasePending(c){ return !!c.chaseAt && !c.chaseAnswer; }
 function sibMoney(v){ return '£' + Number(v).toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:2}); }
 
-function sibAccess(){ return !currentUser || !isProtAdviser(currentUser.id); }
+function sibAccess(){ return !currentUser || (!isProtAdviser(currentUser.id) && !isWillsUser()); }
 function syncSibAccess(){
   document.querySelector('#modeSwitch [data-mode="sib"]').classList.toggle('hidden', !sibAccess());
   // Only Protection left (no Commercial tick): no need for the switch at all.
@@ -6536,13 +6544,14 @@ function syncSibAccess(){
   if(!sibAccess() && APP_MODE==='sib') setAppMode('protection');
 }
 function setAppMode(mode, go=true){
+  if(isWillsUser()) mode = 'nbr';
   APP_MODE = mode==='sib' && sibAccess() ? 'sib' : mode==='com' && (!currentUser || comAccess()) ? 'com' : mode==='nbr' && (!currentUser || nbrSeeAccess()) ? 'nbr' : 'protection';
   try{ localStorage.setItem('plt_mode', APP_MODE); }catch(e){}
   document.body.classList.toggle('mode-sib', APP_MODE==='sib');
   document.body.classList.toggle('mode-com', APP_MODE==='com');
   document.body.classList.toggle('mode-nbr', APP_MODE==='nbr');
   document.querySelectorAll('#modeSwitch [data-mode]').forEach(b=> b.classList.toggle('on', b.dataset.mode===APP_MODE));
-  document.querySelector('.brand-text .t1').textContent = APP_MODE==='sib' ? 'Send in Blue' : APP_MODE==='com' ? 'Commercial' : APP_MODE==='nbr' ? (nbrViewer() ? 'Salesboard' : 'New Business') : 'Protection Lead Tracker';
+  document.querySelector('.brand-text .t1').textContent = APP_MODE==='sib' ? 'Send in Blue' : APP_MODE==='com' ? 'Commercial' : APP_MODE==='nbr' ? (isWillsUser() ? 'Wills' : nbrViewer() ? 'Salesboard' : 'New Business') : 'Protection Lead Tracker';
   if(go && currentUser) goPage(appHomePage());
   if(currentUser) setTimeout(checkOverdueGate, 0);
 }
@@ -6565,6 +6574,7 @@ function prefetchSections(){
 function prefetchSectionsNow(){
   clearTimeout(prefetchSections.t);
   if(!currentUser) return;
+  if(isWillsUser()){ startNbrListener(); return; }
   startSibListener(); startComListener();
   // New Business is the biggest download (several MB): it starts once Send in Blue is in, 8s at most.
   if(nbrAccess()){ clearTimeout(prefetchSectionsNow.nbr); prefetchSectionsNow.nbr = setTimeout(()=>{ if(currentUser && nbrAccess()) startNbrListener(); }, sibLoaded ? 0 : 8000); }
@@ -8483,6 +8493,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03p', date:'2026-12-03', items:[ {text:"👤 <b>New user level: Wills</b>. In Settings → Colleagues, choose <b>Wills</b> for someone who only does Wills. They see just the <b>Wills</b> tab, <b>Holidays</b>, <b>Themes</b> and their own Settings (name, PIN and alerts); nothing from Protection, Send in Blue or the rest of New Business. <b>Publish the updated database rules</b> so this is enforced.", roles:['management']},
+    {text:"👋 Welcome. You have the <b>Wills</b> tab for the Wills cases, <b>Holidays</b> to book time off, and <b>Themes</b>.", roles:['wills']} ]},
   {id:'2026-12-03o', date:'2026-12-03', items:[ {text:"🚫 <b>Add an NPW</b> now lists the client's Bible lines for that advisor, so you can mark them NPW in the same go (no more opening each Bible line). Unpaid lines for the fees you enter are ticked for you; paid lines only if you tick them. Deleting the NPW puts the lines it marked back.", roles:['admin','management']} ]},
   {id:'2026-12-03n', date:'2026-12-03', items:[ {text:"🗓️ <b>Holidays → Colleagues &amp; allowances</b>: part-timers now get their long-service days in full (not pro rata), and allowances are rounded up to a whole day. E.g. 4 days a week with 3 service days: 4 × 5.6 = 22.4, + 3 service, − 3 bank holidays on working days = 22.4, rounded up to 23. Full-timers are unchanged.", roles:['management']} ]},
   {id:'2026-12-03m', date:'2026-12-03', items:[ {text:"🛠️ <b>Holidays</b>: opening the tab no longer shows everyone in alphabetical order for a moment before switching to the team order. It shows \"Loading holidays…\" until everything has arrived, then draws once."} ]},
@@ -8888,7 +8900,7 @@ const WHATS_NEW = [
   ]},
 ];
 function whatsNewKey(){ return 'plt_seenNews_' + (currentUser ? currentUser.id : ''); }
-function whatsNewFor(entry){ return entry.items.filter(i=> !i.roles || (currentUser && (i.roles.includes(currentUser.role) || (i.roles.includes('pa') && isProtAdviser(currentUser.id))))); }
+function whatsNewFor(entry){ if(isWillsUser()) return entry.items.filter(i=> i.roles && i.roles.includes('wills')); return entry.items.filter(i=> !i.roles || (currentUser && (i.roles.includes(currentUser.role) || (i.roles.includes('pa') && isProtAdviser(currentUser.id))))); }
 function showWhatsNew(all){
   let seen = ''; try{ seen = localStorage.getItem(whatsNewKey()) || ''; }catch(e){}
   const entries = WHATS_NEW.filter(e=> (all || e.id > seen) && whatsNewFor(e).length).slice(0, all ? 5 : 3);
@@ -9563,7 +9575,7 @@ function startAuthedListeners(){
     if(currentUser && currentUser.role==='management' && !document.getElementById('page-settings').classList.contains('hidden')) renderContentSettings();
   }, ()=>{ CONFIG = {}; }); // older rules without /config: the standard versions are used
 
-  db.ref('leads').on('value', snap=>{
+  if(!isWillsUser()) db.ref('leads').on('value', snap=>{
     LEADS = snap.val() || {};
     if(SPEED.marks['Protection cases loaded']==null){ speedMark('Protection cases loaded'); requestAnimationFrame(()=>{ speedMark('Protection board drawn'); if(prefetchSections.armed) setTimeout(prefetchSectionsNow, 50); }); speedSizeLater('Protection cases', ()=> LEADS); }
     leadsLoaded = true; leadsLive = true;
@@ -16347,7 +16359,7 @@ let COM = {}, comListening = false, comLoaded = false, comOpenId = null, comEdit
 const comState = {search:'', cat:'', adv:'', calAdv:'', lost:false};
 function comAccess(){ return !!currentUser && !!USERS[currentUser.id] && USERS[currentUser.id].commercial===true; }
 function comSeesAll(){ return !!currentUser && currentUser.role!=='mapa'; }
-function appHomePage(){ return APP_MODE==='sib' ? 'sib' : APP_MODE==='com' ? 'com' : APP_MODE==='nbr' ? 'nbrBoard' : 'dashboard'; }
+function appHomePage(){ return isWillsUser() ? 'nbrWills' : APP_MODE==='sib' ? 'sib' : APP_MODE==='com' ? 'com' : APP_MODE==='nbr' ? 'nbrBoard' : 'dashboard'; }
 // Show the Commercial switch only to ticked colleagues; move anyone un-ticked back to Protection.
 function syncComAccess(){
   const ok = comAccess();
@@ -16923,11 +16935,11 @@ const nbrUI = {boardYear:null, boardMonth:null, regAdv:'', regYear:null, regMont
 function nbrAccess(){ return !!currentUser && (currentUser.role==='admin' || currentUser.role==='management'); }
 // MAPAs and protection advisers see the Salesboard only, from a summary (names and totals, no client details).
 function nbrViewer(){ return !!currentUser && currentUser.role==='mapa'; }
-function nbrSeeAccess(){ return nbrAccess() || nbrViewer(); }
+function nbrSeeAccess(){ return nbrAccess() || nbrViewer() || isWillsUser(); }
 let NBR_SUMMARY = null, nbrSumLoaded = false, nbrSumListening = false, nbrPublished = '', nbrPublishTimer = null, nbrShare = null, nbrLiveSumV = null;
 const NBR_SUM_VERSION = 7;
 function nbrFullReady(){ return Object.values(nbrLoaded).every(Boolean); }
-function nbrReady(){ return nbrViewer() ? nbrSumLoaded : nbrFullReady(); }
+function nbrReady(){ return isWillsUser() ? nbrLoaded.wills : nbrViewer() ? nbrSumLoaded : nbrFullReady(); }
 // Figures come from the summary: always for MAPAs; for Admin / Management only until the full data has arrived.
 function nbrOnSummary(){ return nbrViewer() || (nbrAccess() && !nbrFullReady() && nbrSumLoaded && !!(NBR_SUMMARY && NBR_SUMMARY.updatedAt)); }
 function syncNbrAccess(){
@@ -16936,9 +16948,11 @@ function syncNbrAccess(){
   btn.classList.toggle('hidden', !ok); navLabel(btn, view ? 'Salesboard' : 'New Business');
   document.body.classList.toggle('nbr-view', view);
   if(!nbrAccess() && nbrListening) stopNbrListener();
+  if(!isWillsUser()) stopWillsOnly();
+  document.body.classList.toggle('wills-view', isWillsUser());
   if(!ok && nbrSumListening) stopNbrSummary();
   if(!ok && APP_MODE==='nbr'){ closeModal('nbrFormOverlay', true); setAppMode('protection'); }
-  else if(APP_MODE==='nbr'){ document.querySelector('.brand-text .t1').textContent = view ? 'Salesboard' : 'New Business'; if(view && !nbrPageShown('nbrBoard')) goPage('nbrBoard'); }
+  else if(APP_MODE==='nbr'){ document.querySelector('.brand-text .t1').textContent = isWillsUser() ? 'Wills' : view ? 'Salesboard' : 'New Business'; if(view && !nbrPageShown('nbrBoard')) goPage('nbrBoard'); }
 }
 // The Salesboard's last figures (names and totals only) are kept for this tab, so after a refresh it shows
 // straight away and then updates live. Cleared on logging out.
@@ -17006,6 +17020,7 @@ function nbrPublishSummary(){
 // ready when they open it, and the MAPAs' Salesboard summary is rebuilt if it's out of date.
 function startNbrListener(){
   if(nbrViewer()){ startNbrSummary(); return; }
+  if(isWillsUser()){ startWillsOnly(); return; }
   if(nbrListening || !nbrAccess()) return;
   startNbrSummary();
   // Straight after a refresh the page is drawn from this tab's saved copy while the sign-in is confirmed.
@@ -17027,6 +17042,14 @@ function startNbrListener(){
     });
   });
 }
+// A Wills login: just the Wills cases (the only part of New Business the rules let them read).
+let nbrWillsOnly = false;
+function startWillsOnly(){
+  if(nbrWillsOnly) return; nbrWillsOnly = true; nbrError = '';
+  db.ref('nbr/wills').on('value', snap=>{ NBR_WILLS = snap.val() || {}; nbrLoaded.wills = true; nbrVer++; nbrRenderSoon(); },
+    ()=>{ nbrError = 'Could not load the Wills cases. Ask Management to publish the latest Firebase rules, then refresh.'; nbrWillsOnly = false; nbrRenderSoon(); });
+}
+function stopWillsOnly(){ if(!nbrWillsOnly) return; db.ref('nbr/wills').off(); nbrWillsOnly = false; nbrLoaded.wills = false; NBR_WILLS = {}; nbrVer++; }
 function stopNbrListener(){
   clearTimeout(nbrPublishTimer); nbrPublished = ''; watchNbrSumVersion(false);
   if(nbrSumListening) stopNbrSummary();

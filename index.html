@@ -924,12 +924,29 @@ body:not(.mode-nbr) .nbr-only{display:none !important;}
 .nbr-month{display:flex; flex-direction:column; align-items:center; gap:2px; padding:7px 4px; border:1.5px solid var(--border); border-radius:10px; background:var(--surface); font:inherit; cursor:pointer; color:var(--text);}
 .nbr-month span{font-size:11px; color:var(--text-muted); white-space:nowrap;}
 .nbr-month.on{border-color:#8A5A00; background:color-mix(in srgb, #8A5A00 10%, var(--surface));}
-.nbr-adv-cards{display:flex; flex-direction:column; gap:8px;}
-.nbr-adv-card{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:0 12px;}
-.nbr-adv-card summary{display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; padding:11px 2px; cursor:pointer; font-size:13.5px;}
-.nbr-adv-card summary span{color:var(--text-muted); font-size:12px;}
-.nbr-adv-card .nbr-adv-sum{margin-left:auto;}
-.nbr-adv-card[open]{padding-bottom:12px;}
+/* Each advisor is a card to click; the open one stretches across the page with its month-by-month table. */
+.nbr-adv-cards{display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; align-items:start; grid-auto-flow:dense;}
+.nbr-adv-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow-sm); transition:border-color .15s, box-shadow .15s, transform .15s;}
+.nbr-adv-card:not([open]):hover{border-color:var(--brand); box-shadow:0 6px 18px color-mix(in srgb, var(--brand) 18%, transparent); transform:translateY(-2px);}
+.nbr-adv-card[open]{grid-column:1 / -1; border-color:var(--brand); padding:0 14px 14px;}
+.nbr-adv-card summary{list-style:none; cursor:pointer; display:grid; grid-template-columns:auto 1fr 1fr; gap:10px 12px; align-items:center; padding:14px; border-radius:14px;}
+.nbr-adv-card summary::-webkit-details-marker{display:none;}
+.nbr-adv-card summary:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
+.nbr-ac-av{width:40px; height:40px; border-radius:50%; background:var(--brand-tint); color:var(--brand); font-weight:800; font-size:14px; display:grid; place-items:center;}
+.nbr-ac-who{grid-column:2 / -1; display:flex; flex-direction:column; min-width:0;}
+.nbr-ac-who b{font-size:15px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.nbr-ac-who small,.nbr-ac-fig small{font-size:11.5px; color:var(--text-muted);}
+.nbr-ac-fig{grid-column:span 1; display:flex; flex-direction:column;}
+.nbr-ac-fig:nth-of-type(3){grid-column:1 / 3;}
+.nbr-ac-fig b{font-size:17px; font-family:var(--fh); color:var(--text);}
+.nbr-ac-go{grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:2px; padding-top:10px; border-top:1px solid var(--border); font-size:12.5px; font-weight:700; color:var(--brand);}
+.nbr-ac-go i{font-style:normal; font-size:18px; line-height:1; transition:transform .15s;}
+.nbr-ac-go .when-open{display:none;}
+.nbr-adv-card[open] .nbr-ac-go .when-open{display:inline;} .nbr-adv-card[open] .nbr-ac-go .when-closed{display:none;} .nbr-adv-card[open] .nbr-ac-go i{transform:rotate(90deg);}
+.nbr-adv-card[open] summary{grid-template-columns:auto minmax(160px, 1fr) auto auto auto; padding:14px 0;}
+.nbr-adv-card[open] .nbr-ac-who{grid-column:auto;} .nbr-adv-card[open] .nbr-ac-fig{grid-column:auto !important; padding:0 14px; text-align:right;}
+.nbr-adv-card[open] .nbr-ac-go{grid-column:auto; border-top:0; padding-top:0; margin-top:0;}
+@media(prefers-reduced-motion:reduce){ .nbr-adv-card,.nbr-ac-go i{transition:none;} .nbr-adv-card:not([open]):hover{transform:none;} }
 .nbr-status-cards .stat-card{text-align:left; font:inherit; cursor:pointer;}
 .nbr-status-cards .stat-card.on{outline:2px solid #8A5A00;}
 .bl-chip{display:inline-block; font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--bg); color:var(--text-muted);}
@@ -8333,6 +8350,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03b', date:'2026-12-03', items:[ {text:"📊 <b>Salesboard → Advisor month by month</b>: under the all-advisors table, each advisor is now a card with their written and banked for the year. <b>Click a card</b> to open their figures month by month; click it again to close.", roles:['admin','management']} ]},
   {id:'2026-12-03a', date:'2026-12-03', items:[ {text:"📊 <b>Salesboard → Advisor month by month</b>: a table at the top with every advisor's year side by side: <b>Written</b>, <b>Net written</b> (less NPWs), <b>NPW</b>, <b>Banked</b> and <b>Protection</b>, with a total for all advisors.", roles:['admin','management']} ]},
   {id:'2026-12-02m', date:'2026-12-02', items:[ {text:"🗑️ <b>Advisors &amp; upload</b>: every advisor can now be deleted (open them, <b>Delete advisor</b>). One with figures asks first and says what goes with them (NBR cases, NPWs and Bible lines). To keep their figures, untick Active instead.", roles:['admin','management']} ]},
   {id:'2026-12-02l', date:'2026-12-02', items:[ {text:"📒 <b>Bible</b>: the box that offers to copy a main line's date now lists a fee's parts separately (e.g. a Mums Fee's Initial £100 and Comp £395), and works for the <b>offer date</b> as well as the completion date. Each part of a fee can have its own offer and comp dates (on the line's payment lines); left blank, they follow the line's.", roles:['admin','management']} ]},
@@ -17850,7 +17868,13 @@ function renderNbrBoard(){
   // 4) Each advisor by month (the spreadsheet's "Advisor by Mth").
   const advCards = advs.filter(a=> !a.special).map(a=>{
     const rows = yms.map(ym=> nbrRow(a.id, ym)), t = nbrSum(rows);
-    return `<details class="nbr-adv-card"><summary><b>${esc(a.name)}</b><span>${esc((NBR_OFFICES.find(o=> o[0]===a.office)||['','No office'])[1])}</span><span class="nbr-adv-sum">Written ${nbrMoney(t.total)} · NPW ${nbrMoney(t.npw)} · Banked ${nbrMoney(t.banked)}</span></summary>
+    // A card to click: it opens across the page with that advisor's year month by month.
+    return `<details class="nbr-adv-card" data-mk="ac:${esc(a.id)}"><summary title="Click to see ${esc(a.name)}'s ${Y} figures month by month">
+        <span class="nbr-ac-av" aria-hidden="true">${esc(initials(a.name))}</span>
+        <span class="nbr-ac-who"><b>${esc(a.name)}</b><small>${esc((NBR_OFFICES.find(o=> o[0]===a.office)||['','No office'])[1])}</small></span>
+        <span class="nbr-ac-fig"><small>Written</small><b>${nbrMoney(t.total)}</b></span>
+        <span class="nbr-ac-fig"><small>Banked</small><b>${nbrMoney(t.banked)}</b></span>
+        <span class="nbr-ac-go"><span class="when-closed">Click to see ${Y} month by month</span><span class="when-open">Click to close</span><i aria-hidden="true">›</i></span></summary>
       <div class="nml-table-wrap"><table class="nml-table nbr-table">
       <thead><tr><th>${Y}</th>${NBR_CATS.map(([,l])=> `<th class="num">${l}</th>`).join('')}<th class="num">Total written</th><th class="num">NPW</th><th class="num">Total exc NPW</th><th class="num">Banked</th></tr></thead>
       <tbody>${rows.map((r,i)=> `<tr><td>${NBR_MONTHS[i]}</td>${NBR_CATS.map(([k])=> `<td class="num">${nbrMoneyCell(r[k])}</td>`).join('')}<td class="num b">${nbrMoneyCell(r.total)}</td><td class="num">${nbrMoneyCell(r.npw)}</td><td class="num">${nbrMoneyCell(r.excl)}</td><td class="num">${nbrMoneyCell(r.banked)}</td></tr>`).join('')}
@@ -17959,6 +17983,7 @@ function renderNbrBoard(){
     ${yearTable}${yearMob}${fixY || fixL ? `<p class="field-hint">Written ${fixY ? Y : Y-1}${fixY && fixL ? ' and '+(Y-1) : ''}: the signed-off figures for each month (New Business → Advisors &amp; upload), not worked out from the Bible.</p>` : ''}` : tab==='prod' ? `<h2 class="nbr-h2">${Y} written by product</h2>
     ${prodTable}${prodMob}` : tab==='advs' ? `<h2 class="nbr-h2">All advisors in ${Y}</h2>${advSummary}
     <h2 class="nbr-h2">Each advisor by month</h2>
+    <p class="field-hint nbr-desk nbr-ac-hint">Click an advisor's card to see their ${Y} figures month by month. Click it again to close.</p>
     <div class="nbr-adv-cards nbr-desk">${advCards || '<div class="nml-empty">No advisors yet.</div>'}</div>${advCards ? advMob : '<div class="nml-empty nbr-mob">No advisors yet.</div>'}` : ''}`;
   if(openRows.size) el.querySelectorAll('details[data-mk]').forEach(d=>{ if(d.dataset.mk && openRows.has(d.dataset.mk)) d.open = true; });
   el.querySelectorAll('[data-board-tab]').forEach(b=> b.addEventListener('click', ()=>{

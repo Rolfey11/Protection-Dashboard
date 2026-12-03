@@ -8545,6 +8545,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-03zb', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible</b>: a client fee (Mums, Sols or Val) with a date paid but no amount in Paid (the Excel's PAID column left blank) now counts as paid, not Part-Paid with the whole fee still owed. Banked figures are unchanged (they add up the Paid amounts, as the Excel does).", roles:['admin','management']} ]},
+  {id:'2026-12-03za', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible upload</b>: when the Excel's rows for a fee make up the whole fee (e.g. a £100 Initial and a £395 Comp for a £495 Mums Fee), they're now that fee's parts exactly: a payment line on it that isn't one of them (e.g. another client's payment an earlier upload put there) is removed, so the fee no longer shows part of it as owed. The upload's summary says how many were removed.", roles:['admin','management']} ]},
   {id:'2026-12-03z', date:'2026-12-03', items:[ {text:"👥 <b>Bible: separate applications stay separate</b>. Two clients where one's names are all in the other's (e.g. \"Ann & Ben Smith\" and \"Cara & Ann & Ben Smith\") are now always treated as different clients: a Bible upload no longer joins their fees into one line or puts one's payment on the other's fee, and splits any it joined before; an NPW on one doesn't NPW the other; and a line's \"Other lines for this client\" only lists the same people. Upload the latest Bible to split any already joined.", roles:['admin','management']} ]},
   {id:'2026-12-03y', date:'2026-12-03', items:[ {text:"🚫 <b>Bible: NPWs aren't outstanding</b> (more): when a case's mortgage line (Remo, Purchase, Proc Fee…) is ticked NPW in the Bible, that case's Mums, Sols and Val fees aren't counted as outstanding either, even if their own lines weren't ticked. They show as NPW (\"case NPW\"); anything already paid stays paid.", roles:['admin','management']} ]},
   {id:'2026-12-03x', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible upload</b>: a line an earlier upload put on the wrong one of two similar clients of the same advisor (e.g. \"Ann & Ben Smith\" and \"Cara & Ann & Ben Smith\") is now put back on the next Bible upload, and the payment goes to the right client. Upload the latest Bible to fix any already wrong.", roles:['admin','management']} ]},
@@ -17360,8 +17362,12 @@ function nbrLineOutstanding(l){
   if(!l || nbrNpwd(l)) return 0;
   const amt = n0(l.amount), ex = nbrLineExtraPays(l), k = l.kind || nbrProdKind(l.product);
   if(!nbrLineAnyPaid(l)) return Math.max(0, nbrRound(amt));
-  if(k==='mums' || k==='sols' || k==='val') return Math.max(0, nbrRound(amt - nbrLinePaidTotal(l)));
   const own = amt - ex.reduce((s,x)=> s + n0(x.amount), 0);
+  // A client fee: what's left after what's been paid. A part with a date paid but no amount paid (the Excel's PAID column
+  // left blank) counts as paid in full: the date says it's been paid.
+  if(k==='mums' || k==='sols' || k==='val'){
+    const got = [{amount:own, datePaid:l.datePaid, paid:l.paid}, ...ex].reduce((t, x)=> t + (n0(x.paid) > 0 ? n0(x.paid) : x.datePaid ? Math.max(0, n0(x.amount)) : 0), 0);
+    return Math.max(0, nbrRound(amt - got)); }
   return Math.max(0, nbrRound((l.datePaid ? 0 : Math.max(0, own)) + ex.filter(x=> !x.datePaid).reduce((s,x)=> s + n0(x.amount), 0)));
 }
 function nbrLinePartPaid(l){ return !l.npw && nbrLineAnyPaid(l) && nbrLineOutstanding(l) >= 0.01; }
@@ -20441,13 +20447,17 @@ function nbrBibleFillPatches(it){
     NBR_EXCEL_FIELDS.forEach(f=>{ if(nbrBlank(first[f])) return; const num = f==='paid', v = num ? nbrRound(first[f]) : first[f];
       if(num ? (nbrBlank(L[f]) || Math.abs(n0(L[f]) - n0(v)) >= 0.01) : String(v)!==String(L[f]==null ? '' : L[f])){ updates[base+f] = v; touched = true; if(f==='datePaid' && !L.datePaid) M.paidAdded++; } });
     // The others: matched to a payment line already here (same date paid, else same amount), otherwise added.
-    const have = nbrLineExtraPays(L), used = new Set();
+    // (the same amount and date first, then the same amount, then the same date)
+    const have = nbrLineExtraPays(L), used = new Set(), sameAmt = (h, x)=> Math.abs(n0(h.amount) - n0(x.amount)) < 0.01;
     rest.forEach(r=>{
-      const x = payOf(r.l);
-      const ex = have.find(h=> !used.has(h.k) && x.datePaid && h.datePaid===x.datePaid) || have.find(h=> !used.has(h.k) && Math.abs(n0(h.amount) - n0(x.amount)) < 0.01);
+      const x = payOf(r.l), free = h=> !used.has(h.k);
+      const ex = have.find(h=> free(h) && sameAmt(h, x) && x.datePaid && h.datePaid===x.datePaid) || have.find(h=> free(h) && sameAmt(h, x)) || have.find(h=> free(h) && x.datePaid && h.datePaid===x.datePaid);
       if(ex){ used.add(ex.k); ['amount', ...PAY_FIELDS].forEach(f=>{ if(!nbrBlank(x[f]) && String(x[f])!==String(ex[f]==null ? '' : ex[f])){ updates[base+'pays/'+ex.k+'/'+f] = x[f]; touched = true; if(f==='datePaid') M.paysAdded++; } }); }
       else { updates[base+'pays/'+nbrKey()] = x; touched = true; if(x.datePaid) M.paysAdded++; }
     });
+    // These rows make up the whole fee, so they're its parts: any other payment line on it isn't this fee's (e.g. another
+    // client's payment an earlier upload put here, which left part of this fee showing as owed) and goes.
+    have.forEach(h=>{ if(!used.has(h.k)){ updates[base+'pays/'+h.k] = null; touched = true; M.paysRemoved = (M.paysRemoved || 0) + 1; } });
     if(touched){ updates[base+'updatedAt'] = now; updates[base+'updatedBy'] = by; } else M.same++;
   });
   // Combined fees: the biggest becomes the one line, with the Bible's amount and lender; the others are covered by it.
@@ -20498,6 +20508,7 @@ function nbrBibleFillPatches(it){
   if(M.paidAdded) bits.push(`${M.paidAdded} date${M.paidAdded===1?'':'s'} paid added`);
   if(M.combine.length) bits.push(`${M.combine.length} fee${M.combine.length===1?'':'s'} the NBR has as two or more lines (e.g. a change of lender) made into one line, as in the Bible`);
   if(M.split.length) bits.push(`${M.split.length} fee${M.split.length===1?'':'s'} paid in more than one go (${M.paysAdded} later payment${M.paysAdded===1?'':'s'} added to ${M.split.length===1?'its':'their'} line)`);
+  if(M.paysRemoved) bits.push(`${M.paysRemoved} payment line${M.paysRemoved===1?'':'s'} that ${M.paysRemoved===1?"wasn't":"weren't"} part of ${M.paysRemoved===1?'its':'their'} fee removed (e.g. another client's payment put there by an earlier upload)`);
   if(added) bits.push(`added ${added} other line${added===1?'':'s'}`);
   if(npwIn.length) bits.push(`added ${npwIn.length} NPW${npwIn.length===1?'':'s'} with no case on the NBR`);
   if(M.same) bits.push(`${M.same} already up to date`);

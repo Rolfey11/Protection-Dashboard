@@ -1,7 +1,7 @@
 {
-  "name": "Protection Lead Tracker",
-  "short_name": "Lead Tracker",
-  "description": "Michael Usher Mortgage Services protection lead tracker",
+  "name": "MUHub",
+  "short_name": "MUHub",
+  "description": "MUHub: the Michael Usher Mortgage Services team workspace",
   "id": "./",
   "start_url": "./",
   "scope": "./",

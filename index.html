@@ -8545,6 +8545,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-04a', date:'2026-12-04', items:[ {text:"🛠️ <b>Bible upload</b>: a fee you've lowered in the Excel Bible (e.g. a Mums Fee reduced from £495 to £100 + £295) now takes the Excel's amount, with its rows as the parts, instead of the difference showing as still owed. That's when the Excel clearly has the whole fee: a Comp (or other part) as well as the Initial, or the case has completed. An Initial on its own before completion is still the upfront part, with the rest to come.", roles:['admin','management']} ]},
   {id:'2026-12-03zb', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible</b>: a client fee (Mums, Sols or Val) with a date paid but no amount in Paid (the Excel's PAID column left blank) now counts as paid, not Part-Paid with the whole fee still owed. Banked figures are unchanged (they add up the Paid amounts, as the Excel does).", roles:['admin','management']} ]},
   {id:'2026-12-03za', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible upload</b>: when the Excel's rows for a fee make up the whole fee (e.g. a £100 Initial and a £395 Comp for a £495 Mums Fee), they're now that fee's parts exactly: a payment line on it that isn't one of them (e.g. another client's payment an earlier upload put there) is removed, so the fee no longer shows part of it as owed. The upload's summary says how many were removed.", roles:['admin','management']} ]},
   {id:'2026-12-03z', date:'2026-12-03', items:[ {text:"👥 <b>Bible: separate applications stay separate</b>. Two clients where one's names are all in the other's (e.g. \"Ann & Ben Smith\" and \"Cara & Ann & Ben Smith\") are now always treated as different clients: a Bible upload no longer joins their fees into one line or puts one's payment on the other's fee, and splits any it joined before; an NPW on one doesn't NPW the other; and a line's \"Other lines for this client\" only lists the same people. Upload the latest Bible to split any already joined.", roles:['admin','management']} ]},
@@ -19764,6 +19765,7 @@ function nbrFillPreview(it){
       ${M.link.length ? `<li><b>${M.link.length}</b> row${n(M.link.length)} match an NBR case or B&amp;C policy that has no Bible line yet: they'll be added and linked to it.</li>` : ''}
       ${M.paidAdded ? `<li><b>${M.paidAdded}</b> date${n(M.paidAdded)} paid will be added to these, so they show as Banked on the Salesboard.</li>` : ''}
       ${Object.keys(M.joined || {}).length ? `<li><b>${Object.keys(M.joined).length}</b> fee${n(Object.keys(M.joined).length)} ${Object.keys(M.joined).length===1 ? 'is' : 'are'} in the Bible twice: once as the NBR's line, and again as separate lines from an earlier upload (e.g. a £100 Initial and a £495 Comp beside the £595 line). The copies are joined into the NBR's line as its parts, with their payments.</li>` : ''}
+      ${(M.split || []).some(x=> x.lower!=null) ? (k=> `<li><b>${k}</b> fee${n(k)} ${k===1 ? 'is' : 'are'} lower in the Excel Bible than on the NBR (e.g. a Mums Fee reduced): ${k===1 ? 'it takes' : 'they take'} the Excel's amount, with its rows as the parts.</li>`)(M.split.filter(x=> x.lower!=null).length) : ''}
       ${(M.uncombined || []).length ? `<li><b>${M.uncombined.length}</b> fee${n(M.uncombined.length)} had joined two different clients' cases into one line (one client's names are all in the other's, e.g. a third person on one application). ${M.uncombined.length===1 ? "It's" : "They're"} split back into separate lines.</li>` : ''}
       ${(rb=> rb.length ? `<li><b>${rb.length}</b> line${n(rb.length)} had been matched to another client's row by an earlier upload (similar names, same amount). ${rb.length===1 ? "It's" : "They're"} put back to ${rb.length===1 ? 'its' : 'their'} own client, and the rows go to the right lines.</li>` : '')(Object.keys(M.restored || {}).filter(k=> !(M.uncombined || []).some(u=> u.id===k || u.bad.includes(k))))}
       ${!matched && !M.link.length ? `<li>No rows match the cases or Bible lines already here. Check each code above is matched to the right advisor.</li>` : ''}
@@ -20260,9 +20262,20 @@ function nbrBibleMatch(it){
     for(let i=0; i<cands.length && !pick; i++){ if(Math.abs(cands[i].amt - need) < 0.01) pick = [cands[i]]; }
     for(let i=0; i<cands.length && !pick; i++) for(let j=i+1; j<cands.length && !pick; j++){ if(Math.abs(cands[i].amt + cands[j].amt - need) < 0.01) pick = [cands[i], cands[j]]; }
     for(let i=0; i<cands.length && !pick; i++) for(let j=i+1; j<cands.length && !pick; j++) for(let k=j+1; k<cands.length && !pick; k++){ if(Math.abs(cands[i].amt + cands[j].amt + cands[k].amt - need) < 0.01) pick = [cands[i], cands[j], cands[k]]; }
+    /* A fee the Excel Bible has lowered: the client's own rows add up to less than the NBR's fee (e.g. £100 + £295 for a
+       £495 Mums Fee). When the Excel clearly has the whole fee (a Comp or other part besides the upfront Initial, or the
+       case has completed), its rows are the fee's parts and the fee becomes their total. An Initial alone on a case not
+       completed yet is still the upfront part with the rest to come. */
+    let lower = null;
+    if(!pick && sameName.length <= 3){
+      const all = [rows[r0], ...sameName], total = nbrRound(all.reduce((s2, r)=> s2 + r.amt, 0)), mums = key.endsWith('|mums');
+      const done = all.some(r=> r.l.compDate) || (t.type==='line' && !!t.l.compDate) || (t.type==='entry' && false);
+      const complete = !mums || done || all.some(r=> nbrPartOf(r.l.provider, r.l.when)!=='Initial');
+      if(complete && total > 0 && total < t.amt - 0.005){ pick = sameName.slice(); lower = total; }
+    }
     if(!pick) return;
     pick.forEach(r=> splitRow.add(r.i));
-    split.set(r0, {t, rows: [rows[r0], ...pick]});
+    split.set(r0, {t, rows: [rows[r0], ...pick], lower});
   });
   /* Combined fees: the NBR sometimes has one fee as two or more lines (e.g. a change of lender adds a second, small proc
      fee) where the Bible has one line for the lot. When a Bible row is more than the line (or NBR case) it matched and other
@@ -20427,18 +20440,20 @@ function nbrBibleFillPatches(it){
   const PAY_FIELDS = ['part','month','when','how','datePaid','paid'];
   const payOf = row=> nbrClean({amount: nbrRound(row.amount), part: nbrProdKind(row.product)==='mums' ? nbrPartLabel(row.provider) || null : null, month: row.month || null, when: row.when, how: row.how, datePaid: row.datePaid, paid: n0(row.paid) ? row.paid : null});
   const byDate = (a,b)=> String(a.l.datePaid || '9999').localeCompare(String(b.l.datePaid || '9999')) || a.i - b.i;
-  M.split.forEach(({t, rows})=>{
+  M.split.forEach(({t, rows, lower})=>{
     const rs = rows.slice().sort(byDate), first = rs[0].l, rest = rs.slice(1);
     if(t.type==='entry'){
       const e = NBR_ENT[t.id] || {}, a = NBR_ADV[e.adv] || {}, pays = {};
       rest.forEach(r=>{ pays[nbrKey()] = payOf(r.l); if(r.l.datePaid) M.paysAdded++; });
-      newLine(first, {entry:t.id, kind:t.k, amount: nbrRound(t.amt), pays, inBible:true, ...(rows.some(r=> r.l.npw) ? {npw:true} : {}), ...(first.office ? {} : a.office ? {office:a.office} : {})});
+      newLine(first, {entry:t.id, kind:t.k, amount: lower!=null ? lower : nbrRound(t.amt), pays, inBible:true, ...(rows.some(r=> r.l.npw) ? {npw:true} : {}), ...(first.office ? {} : a.office ? {office:a.office} : {})});
       if(first.datePaid) M.paidAdded++;
       return;
     }
     const L = t.l, base = 'bible/'+t.id+'/';
     // The line's own payment: fill in only what's blank.
     let touched = false;
+    // The Excel Bible has lowered the fee: it becomes the rows' total (and isn't an upfront part of a bigger fee any more).
+    if(lower!=null){ if(Math.abs(n0(L.amount) - lower) >= 0.01){ updates[base+'amount'] = lower; touched = true; M.lowered = (M.lowered || 0) + 1; } if(L.bibAmt!=null){ updates[base+'bibAmt'] = null; touched = true; } }
     if(!L.inBible){ updates[base+'inBible'] = true; touched = true; }
     if(rows.some(r=> r.l.npw) && !L.npw){ updates[base+'npw'] = true; touched = true; }
     if(rows.some(r=> r.l.npw) && first.month && first.month!==L.month){ updates[base+'month'] = first.month; touched = true; }
@@ -20508,6 +20523,7 @@ function nbrBibleFillPatches(it){
   if(M.paidAdded) bits.push(`${M.paidAdded} date${M.paidAdded===1?'':'s'} paid added`);
   if(M.combine.length) bits.push(`${M.combine.length} fee${M.combine.length===1?'':'s'} the NBR has as two or more lines (e.g. a change of lender) made into one line, as in the Bible`);
   if(M.split.length) bits.push(`${M.split.length} fee${M.split.length===1?'':'s'} paid in more than one go (${M.paysAdded} later payment${M.paysAdded===1?'':'s'} added to ${M.split.length===1?'its':'their'} line)`);
+  if(M.lowered) bits.push(`${M.lowered} fee${M.lowered===1?'':'s'} lowered to the Excel Bible's amount`);
   if(M.paysRemoved) bits.push(`${M.paysRemoved} payment line${M.paysRemoved===1?'':'s'} that ${M.paysRemoved===1?"wasn't":"weren't"} part of ${M.paysRemoved===1?'its':'their'} fee removed (e.g. another client's payment put there by an earlier upload)`);
   if(added) bits.push(`added ${added} other line${added===1?'':'s'}`);
   if(npwIn.length) bits.push(`added ${npwIn.length} NPW${npwIn.length===1?'':'s'} with no case on the NBR`);

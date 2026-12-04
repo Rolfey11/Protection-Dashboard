@@ -1083,6 +1083,7 @@ table.nbr-m-tbl th, table.nbr-m-tbl td, .ask-tbl th, .ask-tbl td{text-align:cent
 .nbr-danger{border-color:color-mix(in srgb, var(--red) 35%, var(--border));}
 .nbr-p{font-size:13px; color:var(--text-muted); margin-bottom:12px;}
 .nbr-upload-btns{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+.nbr-pay-npw{display:flex !important; flex-direction:row !important; align-items:center; gap:5px; font-weight:600; white-space:nowrap; align-self:end; padding-bottom:8px;}
 .nbr-npwnbr{display:block; font-size:10.5px; font-weight:600; color:var(--text-muted); margin-top:2px;}.nbr-npwnbr-hint{color:var(--amber);}
 .nbr-fee-box{position:relative;}.nbr-fee-box > .nbr-fee-h{padding-right:110px;}.nbr-fee-edit{position:absolute; top:12px; right:12px;}
 .nbr-fee-edit-t input{width:100%; min-width:70px; box-sizing:border-box; padding:5px 7px; border:1.5px solid var(--border-2); border-radius:8px; font:inherit; font-size:12.5px; background:var(--surface); color:var(--text);}
@@ -8545,6 +8546,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-04d', date:'2026-12-04', items:[ {text:"🚫 <b>NPW never NPWs what's been paid</b>: ticking NPW on a Bible line whose upfront part is paid (or ticking it in Add NPW) now marks only the parts not paid yet. The paid part stays Paid and counts as banked.", roles:['admin','management']} ]},
+  {id:'2026-12-04c', date:'2026-12-04', items:[ {text:"🚫 <b>Bible: NPW per part</b>. A fee in parts can now have just some parts NPW, as the Excel Bible does row by row (e.g. a Mums Fee's Comp NPW'd while its upfront Initial was paid). The Bible upload sets it from the Excel's NPW column, ticking the whole line only when every row is NPW, so the paid Initial stays Paid and counts as banked. On a Bible line, each payment line has its own NPW tick.", roles:['admin','management']} ]},
   {id:'2026-12-04b', date:'2026-12-04', items:[ {text:"🛠️ <b>Bible upload</b>: a Bible line that's only there from the Excel Bible (not on an NBR case) now takes the Excel's amount when the Excel has lowered it, instead of keeping the old amount with the difference still to pay.", roles:['admin','management']} ]},
   {id:'2026-12-04a', date:'2026-12-04', items:[ {text:"🛠️ <b>Bible upload</b>: a fee you've lowered in the Excel Bible (e.g. a Mums Fee reduced from £495 to £100 + £295) now takes the Excel's amount, with its rows as the parts, instead of the difference showing as still owed. That's when the Excel clearly has the whole fee: a Comp (or other part) as well as the Initial, or the case has completed. An Initial on its own before completion is still the upfront part, with the rest to come.", roles:['admin','management']} ]},
   {id:'2026-12-03zb', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible</b>: a client fee (Mums, Sols or Val) with a date paid but no amount in Paid (the Excel's PAID column left blank) now counts as paid, not Part-Paid with the whole fee still owed. Banked figures are unchanged (they add up the Paid amounts, as the Excel does).", roles:['admin','management']} ]},
@@ -17226,11 +17229,11 @@ function nbrLineParts(l){
   const rest = p=> p==='Initial' ? 'Comp' : p;
   const parts = [{own:true, part:ownPart, amount: bib!=null ? bib : ownAmt, when:l.when || '', how:l.how || '', datePaid:l.datePaid || '', paid:l.paid}];
   if(bib!=null) parts.push({part:rest(ownPart), amount:nbrRound(ownAmt - bib), when:'', how:'', datePaid:'', paid:null});
-  ex.forEach(x=> parts.push({part: mums ? nbrPartOf(x.part, x.when) : '', amount: nbrRound(n0(x.amount)), when:x.when || '', how:x.how || '', datePaid:x.datePaid || '', paid:x.paid}));
+  ex.forEach(x=> parts.push({part: mums ? nbrPartOf(x.part, x.when) : '', amount: nbrRound(n0(x.amount)), when:x.when || '', how:x.how || '', datePaid:x.datePaid || '', paid:x.paid, npw:!!x.npw}));
   const out = [];
   parts.forEach(x=>{
     const got = !!x.datePaid || n0(x.paid) > 0, bal = nbrRound(x.amount - n0(x.paid));
-    if(nbrNpwd(l)) out.push({...x, outstanding:0});
+    if(nbrNpwd(l) || x.npw) out.push({...x, outstanding:0});
     else if(!got) out.push({...x, outstanding:Math.max(0, x.amount)});
     // A client fee paid only in part (e.g. £100 upfront of a £495 line): the part paid, and the balance still to come.
     else if(client && n0(x.paid) > 0 && bal >= 0.01){ out.push({...x, amount:nbrRound(n0(x.paid)), outstanding:0}); out.push({part:rest(x.part), amount:bal, when:'', how:'', datePaid:'', paid:null, outstanding:bal}); }
@@ -17360,17 +17363,30 @@ function nbrNpwByCase(l){
 // Why a line not ticked NPW counts as NPW'd: {nbr: the NBR's NPW} or {line: the case's NPW mortgage line}, or null.
 const nbrNpwWhy = l=>{ const x = nbrNpwOnNbr(l); if(x) return {nbr:x}; const o = nbrNpwByCase(l); return o ? {line:o} : null; };
 const nbrNpwd = l=> !!l && (!!l.npw || !!nbrNpwOnNbr(l) || !!nbrNpwByCase(l));
+/* Marking a line NPW never NPWs what's been paid: when its own (first) part is paid, e.g. the upfront Initial, only its
+   parts not paid yet are NPW'd and the line stays proceeding, so the payment stays Paid and banked. Returns the changes
+   under bible/<line>/. nbrLineIsNpw: the line, or any of its parts, is NPW. */
+const nbrPartPaid = x=> !!x.datePaid || n0(x.paid) > 0;
+const nbrLineIsNpw = l=> !!l && (!!l.npw || nbrLineExtraPays(l).some(x=> x.npw));
+function nbrNpwPatch(l, on){
+  const ex = nbrLineExtraPays(l), p = {};
+  if(!on){ p.npw = null; ex.forEach(x=>{ if(x.npw) p['pays/'+x.k+'/npw'] = null; }); return p; }
+  if(nbrPartPaid(l) && ex.some(x=> !nbrPartPaid(x))){ p.npw = null; ex.forEach(x=>{ if(!nbrPartPaid(x) && !x.npw) p['pays/'+x.k+'/npw'] = true; }); return p; }
+  p.npw = true; return p;
+}
 function nbrLineOutstanding(l){
   if(!l || nbrNpwd(l)) return 0;
   const amt = n0(l.amount), ex = nbrLineExtraPays(l), k = l.kind || nbrProdKind(l.product);
-  if(!nbrLineAnyPaid(l)) return Math.max(0, nbrRound(amt));
+  // A part ticked NPW (e.g. a Mums Fee's Comp when the case didn't proceed, its upfront Initial paid) isn't owed.
+  const npwAmt = ex.filter(x=> x.npw).reduce((t, x)=> t + n0(x.amount), 0);
+  if(!nbrLineAnyPaid(l)) return Math.max(0, nbrRound(amt - npwAmt));
   const own = amt - ex.reduce((s,x)=> s + n0(x.amount), 0);
   // A client fee: what's left after what's been paid. A part with a date paid but no amount paid (the Excel's PAID column
   // left blank) counts as paid in full: the date says it's been paid.
   if(k==='mums' || k==='sols' || k==='val'){
-    const got = [{amount:own, datePaid:l.datePaid, paid:l.paid}, ...ex].reduce((t, x)=> t + (n0(x.paid) > 0 ? n0(x.paid) : x.datePaid ? Math.max(0, n0(x.amount)) : 0), 0);
+    const got = [{amount:own, datePaid:l.datePaid, paid:l.paid}, ...ex].reduce((t, x)=> t + (n0(x.paid) > 0 ? n0(x.paid) : x.datePaid || x.npw ? Math.max(0, n0(x.amount)) : 0), 0);
     return Math.max(0, nbrRound(amt - got)); }
-  return Math.max(0, nbrRound((l.datePaid ? 0 : Math.max(0, own)) + ex.filter(x=> !x.datePaid).reduce((s,x)=> s + n0(x.amount), 0)));
+  return Math.max(0, nbrRound((l.datePaid ? 0 : Math.max(0, own)) + ex.filter(x=> !x.datePaid && !x.npw).reduce((s,x)=> s + n0(x.amount), 0)));
 }
 function nbrLinePartPaid(l){ return !l.npw && nbrLineAnyPaid(l) && nbrLineOutstanding(l) >= 0.01; }
 function nbrBibStatus(l){ return l.npw ? 'npw' : nbrLinePartPaid(l) ? 'part' : (l.datePaid || nbrLineAnyPaid(l)) ? 'paid' : nbrNpwd(l) ? 'npw' : l.compDate ? 'comp' : l.offerDate ? 'offer' : 'pipe'; }
@@ -17579,6 +17595,7 @@ function nbrAgg(){
     const r = cell(g, l.month);
     r[k] += n0(l.amount); r.n++;
     if(l.npw){ const b = npw[g] || (npw[g] = {}); b[l.month] = (b[l.month]||0) + n0(l.amount); }
+    else nbrLineExtraPays(l).forEach(x=>{ if(!x.npw) return; const b = npw[g] || (npw[g] = {}); b[l.month] = (b[l.month]||0) + n0(x.amount); });
   });
   Object.values(NBR_NPW).forEach(x=>{
     if(!x || !x.month || fromBible.has((x.adv||'')+'|'+x.month.slice(0,4))) return;
@@ -17830,10 +17847,10 @@ function openNbrNpw(id){
       // which lines it marked, so deleting it puts them back too.
       const up = {}, mine = {...(x.lines || {})}; let on = 0, off = 0;
       document.querySelectorAll('#npLines [data-npl]').forEach(c=>{ const lid = c.dataset.npl, l = NBR_BIB[lid]; if(!l) return;
-        if(c.checked && !l.npw){ up['bible/'+lid+'/npw'] = true; mine[lid] = true; on++; }
-        else if(!c.checked && l.npw){ up['bible/'+lid+'/npw'] = null; delete mine[lid]; off++; }
-        else if(!c.checked) delete mine[lid];
-        if(up['bible/'+lid+'/npw']!==undefined){ up['bible/'+lid+'/updatedAt'] = data.updatedAt; up['bible/'+lid+'/updatedBy'] = data.updatedBy; } });
+        const was = nbrLineIsNpw(l), put = P=>{ Object.entries(P).forEach(([k, v])=>{ up['bible/'+lid+'/'+k] = v; }); up['bible/'+lid+'/updatedAt'] = data.updatedAt; up['bible/'+lid+'/updatedBy'] = data.updatedBy; };
+        if(c.checked && !was){ put(nbrNpwPatch(l, true)); mine[lid] = true; on++; }
+        else if(!c.checked && was){ put(nbrNpwPatch(l, false)); delete mine[lid]; off++; }
+        else if(!c.checked) delete mine[lid]; });
       Object.keys(mine).forEach(lid=>{ if(!NBR_BIB_ALL[lid]) delete mine[lid]; });
       if(Object.keys(mine).length) data.lines = mine;
       up['npw/'+(id || nbrKey())] = data;
@@ -17841,7 +17858,7 @@ function openNbrNpw(id){
       return nbrWrite(up).then(()=> toast((id ? 'NPW saved.' : 'NPW added.') + also, 'success'));
     },
     onDelete: id ? ()=>{ const up = {['npw/'+id]: null}; let n = 0;
-      Object.keys(x.lines || {}).forEach(lid=>{ if(NBR_BIB_ALL[lid] && NBR_BIB_ALL[lid].npw){ up['bible/'+lid+'/npw'] = null; n++; } });
+      Object.keys(x.lines || {}).forEach(lid=>{ const l = NBR_BIB_ALL[lid]; if(l && nbrLineIsNpw(l)){ Object.entries(nbrNpwPatch(l, false)).forEach(([k, v])=>{ up['bible/'+lid+'/'+k] = v; }); n++; } });
       return nbrWrite(up).then(()=> toast('NPW deleted.'+(n ? ` ${n} Bible line${n===1 ? '' : 's'} it marked ${n===1 ? 'is' : 'are'} no longer NPW.` : ''), 'success')); } : null});
   // The client's Bible lines, to mark NPW with it. A new NPW ticks the unpaid lines for the fees it lists (all unpaid lines when
   // no fees are filled in); a paid line is only ticked by hand, since NPW lines aren't counted as banked.
@@ -17857,10 +17874,10 @@ function openNbrNpw(id){
     box.innerHTML = `<div class="nbr-npl-h"><b>Mark this client's Bible lines as NPW</b><span class="field-hint">Ticked lines show as NPW in the Bible, so they're no longer counted as owed.</span></div>
       <div class="nbr-link-list">${lines.map(([lid, l])=>{
         const paid = nbrLineAnyPaid(l), kind = l.kind || nbrProdKind(l.product);
-        const auto = id ? !!l.npw : (l.npw || (!paid && (!anyAmt || !!amts[kind])));
+        const auto = id ? nbrLineIsNpw(l) : (nbrLineIsNpw(l) || (!paid && (!anyAmt || !!amts[kind])));
         const on = picked[lid]!=null ? picked[lid] : auto;
         return `<label class="nbr-check nbr-link-row"><input type="checkbox" data-npl="${esc(lid)}" ${on ? 'checked' : ''}>
-          <span><b>${esc(l.product || 'Line')}</b> · ${nbrMoney(l.amount)}<small>${esc(nbrYmLabel(l.month))} · ${l.npw ? 'NPW now' : esc(BIB_STATUS[nbrBibStatus(l)][0])}${paid && !l.npw ? ' · paid lines marked NPW stop counting as banked' : ''}</small></span></label>`; }).join('')}</div>`;
+          <span><b>${esc(l.product || 'Line')}</b> · ${nbrMoney(l.amount)}<small>${esc(nbrYmLabel(l.month))} · ${nbrLineIsNpw(l) ? 'NPW now' : esc(BIB_STATUS[nbrBibStatus(l)][0])}${paid && !nbrLineIsNpw(l) ? (nbrLineExtraPays(l).some(x=> !nbrPartPaid(x)) && nbrPartPaid(l) ? ' · only its unpaid parts are marked NPW' : ' · paid lines marked NPW stop counting as banked') : ''}</small></span></label>`; }).join('')}</div>`;
   };
   if(box){
     box.addEventListener('change', e=>{ const c = e.target.closest('[data-npl]'); if(c) picked[c.dataset.npl] = c.checked; });
@@ -17881,6 +17898,7 @@ function nbrPayRowHtml(x){
     <label>Paid<input type="number" step="0.01" data-pay="paid" value="${v('paid')}"></label>
     <label title="Leave blank to use the line's offer date">Offer date<input type="date" data-pay="offerDate" value="${v('offerDate')}"></label>
     <label title="Leave blank to use the line's completion date">Comp date<input type="date" data-pay="compDate" value="${v('compDate')}"></label>
+    <label class="nbr-pay-npw" title="This part didn't proceed (it isn't owed)"><input type="checkbox" data-pay="npw" ${x.npw ? 'checked' : ''}> NPW</label>
     <button type="button" class="icon-btn del" data-pay-del title="Remove this payment line" aria-label="Remove this payment line">✕</button>
   </div>`;
 }
@@ -17890,7 +17908,7 @@ function nbrFeeBoxInner(l, feeParts, hi){
   return `<button type="button" class="btn btn-secondary btn-sm nbr-fee-edit" id="blFeeEdit">Edit parts</button>
       <div class="nbr-fee-h">${hi >= 0 ? `You opened the <b>${nbrMoney(feeParts[hi].amount)} ${esc(partName(feeParts[hi], hi))}</b> part of this fee. The whole fee is <b>${nbrMoney(l.amount)}</b>.` : `This fee is <b>${nbrMoney(l.amount)}</b> in total, in ${feeParts.length} parts.`}</div>
       <table class="mini-table nbr-fee-parts"><thead><tr><th>Part</th><th class="num">Amount</th><th>When</th><th>Status</th></tr></thead><tbody>
-      ${feeParts.map((x, i)=> `<tr class="${i===hi ? 'on' : ''}"><td><b>${esc(partName(x, i))}</b></td><td class="num">${nbrMoney(x.amount)}</td><td>${esc(x.when || '—')}</td><td>${l.npw || (nbrNpwd(l) && !x.datePaid && !n0(x.paid)) ? 'NPW' : x.outstanding >= 0.01 ? `<span class="nbr-owed">Still to pay ${nbrMoney(x.outstanding)}</span>` : `<span class="nbr-fee-paid">Paid${x.datePaid ? ' '+esc(fmtDateSlash(x.datePaid)) : ''}</span>`}</td></tr>`).join('')}
+      ${feeParts.map((x, i)=> `<tr class="${i===hi ? 'on' : ''}"><td><b>${esc(partName(x, i))}</b></td><td class="num">${nbrMoney(x.amount)}</td><td>${esc(x.when || '—')}</td><td>${l.npw || ((nbrNpwd(l) || x.npw) && !x.datePaid && !n0(x.paid)) ? 'NPW' : x.outstanding >= 0.01 ? `<span class="nbr-owed">Still to pay ${nbrMoney(x.outstanding)}</span>` : `<span class="nbr-fee-paid">Paid${x.datePaid ? ' '+esc(fmtDateSlash(x.datePaid)) : ''}</span>`}</td></tr>`).join('')}
       </tbody></table>
       <p class="field-hint" style="margin:8px 0 0;">${l._edited ? '<b>Changed: press Save to keep it.</b> ' : ''}${owedNow >= 0.01 ? `Still to pay in total: <b>${nbrMoney(owedNow)}</b>. ` : ''}The <b>Amount</b> box below is the whole fee.</p>`;
 }
@@ -18012,14 +18030,14 @@ function openNbrLine(id, opts={}){
         product:nfv('blProduct'), source:nfv('blSource'), amount:nfn('blAmount'), appDate:nfv('blApp'), offerDate:nfv('blOffer'), compDate:nfv('blComp'),
         switchDate:nfv('blSwitch'), when:nfv('blWhen'), mumsType:nfv('blMumsType'), how:nfv('blHow'), datePaid:nfv('blPaidDate'), paid:nfn('blPaid'),
         life:nfv('blLife'), address:nfv('blAddress')});
-      if(nfv('blNpw')) data.npw = true;
+      const npwTick = !!nfv('blNpw');
       if(!data.adv){ toast('Choose the advisor.', 'error'); return false; }
       if(!data.month){ toast('Choose the period (month written).', 'error'); return false; }
       if(data.paid && !data.datePaid){ toast('Add the date paid, so it counts as banked in the right month.', 'error'); return false; }
       const pays = {}; let payErr = '';
       document.querySelectorAll('#blPays .nbr-pay-row').forEach(row=>{
         const g = f=> row.querySelector('[data-pay="'+f+'"]').value.trim(), num = f=> { const v = g(f); return v==='' ? null : n0(v); };
-        const x = nbrClean({amount:num('amount'), part:g('part'), when:g('when'), how:g('how'), datePaid:g('datePaid'), paid:num('paid')});
+        const x = nbrClean({amount:num('amount'), part:g('part'), when:g('when'), how:g('how'), datePaid:g('datePaid'), paid:num('paid'), npw: row.querySelector('[data-pay="npw"]').checked || null});
         if(!Object.keys(x).length) return;
         // Its own offer / comp date; blank follows the line's (one kept blank on purpose stays blank).
         const prev = ((id && NBR_BIB[id] && NBR_BIB[id].pays) || {})[row.dataset.payKey] || {};
@@ -18029,6 +18047,9 @@ function openNbrLine(id, opts={}){
       });
       if(payErr){ toast(payErr, 'error'); return false; }
       if(Object.keys(pays).length) data.pays = pays;
+      // NPW never NPWs what's been paid: with its own part paid, ticking NPW marks only the parts not paid yet.
+      if(npwTick){ const unpaid = Object.values(data.pays || {}).filter(x=> !nbrPartPaid(x));
+        if(nbrPartPaid(data) && unpaid.length) unpaid.forEach(x=>{ x.npw = true; }); else data.npw = true; }
       if(!data.office && NBR_ADV[data.adv]) data.office = NBR_ADV[data.adv].office || '';
       const old = id ? NBR_BIB[id] : null;
       ['entry','kind','src','createdAt','npwNote','covers'].forEach(k=>{ if(old && old[k]!=null) data[k] = old[k]; });
@@ -18899,11 +18920,11 @@ function nbrBibRows(l){
   const ownProv = l.provider || '', restProv = mums && nbrPartOf(l.provider, l.when)==='Initial' ? 'Comp' : ownProv;
   const parts = [{key:'own', provider:ownProv, amount: bib!=null ? bib : ownAmt, when:l.when, how:l.how, datePaid:l.datePaid, paid:l.paid, month:l.month, offerDate:l.offerDate || '', compDate:l.compDate || ''}];
   if(bib!=null) parts.push({key:'rest', provider:restProv, amount:nbrRound(ownAmt - bib), when:'', how:'', datePaid:'', paid:null, month:l.month, notInBible:true, offerDate:l.offerDate || '', compDate:l.compDate || ''});
-  ex.forEach(x=> parts.push({key:x.k, provider: mums ? (nbrPartLabel(x.part) || nbrPartOf('', x.when) || restProv) : ownProv, amount:nbrRound(n0(x.amount)), when:x.when, how:x.how, datePaid:x.datePaid, paid:x.paid, month:x.month || l.month, offerDate:nbrPartDate(l, x, 'offerDate'), compDate:nbrPartDate(l, x, 'compDate')}));
+  ex.forEach(x=> parts.push({key:x.k, provider: mums ? (nbrPartLabel(x.part) || nbrPartOf('', x.when) || restProv) : ownProv, amount:nbrRound(n0(x.amount)), when:x.when, how:x.how, datePaid:x.datePaid, paid:x.paid, month:x.month || l.month, offerDate:nbrPartDate(l, x, 'offerDate'), compDate:nbrPartDate(l, x, 'compDate'), npw:!!x.npw}));
   if(parts.length===1) return [{id:l.id, l, ...parts[0], amount:l.amount, st:nbrBibStatus(l), owed: nbrLineOutstanding(l), n:1, i:0}];
   return parts.map((x, i)=>{
     const got = !!x.datePaid || n0(x.paid) > 0;
-    const npwd = nbrNpwd(l), owed = npwd ? 0 : !got ? Math.max(0, x.amount) : client && n0(x.paid) > 0 ? Math.max(0, nbrRound(x.amount - n0(x.paid))) : 0;
+    const npwd = nbrNpwd(l) || !!x.npw, owed = npwd ? 0 : !got ? Math.max(0, x.amount) : client && n0(x.paid) > 0 ? Math.max(0, nbrRound(x.amount - n0(x.paid))) : 0;
     const st = l.npw ? 'npw' : got ? (owed >= 0.01 ? 'part' : 'paid') : npwd ? 'npw' : x.compDate ? 'comp' : x.offerDate ? 'offer' : 'pipe';
     return {id:l.id, l, ...x, st, owed, n:parts.length, i};
   });
@@ -18945,7 +18966,7 @@ const NBR_BIB_COLS = [
   ['paid', 'Paid', r=> [n0(r.paid) > 0 ? nbrMoney(r.paid) : NBR_BLANK], 'money', r=> `<td class="num">${nbrMoneyCell(r.paid)}</td>`, 'num'],
   ['life', 'Life', r=> [nbrColTxt(r.l.life)], '', r=> `<td>${esc(r.l.life||'')}</td>`],
   ['address', 'Address', r=> [nbrColTxt(r.l.address)], '', r=> `<td class="wrap nbr-bib-addr">${esc(r.l.address||'')}</td>`],
-  ['status', 'Status', r=> [BIB_STATUS[r.st][0]], '', r=> `<td class="nbr-bib-st"><span class="bl-chip bl-chip-${r.st}">${BIB_STATUS[r.st][0]}</span>${r.st==='npw' && !r.l.npw ? (w=> w ? (w.nbr ? '<small class="nbr-npwnbr" title="NPW on the advisor\'s NBR; NPW isn\'t ticked on this line">on NBR</small>' : '<small class="nbr-npwnbr" title="The case\'s mortgage line is NPW; NPW isn\'t ticked on this line">case NPW</small>') : '')(nbrNpwWhy(r.l)) : ''}${r.st!=='paid' && r.st!=='npw' ? ` <button type="button" class="btn btn-secondary btn-sm" data-nbr-pay="${esc(r.l.id)}" title="${r.st==='part' ? 'Add the next payment' : 'Mark as paid'}">${r.st==='part' ? '+ Payment' : 'Pay Fee'}</button>` : ''}</td>`],
+  ['status', 'Status', r=> [BIB_STATUS[r.st][0]], '', r=> `<td class="nbr-bib-st"><span class="bl-chip bl-chip-${r.st}">${BIB_STATUS[r.st][0]}</span>${r.st==='npw' && !r.l.npw && !r.npw ? (w=> w ? (w.nbr ? '<small class="nbr-npwnbr" title="NPW on the advisor\'s NBR; NPW isn\'t ticked on this line">on NBR</small>' : '<small class="nbr-npwnbr" title="The case\'s mortgage line is NPW; NPW isn\'t ticked on this line">case NPW</small>') : '')(nbrNpwWhy(r.l)) : ''}${r.st!=='paid' && r.st!=='npw' ? ` <button type="button" class="btn btn-secondary btn-sm" data-nbr-pay="${esc(r.l.id)}" title="${r.st==='part' ? 'Add the next payment' : 'Mark as paid'}">${r.st==='part' ? '+ Payment' : 'Pay Fee'}</button>` : ''}</td>`],
   ['owed', 'Outstanding', r=> [r.owed < 0.01 ? 'None' : nbrMoney(r.owed)], 'money', r=> `<td class="num ${r.st==='part' ? 'nbr-owed' : ''}">${r.st==='npw' ? '<span class="nbr-zero">–</span>' : nbrMoneyCell(r.owed)}</td>`, 'num'],
 ];
 function nbrBibColSort(kind){
@@ -20250,7 +20271,8 @@ function nbrBibleMatch(it){
      add up, with the row that did match, to exactly the fee, they're payments on that one line. */
   const split = new Map(), splitRow = new Set();
   [...tFirst.entries()].forEach(([tk, r0])=>{
-    const t = rowDone.get(r0); if(t.type!=='entry' && !(t.type==='line' && t.l.entry)) return;
+    // (an NBR case or its line, or a line already in parts: its rows are its parts)
+    const t = rowDone.get(r0); if(t.type!=='entry' && !(t.type==='line' && (t.l.entry || nbrLineExtraPays(t.l).length))) return;
     const need = nbrRound(t.amt - rows[r0].amt); if(need < 0.01) return;
     const key = tk.slice(0, tk.lastIndexOf('|'));
     const cands0 = (targets[key] ? near(key, rows[r0].m) : []).length ? rows.filter(r=> !rowDone.has(r.i) && !splitRow.has(r.i) && r.grp && r.grp+'|'+r.kind===key && r.amt>0
@@ -20441,14 +20463,18 @@ function nbrBibleFillPatches(it){
   M.fill.forEach(f=>{ Object.entries(f.set).forEach(([k,v])=>{ updates['bible/'+f.id+'/'+k] = v; }); updates['bible/'+f.id+'/updatedAt'] = now; updates['bible/'+f.id+'/updatedBy'] = by; });
   // Part payments: the earliest row is the line's own payment, the others are its payment lines.
   const PAY_FIELDS = ['part','month','when','how','datePaid','paid'];
-  const payOf = row=> nbrClean({amount: nbrRound(row.amount), part: nbrProdKind(row.product)==='mums' ? nbrPartLabel(row.provider) || null : null, month: row.month || null, when: row.when, how: row.how, datePaid: row.datePaid, paid: n0(row.paid) ? row.paid : null});
-  const byDate = (a,b)=> String(a.l.datePaid || '9999').localeCompare(String(b.l.datePaid || '9999')) || a.i - b.i;
+  const payOf = row=> nbrClean({amount: nbrRound(row.amount), part: nbrProdKind(row.product)==='mums' ? nbrPartLabel(row.provider) || null : null, month: row.month || null, when: row.when, how: row.how, datePaid: row.datePaid, paid: n0(row.paid) ? row.paid : null, npw: row.npw ? true : null});
+  // A row that's NPW goes after the ones that aren't, so the line's own payment is a proceeding part where there is one.
+  const byDate = (a,b)=> (!!a.l.npw - !!b.l.npw) || String(a.l.datePaid || '9999').localeCompare(String(b.l.datePaid || '9999')) || a.i - b.i;
   M.split.forEach(({t, rows, lower})=>{
     const rs = rows.slice().sort(byDate), first = rs[0].l, rest = rs.slice(1);
+    // NPW is per row in the Excel Bible: the whole line is NPW only when every row is; otherwise just those parts are
+    // (e.g. a Mums Fee's Comp NPW'd while its upfront Initial was paid: the Initial stays paid and banked).
+    const allNpw = rows.every(r=> r.l.npw);
     if(t.type==='entry'){
       const e = NBR_ENT[t.id] || {}, a = NBR_ADV[e.adv] || {}, pays = {};
       rest.forEach(r=>{ pays[nbrKey()] = payOf(r.l); if(r.l.datePaid) M.paysAdded++; });
-      newLine(first, {entry:t.id, kind:t.k, amount: lower!=null ? lower : nbrRound(t.amt), pays, inBible:true, ...(rows.some(r=> r.l.npw) ? {npw:true} : {}), ...(first.office ? {} : a.office ? {office:a.office} : {})});
+      newLine(first, {entry:t.id, kind:t.k, amount: lower!=null ? lower : nbrRound(t.amt), pays, inBible:true, ...(allNpw ? {npw:true} : {}), ...(first.office ? {} : a.office ? {office:a.office} : {})});
       if(first.datePaid) M.paidAdded++;
       return;
     }
@@ -20458,8 +20484,9 @@ function nbrBibleFillPatches(it){
     // The Excel Bible has lowered the fee: it becomes the rows' total (and isn't an upfront part of a bigger fee any more).
     if(lower!=null){ if(Math.abs(n0(L.amount) - lower) >= 0.01){ updates[base+'amount'] = lower; touched = true; M.lowered = (M.lowered || 0) + 1; } if(L.bibAmt!=null){ updates[base+'bibAmt'] = null; touched = true; } }
     if(!L.inBible){ updates[base+'inBible'] = true; touched = true; }
-    if(rows.some(r=> r.l.npw) && !L.npw){ updates[base+'npw'] = true; touched = true; }
-    if(rows.some(r=> r.l.npw) && first.month && first.month!==L.month){ updates[base+'month'] = first.month; touched = true; }
+    if(allNpw && !L.npw){ updates[base+'npw'] = true; touched = true; }
+    else if(!allNpw && L.npw){ updates[base+'npw'] = null; touched = true; } // some of it proceeded (e.g. the Initial was paid)
+    if(allNpw && first.month && first.month!==L.month){ updates[base+'month'] = first.month; touched = true; }
     if(nbrBibleProductFix(L, first)){ updates[base+'product'] = first.product; touched = true; }
     // As the Excel Bible has it, wherever it has a value (a payment entered here that the Excel hasn't got is kept).
     NBR_EXCEL_FIELDS.forEach(f=>{ if(nbrBlank(first[f])) return; const num = f==='paid', v = num ? nbrRound(first[f]) : first[f];
@@ -20470,7 +20497,8 @@ function nbrBibleFillPatches(it){
     rest.forEach(r=>{
       const x = payOf(r.l), free = h=> !used.has(h.k);
       const ex = have.find(h=> free(h) && sameAmt(h, x) && x.datePaid && h.datePaid===x.datePaid) || have.find(h=> free(h) && sameAmt(h, x)) || have.find(h=> free(h) && x.datePaid && h.datePaid===x.datePaid);
-      if(ex){ used.add(ex.k); ['amount', ...PAY_FIELDS].forEach(f=>{ if(!nbrBlank(x[f]) && String(x[f])!==String(ex[f]==null ? '' : ex[f])){ updates[base+'pays/'+ex.k+'/'+f] = x[f]; touched = true; if(f==='datePaid') M.paysAdded++; } }); }
+      if(ex){ used.add(ex.k); ['amount', ...PAY_FIELDS].forEach(f=>{ if(!nbrBlank(x[f]) && String(x[f])!==String(ex[f]==null ? '' : ex[f])){ updates[base+'pays/'+ex.k+'/'+f] = x[f]; touched = true; if(f==='datePaid') M.paysAdded++; } });
+        if(!!x.npw!==!!ex.npw){ updates[base+'pays/'+ex.k+'/npw'] = x.npw ? true : null; touched = true; } }
       else { updates[base+'pays/'+nbrKey()] = x; touched = true; if(x.datePaid) M.paysAdded++; }
     });
     // These rows make up the whole fee, so they're its parts: any other payment line on it isn't this fee's (e.g. another
@@ -20879,7 +20907,7 @@ function nbrBibXlRow(r){
   return [l.client || '', l.office || adv.office || '', l.code || nbrAdvCodes(adv)[0] || (l.adv ? nbrAdvName(l.adv) : ''), l.dept || '',
     xd(l.appDate), xd(r.offerDate), xd(r.compDate), xd(l.switchDate),
     r.provider || '', l.product || '', l.source || '', num(r.amount), r.when || '', l.mumsType || '', r.how || '', xd(r.datePaid),
-    ym ? ((+ym.slice(5,7) + 9) % 12) + 1 : null, monthName(ym), ym ? nbrFyOf(ym) : '', l.npw ? 'NPW' : (l.npwNote || ''), num(r.paid) || null,
+    ym ? ((+ym.slice(5,7) + 9) % 12) + 1 : null, monthName(ym), ym ? nbrFyOf(ym) : '', l.npw || r.npw ? 'NPW' : (l.npwNote || ''), num(r.paid) || null,
     l.life || '', l.address || '', paidYm ? monthName(paidYm) : 'UNPAID', paidYm ? nbrFyOf(paidYm) : ''];
 }
 function nbrExportBible(rows, all){

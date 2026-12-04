@@ -1099,6 +1099,8 @@ table.nbr-m-tbl th, table.nbr-m-tbl td, .ask-tbl th, .ask-tbl td{text-align:cent
 .nbr-stmt-pill{display:inline-block; padding:2px 9px; border-radius:10px; font-size:11.5px; font-weight:700; color:#fff; white-space:nowrap;}
 .nbr-stmt-pill.ok{background:var(--green);}.nbr-stmt-pill.bad{background:var(--red);}
 .nbr-stmt-why{font-size:12px; color:var(--text-muted);}
+.nbr-stmt-cands{margin-top:6px; font-size:12px; display:flex; flex-direction:column; gap:4px;}
+.nbr-stmt-cands .btn{padding:2px 10px; font-size:11.5px; margin-left:6px;}
 .nbr-owed-kinds{margin:0 0 12px; flex-wrap:wrap;}.nbr-owed-n{display:inline-block; min-width:20px; padding:0 6px; margin-left:4px; border-radius:10px; background:rgba(0,0,0,.08); font-size:11px; font-weight:700;}
 .nbr-owed-kinds button[aria-pressed="true"] .nbr-owed-n{background:rgba(255,255,255,.25);}.nbr-owed-prov{color:var(--text-muted);}
 .nbr-exp{position:relative;}
@@ -8557,6 +8559,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-04i', date:'2026-12-04', items:[ {text:"🧾 <b>Commission Statements</b>: a client name spelt slightly differently on the statement (e.g. Kirsten / Kristen) now matches, and advisor names like Sam / Samuel count as the same. A red row now lists the Bible lines that have that amount in Paid, each with a <b>Match</b> button to match it by hand (and Unmatch to undo).", roles:['admin','management']} ]},
   {id:'2026-12-04h', date:'2026-12-04', items:[ {text:"🧾 <b>Commission Statements now check the Bible's Paid column</b>: a payment is green when the client's Bible line has that amount in Paid (within £1), so you can see each payment has been put through in the Bible. Red rows say what the Bible has instead: nothing in Paid yet, a different amount in Paid, or no line at all.", roles:['admin','management']} ]},
   {id:'2026-12-04g', date:'2026-12-04', items:[ {text:"🧾 <b>Commission Statements</b>: pick the week to upload to from the Week list (this week and every week ahead, plus any earlier week with statements), and <b>Delete this week</b> removes every statement saved in the chosen week. The new PayRun commission statement layout (PolicyOwners, AmountPaid, PolicyNumber) reads too: with no owner name, a payment is matched on the policy number (if it's in the Bible line's Dept / ref), or the advisor and amount.", roles:['admin','management']} ]},
   {id:'2026-12-04f', date:'2026-12-04', items:[ {text:"🧾 <b>Bible → Commission Statements</b>: upload a provider or lender payments statement (e.g. Scheduled Payments .csv) and each payment is checked against the Bible on the client's name, amount (within £1) and kind of product. Green is matched, red isn't, with the reason (no line for the client, a different amount in the Bible, or paid twice). Payments under £20 are skipped as renewals (you can change the amount). Each upload is saved in the week it's uploaded, and the check updates as the Bible changes.", roles:['admin','management']} ]},
@@ -19275,9 +19278,29 @@ function nbrStmtFits(cat, product){
 }
 const NBR_STMT_PROV_SKIP = new Set(['bs','building','society','ltd','limited','life','plc','the','bank','uk','assurance','insurance','gi','group','mortgage','mortgages','works']);
 function nbrProvToks(s){ return new Set(String(s||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=> w.length>1 && !NBR_STMT_PROV_SKIP.has(w))); }
+// The same advisor: same first name, or one a short form of the other (Sam / Samuel) with the same surname when both have one.
 function nbrStmtAdvSame(name, advId){
-  const a = String(name||'').toLowerCase().trim().split(/\s+/)[0], b = String(advId ? nbrAdvName(advId) : '').toLowerCase().trim().split(/\s+/)[0];
-  return !!a && !!b && a===b;
+  const w = v=> String(v||'').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const a = w(name), b = w(advId ? nbrAdvName(advId) : '');
+  if(!a.length || !b.length || a[0]==='unknown') return false;
+  const first = a[0]===b[0] || (Math.min(a[0].length, b[0].length) >= 3 && (a[0].startsWith(b[0]) || b[0].startsWith(a[0])));
+  return first && (a.length < 2 || b.length < 2 || a[a.length-1]===b[b.length-1] || a[0]===b[0]);
+}
+/* Client names on a statement against the Bible: as nbrNameScore, but a name spelt slightly differently counts
+   as the same name (one letter different, missing or extra, or the same letters in another order:
+   Kirsten / Kristen), for names of 5 letters or more. */
+function nbrStmtWordNear(a, b){
+  if(a===b) return true; if(a.length < 5 || b.length < 5 || Math.abs(a.length - b.length) > 1) return false;
+  if(a.length===b.length && [...a].sort().join('')===[...b].sort().join('')) return true;
+  let i = 0, j = 0, d = 0;
+  while(i < a.length && j < b.length){ if(a[i]===b[j]){ i++; j++; continue; } if(++d > 1) return false;
+    if(a.length > b.length) i++; else if(b.length > a.length) j++; else { i++; j++; } }
+  return d + (a.length - i) + (b.length - j) <= 1;
+}
+function nbrStmtNameScore(a, b){
+  if(!a.size || !b.size) return 0;
+  const bb = [...b], a2 = new Set([...a].map(w=> b.has(w) ? w : (bb.find(x=> nbrStmtWordNear(w, x)) || w)));
+  return nbrNameScore(a2, b);
 }
 // Bible lines with their name words, worked out once per change to the Bible.
 function nbrStmtLines(){
@@ -19300,7 +19323,11 @@ function nbrStmtCheck(st){
   const rows = (st.rows || []).map((r, i)=> ({i, adv:r[0]||'', client:r[1]||'', provider:r[2]||'', cat:r[3]||'', type:r[4]||'', amount:nbrRound(r[5]), pol:r[6]||'', desc:r[7]||''}));
   const out = rows.map(r=> ({...r, small: Math.abs(r.amount) < min}));
   const near = (a, b)=> Math.abs(a - b) <= 1.005; // within £1
-  out.filter(r=> !r.small).sort((a,b)=> Math.abs(b.amount) - Math.abs(a.amount)).forEach(r=>{
+  // Matched by hand (the Match button on a red row): those Bible payments are taken first.
+  const byId = Object.fromEntries(lines.map(x=> [x.id, x]));
+  Object.entries(st.links || {}).forEach(([i, k])=>{ const r = out[+i], [lid, pk] = String(k).split('|'), x = byId[lid], p = x && x.pays.find(y=> String(y.k)===pk);
+    if(!r || !x || !p || used.has(lid+'|'+pk)) return; used.add(lid+'|'+pk); Object.assign(r, {ok:true, manual:true, small:false, line:x, pay:p, why:'Matched by hand'}); });
+  out.filter(r=> !r.small && !r.manual).sort((a,b)=> Math.abs(b.amount) - Math.abs(a.amount)).forEach(r=>{
     const cat = nbrStmtCat(r.cat, r.type), amt = Math.abs(r.amount), toks = nbrNameToks(String(r.client).replace(/\|/g, ' & ')), pv = nbrProvToks(r.provider);
     const fit = lines.filter(x=> r.amount < 0 ? x.l.product==='Clawback' || nbrStmtFits(cat, x.l.product) : nbrStmtFits(cat, x.l.product));
     const rank = x=> (x.score||0)*10 + ([...pv].some(w=> x.prov.has(w)) ? 3 : 0) + (nbrStmtAdvSame(r.adv, x.l.adv) ? 2 : 0) + (x.l.npw ? -1 : 0);
@@ -19315,7 +19342,7 @@ function nbrStmtCheck(st){
     const where = x=> ` (${[x.l.client, x.l.product, x.l.provider, x.l.month ? nbrYmLabel(x.l.month) : ''].filter(Boolean).join(', ')})`;
     const polKey = String(r.pol||'').toLowerCase().replace(/[^a-z0-9]/g, '');
     if(polKey.length >= 5){
-      const byPol = lines.filter(x=> x.ref.includes(polKey)).map(y=> ({...y, score:nbrNameScore(toks, y.toks)}));
+      const byPol = lines.filter(x=> x.ref.includes(polKey)).map(y=> ({...y, score:nbrStmtNameScore(toks, y.toks)}));
       if(byPol.length){ const x = pick(byPol.filter(y=> payOf(y)).length ? byPol.filter(y=> payOf(y)) : byPol);
         if(payOf(x)) take(x, 'Matched on the policy number'); else { r.ok = false; r.line = x; r.why = 'Found on the policy number. '+lineWhy(x); }
         return; }
@@ -19335,7 +19362,7 @@ function nbrStmtCheck(st){
       }
       return;
     }
-    const named = fit.map(x=> ({...x, score:nbrNameScore(toks, x.toks)})).filter(x=> x.score >= 1);
+    const named = fit.map(x=> ({...x, score:nbrStmtNameScore(toks, x.toks)})).filter(x=> x.score >= 1);
     const hit = pick(named.filter(x=> payOf(x)));
     if(hit){ take(hit); return; }
     r.ok = false;
@@ -19343,10 +19370,15 @@ function nbrStmtCheck(st){
       const best = pick(named.filter(x=> x.fees.some(a=> near(amt, a)) || x.pays.some(p=> near(amt, p.paid))).length ? named.filter(x=> x.fees.some(a=> near(amt, a)) || x.pays.some(p=> near(amt, p.paid))) : named.slice());
       r.line = best; r.why = lineWhy(best) + where(best) + (named.length > 1 ? ` · ${named.length} lines for this client` : '');
     } else {
-      const any = lines.some(x=> nbrNameScore(toks, x.toks) >= 2);
+      const any = lines.some(x=> nbrStmtNameScore(toks, x.toks) >= 2);
       r.why = any ? `No ${NBR_STMT_CATS[cat] ? NBR_STMT_CATS[cat].toLowerCase() : ''} line for this client in the Bible (they have other lines)` : 'No Bible line for this client';
     }
   });
+  // Red rows: the Bible lines with this amount in Paid not matched to anything, to check and match by hand.
+  out.forEach(r=>{ if(r.ok || r.small) return; const amt = Math.abs(r.amount), pv = nbrProvToks(r.provider), toks = nbrNameToks(String(r.client).replace(/\|/g, ' & '));
+    r.cands = lines.map(x=> ({x, p:x.pays.find(p=> !used.has(x.id+'|'+p.k) && Math.abs(amt - p.paid) <= 1.005)})).filter(c=> c.p)
+      .map(c=> ({...c, sc:nbrStmtNameScore(toks, c.x.toks)*10 + (nbrStmtAdvSame(r.adv, c.x.l.adv) ? 4 : 0) + ([...pv].some(w=> c.x.prov.has(w)) ? 2 : 0) + (Math.abs(amt - c.p.paid) < 0.005 ? 1 : 0)}))
+      .sort((a,b)=> b.sc - a.sc).slice(0, 4); });
   return out;
 }
 // Read the statement: the columns are found by their headings (Advisor, Client, Provider, Policy category, Product type, Payable).
@@ -19358,7 +19390,7 @@ function nbrStmtParse(aoa){
   const h = aoa[hi].map(norm), col = re=> h.findIndex(x=> re.test(x));
   const c = {adv:col(/^advis/), client:col(/^(client|customer|policyowner|owner|policyholder|clientname)/), prov:col(/^(provider|lender|insurer)/), cat:col(/category$/),
     type:col(/^(producttype|type|product)$/), amt:col(AMT), pol:col(/^(policynumber|policyno|policyref|accountnumber|mortgagenumber|reference)$/), desc:col(/^(postingdescription|description)$/)};
-  const g = (r, k)=> c[k] < 0 ? '' : String(r[c[k]]==null ? '' : r[c[k]]).replace(/\s+/g, ' ').trim();
+  const g = (r, k)=> c[k] < 0 ? '' : String(r[c[k]]==null ? '' : r[c[k]]).replace(k==='client' ? /\s*[\r\n;|]+\s*/g : /$^/, '|').replace(/\s+/g, ' ').replace(/^\||\|$/g, '').trim();
   return aoa.slice(hi + 1).filter(r=> r && r.some(v=> String(v==null ? '' : v).trim())).map(r=> [g(r,'adv'), g(r,'client'), g(r,'prov'), g(r,'cat'), g(r,'type'), nbrRound(g(r,'amt')), g(r,'pol'), g(r,'desc')])
     .filter(r=> r[5] || r[1]);
 }
@@ -19402,7 +19434,7 @@ function renderNbrStmts(el){
   const lineTxt = r=>{ if(!r.line) return ''; const l = r.line.l, paid = r.pay ? `Paid ${nbrMoney(r.pay.paid)}${r.pay.date ? ' on '+fmtDateSlash(r.pay.date) : ''}` : '';
     return `${esc(l.client||'')} · ${esc([l.product, l.provider].filter(Boolean).join(', '))} · ${nbrMoney(l.amount)}${l.month ? ' · '+esc(nbrYmLabel(l.month)) : ''} · ${esc(l.adv ? nbrAdvName(l.adv) : '')}${l.npw ? ' · <b>NPW</b>' : ''} · <span class="nbr-stmt-why">${paid}</span>`; };
   const table = list.length ? `<div class="nml-table-wrap nbr-bib-wrap"><table class="nml-table nbr-table nbr-bib-table nbr-stmt-table"><thead><tr><th></th><th>Advisor</th><th>Client</th><th>Provider</th><th>Product</th><th class="num">Payable</th><th>Bible line (Paid)</th></tr></thead><tbody>
-      ${list.map(r=> `<tr class="${r.ok ? 'st-ok' : 'st-bad'} ${r.line ? 'nbr-click' : ''}" ${r.line ? `data-nbr-line="${esc(r.line.id)}"` : ''}><td><span class="nbr-stmt-pill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Matched' : 'Not matched'}</span></td><td>${esc(r.adv)}</td><td class="wrap"><b>${esc(String(r.client).replace(/\|/g, ' & ') || '—')}</b>${r.pol ? `<div class="nbr-stmt-why">Policy ${esc(r.pol)}</div>` : ''}${r.desc ? `<div class="nbr-stmt-why">${esc(r.desc)}</div>` : ''}</td><td>${esc(r.provider)}</td><td>${esc([r.cat, r.type && r.type!=='N/A' ? r.type : ''].filter(Boolean).join(' · '))}</td><td class="num b">${nbrMoney(r.amount)}</td><td class="wrap">${r.ok ? lineTxt(r) : ''}${r.why ? `<div class="nbr-stmt-why">${esc(r.why)}</div>` : ''}</td></tr>`).join('')}
+      ${list.map(r=> `<tr class="${r.ok ? 'st-ok' : 'st-bad'} ${r.line ? 'nbr-click' : ''}" ${r.line ? `data-nbr-line="${esc(r.line.id)}"` : ''}><td><span class="nbr-stmt-pill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Matched' : 'Not matched'}</span></td><td>${esc(r.adv)}</td><td class="wrap"><b>${esc(String(r.client).replace(/\|/g, ' & ') || '—')}</b>${r.pol ? `<div class="nbr-stmt-why">Policy ${esc(r.pol)}</div>` : ''}${r.desc ? `<div class="nbr-stmt-why">${esc(r.desc)}</div>` : ''}</td><td>${esc(r.provider)}</td><td>${esc([r.cat, r.type && r.type!=='N/A' ? r.type : ''].filter(Boolean).join(' · '))}</td><td class="num b">${nbrMoney(r.amount)}</td><td class="wrap">${r.ok ? lineTxt(r) : ''}${r.why ? `<div class="nbr-stmt-why">${esc(r.why)}</div>` : ''}${r.manual ? ` <button type="button" class="linkish" data-stmt-unlink="${esc(r.st.id)}|${r.i}">Unmatch</button>` : ''}${!r.ok && r.cands && r.cands.length ? `<div class="nbr-stmt-cands"><span class="nbr-stmt-why">The Bible has ${nbrMoney(Math.abs(r.amount))} in Paid on:</span>${r.cands.map(c=> `<div>${esc(c.x.l.client || '(no client)')} · ${esc([c.x.l.product, c.x.l.provider].filter(Boolean).join(', '))} · ${esc(c.x.l.adv ? nbrAdvName(c.x.l.adv) : '')} · Paid ${nbrMoney(c.p.paid)}${c.p.date ? ' on '+esc(fmtDateSlash(c.p.date)) : ''} <button type="button" class="btn btn-secondary btn-sm" data-stmt-link="${esc(r.st.id)}|${r.i}|${esc(c.x.id)}|${c.p.k}">Match</button></div>`).join('')}</div>` : ''}</td></tr>`).join('')}
       <tr class="nbr-grand"><td colspan="5">Total</td><td class="num b">${nbrMoney(sum(list))}</td><td></td></tr></tbody></table></div>`
     : `<div class="nml-empty">${sts.length ? (show==='bad' ? 'Everything on this week\'s statements is matched in the Bible. 🎉' : 'Nothing to show.') : `No statements uploaded for ${esc(nbrWeekLabel(wk))} yet. Upload one and it's saved in this week.`}</div>`;
   el.innerHTML = `${head}
@@ -19430,6 +19462,11 @@ function renderNbrStmts(el){
     nbrWrite(up).then(()=> toast(`${nbrWeekLabel(wk)} deleted.`, 'success')).catch(e=> toast('Could not delete: '+e.message, 'error'));
   });
   el.querySelectorAll('[data-stmt-show]').forEach(b=> b.addEventListener('click', ()=>{ nbrUI.stmShow = b.dataset.stmtShow; renderNbrBible(); }));
+  // Match a red payment to a Bible line by hand (saved on the statement), or undo it.
+  el.querySelectorAll('[data-stmt-link]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); const [sid, i, lid, k] = b.dataset.stmtLink.split('|');
+    nbrWrite({[`stmts/${sid}/links/${i}`]: lid+'|'+k}).then(()=> toast('Matched.', 'success')).catch(er=> toast('Could not save: '+er.message, 'error')); }));
+  el.querySelectorAll('[data-stmt-unlink]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); const [sid, i] = b.dataset.stmtUnlink.split('|');
+    nbrWrite({[`stmts/${sid}/links/${i}`]: null}).then(()=> toast('Unmatched.', 'success')).catch(er=> toast('Could not save: '+er.message, 'error')); }));
   el.querySelectorAll('[data-stmt-del]').forEach(b=> b.addEventListener('click', ()=>{ const st = NBR_STMTS[b.dataset.stmtDel];
     if(!st || !confirm(`Remove ${st.file || 'this statement'} from ${nbrWeekLabel(st.week)}?`)) return;
     nbrWrite({['stmts/'+b.dataset.stmtDel]: null}).then(()=> toast('Statement removed.', 'success')).catch(e=> toast('Could not remove: '+e.message, 'error')); }));

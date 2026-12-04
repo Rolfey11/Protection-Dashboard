@@ -8557,6 +8557,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-04g', date:'2026-12-04', items:[ {text:"🧾 <b>Commission Statements</b>: pick the week to upload to from the Week list (this week and every week ahead, plus any earlier week with statements), and <b>Delete this week</b> removes every statement saved in the chosen week. The new PayRun commission statement layout (PolicyOwners, AmountPaid, PolicyNumber) reads too: with no owner name, a payment is matched on the policy number (if it's in the Bible line's Dept / ref), or the advisor and amount.", roles:['admin','management']} ]},
   {id:'2026-12-04f', date:'2026-12-04', items:[ {text:"🧾 <b>Bible → Commission Statements</b>: upload a provider or lender payments statement (e.g. Scheduled Payments .csv) and each payment is checked against the Bible on the client's name, amount (within £1) and kind of product. Green is matched, red isn't, with the reason (no line for the client, a different amount in the Bible, or paid twice). Payments under £20 are skipped as renewals (you can change the amount). Each upload is saved in the week it's uploaded, and the check updates as the Bible changes.", roles:['admin','management']} ]},
   {id:'2026-12-04e', date:'2026-12-04', items:[ {text:"✅ <b>Admin: moving a case to On Risk</b>. Change status → On Risk now needs every client's contact details (a phone or email) on the case first, then opens the policies pop-up (policy type, who it covers, commission), the same one advisers fill in, so the case goes on risk with its policies and commission.", roles:['admin']} ]},
   {id:'2026-12-04d', date:'2026-12-04', items:[ {text:"🚫 <b>NPW never NPWs what's been paid</b>: ticking NPW on a Bible line whose upfront part is paid (or ticking it in Add NPW) now marks only the parts not paid yet. The paid part stays Paid and counts as banked.", roles:['admin','management']} ]},
@@ -19283,25 +19284,34 @@ function nbrStmtLines(){
   nbrStmtTok = Object.entries(NBR_BIB).filter(([, l])=> l && (l.client || n0(l.amount))).map(([id, l])=>{
     const amts = new Set([nbrRound(l.amount)]); try{ nbrLineParts(l).forEach(x=> amts.add(nbrRound(x.amount))); }catch(e){}
     if(n0(l.bibAmt) > 0) amts.add(nbrRound(l.bibAmt));
-    return {id, l, toks:nbrNameToks(l.client), prov:nbrProvToks(l.provider), amts:[...amts].filter(a=> a > 0)};
+    return {id, l, toks:nbrNameToks(l.client), prov:nbrProvToks(l.provider), amts:[...amts].filter(a=> a > 0), ref:[l.dept, l.client, l.provider, l.source].join(' ').toLowerCase().replace(/[^a-z0-9]/g, '')};
   });
   nbrStmtTokV = nbrVer; return nbrStmtTok;
 }
 // Check one statement's rows against the Bible. Bigger payments are matched first, and each Bible line is used once.
 function nbrStmtCheck(st){
   const min = nbrStmtMin(), lines = nbrStmtLines(), used = new Set();
-  const rows = (st.rows || []).map((r, i)=> ({i, adv:r[0]||'', client:r[1]||'', provider:r[2]||'', cat:r[3]||'', type:r[4]||'', amount:nbrRound(r[5])}));
+  const rows = (st.rows || []).map((r, i)=> ({i, adv:r[0]||'', client:r[1]||'', provider:r[2]||'', cat:r[3]||'', type:r[4]||'', amount:nbrRound(r[5]), pol:r[6]||'', desc:r[7]||''}));
   const out = rows.map(r=> ({...r, small: Math.abs(r.amount) < min}));
-  const near = (a, b)=> Math.abs(a - b) <= Math.max(1, Math.abs(b)*0.005);
+  const near = (a, b)=> Math.abs(a - b) <= 1.005; // within £1
   out.filter(r=> !r.small).sort((a,b)=> Math.abs(b.amount) - Math.abs(a.amount)).forEach(r=>{
     const cat = nbrStmtCat(r.cat, r.type), amt = Math.abs(r.amount), toks = nbrNameToks(String(r.client).replace(/\|/g, ' & ')), pv = nbrProvToks(r.provider);
     const fit = lines.filter(x=> !used.has(x.id) && (r.amount < 0 ? x.l.product==='Clawback' || nbrStmtFits(cat, x.l.product) : nbrStmtFits(cat, x.l.product)));
     const rank = x=> (x.score||0)*10 + ([...pv].some(w=> x.prov.has(w)) ? 3 : 0) + (nbrStmtAdvSame(r.adv, x.l.adv) ? 2 : 0) + (x.l.npw ? -1 : 0);
     const pick = list=> list.sort((a,b)=> rank(b) - rank(a) || String(b.l.month||'').localeCompare(String(a.l.month||'')))[0];
+    const polKey = String(r.pol||'').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if(polKey.length >= 5){
+      const byPol = lines.filter(x=> !used.has(x.id) && x.ref.includes(polKey));
+      if(byPol.length){ const x = pick(byPol.map(y=> ({...y, score:nbrNameScore(toks, y.toks)}))); used.add(x.id); r.ok = true; r.line = x;
+        r.why = x.amts.some(a=> near(amt, a)) ? 'Matched on the policy number' : `Matched on the policy number, but the Bible has ${nbrMoney(x.l.amount)}`; if(!x.amts.some(a=> near(amt, a))) r.ok = false; return; }
+    }
     if(!toks.size){
-      // No client name on the statement: the advisor and the amount have to single out one line.
+      // No client name on the statement: the advisor and the amount have to single out one line,
+      // or failing that the exact amount (to the penny) on just one line of that kind.
       const c = fit.filter(x=> nbrStmtAdvSame(r.adv, x.l.adv) && x.amts.some(a=> near(amt, a)));
+      const exact = c.length ? [] : fit.filter(x=> x.amts.some(a=> Math.abs(amt - a) < 0.005));
       if(c.length===1){ used.add(c[0].id); r.ok = true; r.line = c[0]; r.why = 'Matched on the advisor and amount (no client name on the statement)'; }
+      else if(exact.length===1){ used.add(exact[0].id); r.ok = true; r.line = exact[0]; r.why = 'Matched on the exact amount (no client name on the statement, and the Bible line is under another advisor)'; }
       else { r.ok = false; r.why = c.length ? `No client name on the statement, and ${c.length} Bible lines for this advisor have this amount` : 'No client name on the statement, and no Bible line for this advisor has this amount'; }
       return;
     }
@@ -19324,12 +19334,14 @@ function nbrStmtCheck(st){
 // Read the statement: the columns are found by their headings (Advisor, Client, Provider, Policy category, Product type, Payable).
 function nbrStmtParse(aoa){
   const norm = v=> String(v==null ? '' : v).replace(/^﻿/, '').trim().toLowerCase().replace(/[^a-z]/g, '');
-  const hi = aoa.findIndex(r=> (r||[]).some(c=> /^(payable|amount|commission|paid)/.test(norm(c))) && (r||[]).some(c=> /client|customer|policyholder|name/.test(norm(c))));
-  if(hi < 0) throw new Error("Couldn't find the Client and Payable columns in this file.");
+  const AMT = /^(payable|amountpaid|amount|commission|paid)/;
+  const hi = aoa.findIndex(r=> (r||[]).some(c=> AMT.test(norm(c))) && (r||[]).some(c=> /client|customer|owner|policyholder|advis|provider/.test(norm(c))));
+  if(hi < 0) throw new Error("Couldn't find the amount column (Payable / AmountPaid) in this file.");
   const h = aoa[hi].map(norm), col = re=> h.findIndex(x=> re.test(x));
-  const c = {adv:col(/^advis/), client:col(/^(client|customer|policyholder|name)/), prov:col(/^(provider|lender|insurer)/), cat:col(/^(policycategory|category)/), type:col(/^(producttype|product)/), amt:col(/^(payable|amount|commission|paid)/)};
+  const c = {adv:col(/^advis/), client:col(/^(client|customer|policyowner|owner|policyholder|clientname)/), prov:col(/^(provider|lender|insurer)/), cat:col(/category$/),
+    type:col(/^(producttype|type|product)$/), amt:col(AMT), pol:col(/^(policynumber|policyno|policyref|accountnumber|mortgagenumber|reference)$/), desc:col(/^(postingdescription|description)$/)};
   const g = (r, k)=> c[k] < 0 ? '' : String(r[c[k]]==null ? '' : r[c[k]]).replace(/\s+/g, ' ').trim();
-  return aoa.slice(hi + 1).filter(r=> r && r.some(v=> String(v==null ? '' : v).trim())).map(r=> [g(r,'adv'), g(r,'client'), g(r,'prov'), g(r,'cat'), g(r,'type'), nbrRound(g(r,'amt'))])
+  return aoa.slice(hi + 1).filter(r=> r && r.some(v=> String(v==null ? '' : v).trim())).map(r=> [g(r,'adv'), g(r,'client'), g(r,'prov'), g(r,'cat'), g(r,'type'), nbrRound(g(r,'amt')), g(r,'pol'), g(r,'desc')])
     .filter(r=> r[5] || r[1]);
 }
 function nbrStmtUpload(file){
@@ -19339,10 +19351,10 @@ function nbrStmtUpload(file){
     const wb = isCsv ? X.read(String(data).replace(/^﻿/, ''), {type:'string', raw:true}) : X.read(data, {type:'array'});
     const rows = nbrStmtParse(X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, raw:true, defval:''}));
     if(!rows.length) throw new Error('No payments found in this file.');
-    const now = Date.now(), week = nbrWeekOf(now), up = {};
-    // The same file uploaded again this week replaces the earlier copy.
+    const now = Date.now(), week = /^\d{4}-\d{2}-\d{2}$/.test(nbrUI.stmWeek||'') ? nbrUI.stmWeek : nbrWeekOf(now), up = {};
+    // The same file uploaded again in the same week replaces the earlier copy.
     const again = Object.entries(NBR_STMTS || {}).filter(([, x])=> x && x.week===week && x.file===file.name);
-    if(again.length && !confirm(`${file.name} was already uploaded this week. Replace it?`)) return;
+    if(again.length && !confirm(`${file.name} is already uploaded in ${nbrWeekLabel(week)}. Replace it?`)) return;
     again.forEach(([id])=> up['stmts/'+id] = null);
     const id = nbrKey();
     up['stmts/'+id] = {week, at:now, file:file.name, byId:currentUser.id, byName:currentUser.name, rows};
@@ -19359,7 +19371,9 @@ function renderNbrStmts(el){
   if(NBR_STMTS==null){ el.innerHTML = head + '<div class="nml-empty">Loading the statements…</div>'; nbrBindBibViews(el); return; }
   const all = Object.entries(NBR_STMTS).filter(([, x])=> x && x.week).map(([id, x])=> ({id, ...x}));
   const weeks = [...new Set(all.map(x=> x.week))].sort().reverse(), thisWk = nbrWeekOf(Date.now());
-  if(!nbrUI.stmWeek || !weeks.includes(nbrUI.stmWeek)) nbrUI.stmWeek = weeks.includes(thisWk) ? thisWk : (weeks[0] || thisWk);
+  const ahead = []; for(let i=0; i<53; i++){ const d = new Date(thisWk+'T12:00:00'); d.setDate(d.getDate() + i*7); ahead.push(aiqDate(d.getTime())); }
+  const weekList = [...new Set([...ahead, ...weeks])].sort().reverse();
+  if(!nbrUI.stmWeek || !weekList.includes(nbrUI.stmWeek)) nbrUI.stmWeek = thisWk;
   const wk = nbrUI.stmWeek, show = nbrUI.stmShow || 'all', min = nbrStmtMin();
   const sts = all.filter(x=> x.week===wk).sort((a,b)=> (a.at||0) - (b.at||0));
   const checked = sts.map(st=> ({st, rows:nbrStmtCheck(st)}));
@@ -19370,14 +19384,15 @@ function renderNbrStmts(el){
   const lineTxt = r=>{ if(!r.line) return ''; const l = r.line.l, paid = l.datePaid ? `paid ${fmtDateSlash(l.datePaid)}` : n0(l.paid) > 0 ? 'part paid' : 'not marked paid';
     return `${esc(l.client||'')} · ${esc([l.product, l.provider].filter(Boolean).join(', '))} · ${nbrMoney(l.amount)}${l.month ? ' · '+esc(nbrYmLabel(l.month)) : ''} · ${esc(l.adv ? nbrAdvName(l.adv) : '')}${l.npw ? ' · <b>NPW</b>' : ''} · <span class="nbr-stmt-why">${paid}</span>`; };
   const table = list.length ? `<div class="nml-table-wrap nbr-bib-wrap"><table class="nml-table nbr-table nbr-bib-table nbr-stmt-table"><thead><tr><th></th><th>Advisor</th><th>Client</th><th>Provider</th><th>Product</th><th class="num">Payable</th><th>Bible line</th></tr></thead><tbody>
-      ${list.map(r=> `<tr class="${r.ok ? 'st-ok' : 'st-bad'} ${r.line ? 'nbr-click' : ''}" ${r.line ? `data-nbr-line="${esc(r.line.id)}"` : ''}><td><span class="nbr-stmt-pill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Matched' : 'Not matched'}</span></td><td>${esc(r.adv)}</td><td class="wrap"><b>${esc(String(r.client).replace(/\|/g, ' & ') || '—')}</b></td><td>${esc(r.provider)}</td><td>${esc([r.cat, r.type && r.type!=='N/A' ? r.type : ''].filter(Boolean).join(' · '))}</td><td class="num b">${nbrMoney(r.amount)}</td><td class="wrap">${r.ok ? lineTxt(r) : ''}${r.why ? `<div class="nbr-stmt-why">${esc(r.why)}</div>` : ''}</td></tr>`).join('')}
+      ${list.map(r=> `<tr class="${r.ok ? 'st-ok' : 'st-bad'} ${r.line ? 'nbr-click' : ''}" ${r.line ? `data-nbr-line="${esc(r.line.id)}"` : ''}><td><span class="nbr-stmt-pill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Matched' : 'Not matched'}</span></td><td>${esc(r.adv)}</td><td class="wrap"><b>${esc(String(r.client).replace(/\|/g, ' & ') || '—')}</b>${r.pol ? `<div class="nbr-stmt-why">Policy ${esc(r.pol)}</div>` : ''}${r.desc ? `<div class="nbr-stmt-why">${esc(r.desc)}</div>` : ''}</td><td>${esc(r.provider)}</td><td>${esc([r.cat, r.type && r.type!=='N/A' ? r.type : ''].filter(Boolean).join(' · '))}</td><td class="num b">${nbrMoney(r.amount)}</td><td class="wrap">${r.ok ? lineTxt(r) : ''}${r.why ? `<div class="nbr-stmt-why">${esc(r.why)}</div>` : ''}</td></tr>`).join('')}
       <tr class="nbr-grand"><td colspan="5">Total</td><td class="num b">${nbrMoney(sum(list))}</td><td></td></tr></tbody></table></div>`
-    : `<div class="nml-empty">${sts.length ? (show==='bad' ? 'Everything on this week\'s statements is matched in the Bible. 🎉' : 'Nothing to show.') : `No statements uploaded for ${esc(nbrWeekLabel(wk))} yet.`}</div>`;
+    : `<div class="nml-empty">${sts.length ? (show==='bad' ? 'Everything on this week\'s statements is matched in the Bible. 🎉' : 'Nothing to show.') : `No statements uploaded for ${esc(nbrWeekLabel(wk))} yet. Upload one and it's saved in this week.`}</div>`;
   el.innerHTML = `${head}
     <div class="nbr-stmt-up">
       <label class="btn btn-primary btn-sm"><input type="file" id="nbrStmtFile" accept=".csv,.xlsx,.xls" class="hidden">⬆ Upload a commission statement</label>
       <label class="field-hint" style="margin:0;">Skip payments under £<input type="number" id="nbrStmtMin" min="0" step="1" value="${esc(String(min))}" aria-label="Skip payments under this amount"> (renewals)</label>
-      ${weeks.length ? `<label>Week <select id="nbrStmtWeek">${(weeks.includes(wk) ? weeks : [wk, ...weeks]).map(w=> `<option value="${w}" ${w===wk ? 'selected' : ''}>${esc(nbrWeekLabel(w))}${w===thisWk ? ' (this week)' : ''}</option>`).join('')}</select></label>` : ''}
+      <label>Week <select id="nbrStmtWeek" title="The week the statement is saved in and shown for">${weekList.map(w=> { const n = all.filter(x=> x.week===w).length; return `<option value="${w}" ${w===wk ? 'selected' : ''}>${esc(nbrWeekLabel(w))}${w===thisWk ? ' (this week)' : ''}${n ? ` · ${n} statement${n===1 ? '' : 's'}` : ''}</option>`; }).join('')}</select></label>
+      ${sts.length ? `<button type="button" class="btn btn-secondary btn-sm" id="nbrStmtDelWeek">🗑 Delete this week</button>` : ''}
     </div>
     ${sts.map(st=> `<div class="nbr-stmt-file">📄 <b>${esc(st.file||'Statement')}</b> · ${(st.rows||[]).length} payments · uploaded ${esc(fmtDateSlash(st.at))}${st.byName ? ' by '+esc(st.byName) : ''} <button type="button" class="linkish" data-stmt-del="${esc(st.id)}">Remove</button></div>`).join('')}
     ${sts.length ? `<div class="stat-grid nbr-paid-cards">
@@ -19385,11 +19400,17 @@ function renderNbrStmts(el){
       <div class="stat-card ${bad.length ? 'warn' : 'good'}"><div class="sv">${bad.length}</div><div class="sl">Not matched · ${nbrMoney(sum(bad))}</div></div>
       <div class="stat-card"><div class="sv">${small.length}</div><div class="sl">Renewals under ${nbrMoney(min)} skipped · ${nbrMoney(sum(small))}</div></div></div>
     <div class="cond-seg nbr-owed-kinds" role="group" aria-label="Which payments">${[['all','All checked', big.length], ['bad','Not matched', bad.length], ['ok','Matched', ok.length]].map(([k, t, n])=> `<button type="button" data-stmt-show="${k}" aria-pressed="${show===k}">${t} <span class="nbr-owed-n">${n}</span></button>`).join('')}</div>` : ''}
-    <p class="field-hint nbr-bib-note">Each payment is matched to a Bible line on the client's name, the amount (within £1) and the kind of product: mortgage and ancillary payments to fee lines (Proc Fee, Prod Tfr, Sec Loan…), protection to Life Ins, general insurance to Gen Ins. Green is matched, red has no matching Bible line. Click a row to open its Bible line. The check is made against the Bible as it is now, so adding or fixing a line turns it green.</p>
+    <p class="field-hint nbr-bib-note">Each payment is matched to a Bible line on the policy number (when it's in the Bible line's Dept / ref), or the client's name, the amount (within £1) and the kind of product: mortgage and ancillary payments to fee lines (Proc Fee, Prod Tfr, Sec Loan…), protection to Life Ins, general insurance to Gen Ins. Green is matched, red has no matching Bible line. Click a row to open its Bible line. The check is made against the Bible as it is now, so adding or fixing a line turns it green.</p>
     ${table}`;
   const f = document.getElementById('nbrStmtFile'); f.addEventListener('change', ()=>{ nbrStmtUpload(f.files[0]); f.value = ''; });
   const mi = document.getElementById('nbrStmtMin'); mi.addEventListener('change', ()=>{ const v = Math.max(0, n0(mi.value)); nbrWrite({'config/stmtMin': v || null}).then(()=> renderNbrBible()).catch(e=> toast('Could not save: '+e.message, 'error')); });
   const ws = document.getElementById('nbrStmtWeek'); if(ws) ws.addEventListener('change', ()=>{ nbrUI.stmWeek = ws.value; renderNbrBible(); });
+  const dw = document.getElementById('nbrStmtDelWeek');
+  if(dw) dw.addEventListener('click', ()=>{
+    if(!confirm(`Delete all ${sts.length} statement${sts.length===1 ? '' : 's'} saved in ${nbrWeekLabel(wk)}? This can't be undone.`)) return;
+    const up = {}; sts.forEach(st=> up['stmts/'+st.id] = null);
+    nbrWrite(up).then(()=> toast(`${nbrWeekLabel(wk)} deleted.`, 'success')).catch(e=> toast('Could not delete: '+e.message, 'error'));
+  });
   el.querySelectorAll('[data-stmt-show]').forEach(b=> b.addEventListener('click', ()=>{ nbrUI.stmShow = b.dataset.stmtShow; renderNbrBible(); }));
   el.querySelectorAll('[data-stmt-del]').forEach(b=> b.addEventListener('click', ()=>{ const st = NBR_STMTS[b.dataset.stmtDel];
     if(!st || !confirm(`Remove ${st.file || 'this statement'} from ${nbrWeekLabel(st.week)}?`)) return;

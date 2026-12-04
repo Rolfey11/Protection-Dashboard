@@ -8557,6 +8557,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-04h', date:'2026-12-04', items:[ {text:"🧾 <b>Commission Statements now check the Bible's Paid column</b>: a payment is green when the client's Bible line has that amount in Paid (within £1), so you can see each payment has been put through in the Bible. Red rows say what the Bible has instead: nothing in Paid yet, a different amount in Paid, or no line at all.", roles:['admin','management']} ]},
   {id:'2026-12-04g', date:'2026-12-04', items:[ {text:"🧾 <b>Commission Statements</b>: pick the week to upload to from the Week list (this week and every week ahead, plus any earlier week with statements), and <b>Delete this week</b> removes every statement saved in the chosen week. The new PayRun commission statement layout (PolicyOwners, AmountPaid, PolicyNumber) reads too: with no owner name, a payment is matched on the policy number (if it's in the Bible line's Dept / ref), or the advisor and amount.", roles:['admin','management']} ]},
   {id:'2026-12-04f', date:'2026-12-04', items:[ {text:"🧾 <b>Bible → Commission Statements</b>: upload a provider or lender payments statement (e.g. Scheduled Payments .csv) and each payment is checked against the Bible on the client's name, amount (within £1) and kind of product. Green is matched, red isn't, with the reason (no line for the client, a different amount in the Bible, or paid twice). Payments under £20 are skipped as renewals (you can change the amount). Each upload is saved in the week it's uploaded, and the check updates as the Bible changes.", roles:['admin','management']} ]},
   {id:'2026-12-04e', date:'2026-12-04', items:[ {text:"✅ <b>Admin: moving a case to On Risk</b>. Change status → On Risk now needs every client's contact details (a phone or email) on the case first, then opens the policies pop-up (policy type, who it covers, commission), the same one advisers fill in, so the case goes on risk with its policies and commission.", roles:['admin']} ]},
@@ -19282,13 +19283,18 @@ function nbrStmtAdvSame(name, advId){
 function nbrStmtLines(){
   if(nbrStmtTokV===nbrVer && nbrStmtTok) return nbrStmtTok;
   nbrStmtTok = Object.entries(NBR_BIB).filter(([, l])=> l && (l.client || n0(l.amount))).map(([id, l])=>{
-    const amts = new Set([nbrRound(l.amount)]); try{ nbrLineParts(l).forEach(x=> amts.add(nbrRound(x.amount))); }catch(e){}
-    if(n0(l.bibAmt) > 0) amts.add(nbrRound(l.bibAmt));
-    return {id, l, toks:nbrNameToks(l.client), prov:nbrProvToks(l.provider), amts:[...amts].filter(a=> a > 0), ref:[l.dept, l.client, l.provider, l.source].join(' ').toLowerCase().replace(/[^a-z0-9]/g, '')};
+    const fees = new Set([nbrRound(l.amount)]); try{ nbrLineParts(l).forEach(x=> fees.add(nbrRound(x.amount))); }catch(e){}
+    if(n0(l.bibAmt) > 0) fees.add(nbrRound(l.bibAmt));
+    // What the Bible's Paid column holds: each payment on the line (a fee paid in parts has one per part).
+    const pays = nbrLinePays(l).map((x, k)=> ({k, paid:nbrRound(x.paid), date:x.datePaid || ''})).filter(x=> x.paid > 0);
+    return {id, l, toks:nbrNameToks(l.client), prov:nbrProvToks(l.provider), fees:[...fees].filter(a=> a > 0), pays,
+      ref:[l.dept, l.client, l.provider, l.source].join(' ').toLowerCase().replace(/[^a-z0-9]/g, '')};
   });
   nbrStmtTokV = nbrVer; return nbrStmtTok;
 }
-// Check one statement's rows against the Bible. Bigger payments are matched first, and each Bible line is used once.
+/* Check one statement's rows against the Bible's Paid column: a payment is matched when the client's Bible line
+   (of the right kind) has that amount in Paid, within £1. Bigger payments are matched first, and each payment
+   in the Bible is used once. */
 function nbrStmtCheck(st){
   const min = nbrStmtMin(), lines = nbrStmtLines(), used = new Set();
   const rows = (st.rows || []).map((r, i)=> ({i, adv:r[0]||'', client:r[1]||'', provider:r[2]||'', cat:r[3]||'', type:r[4]||'', amount:nbrRound(r[5]), pol:r[6]||'', desc:r[7]||''}));
@@ -19296,34 +19302,46 @@ function nbrStmtCheck(st){
   const near = (a, b)=> Math.abs(a - b) <= 1.005; // within £1
   out.filter(r=> !r.small).sort((a,b)=> Math.abs(b.amount) - Math.abs(a.amount)).forEach(r=>{
     const cat = nbrStmtCat(r.cat, r.type), amt = Math.abs(r.amount), toks = nbrNameToks(String(r.client).replace(/\|/g, ' & ')), pv = nbrProvToks(r.provider);
-    const fit = lines.filter(x=> !used.has(x.id) && (r.amount < 0 ? x.l.product==='Clawback' || nbrStmtFits(cat, x.l.product) : nbrStmtFits(cat, x.l.product)));
+    const fit = lines.filter(x=> r.amount < 0 ? x.l.product==='Clawback' || nbrStmtFits(cat, x.l.product) : nbrStmtFits(cat, x.l.product));
     const rank = x=> (x.score||0)*10 + ([...pv].some(w=> x.prov.has(w)) ? 3 : 0) + (nbrStmtAdvSame(r.adv, x.l.adv) ? 2 : 0) + (x.l.npw ? -1 : 0);
     const pick = list=> list.sort((a,b)=> rank(b) - rank(a) || String(b.l.month||'').localeCompare(String(a.l.month||'')))[0];
+    const payOf = (x, exact)=> x.pays.find(p=> !used.has(x.id+'|'+p.k) && (exact ? Math.abs(amt - p.paid) < 0.005 : near(amt, p.paid)));
+    const take = (x, why)=>{ const p = payOf(x); used.add(x.id+'|'+p.k); r.ok = true; r.line = x; r.pay = p; r.why = why || ''; };
+    // A Bible line for the client that doesn't have this payment in Paid: say what it does have.
+    const lineWhy = x=>{ const l = x.l, fee = x.fees.some(a=> near(amt, a));
+      if(!x.pays.length) return `In the Bible${fee ? ` for ${nbrMoney(amt)}` : ` for ${nbrMoney(l.amount)}`}, but nothing in Paid yet`;
+      if(x.pays.some(p=> near(amt, p.paid))) return 'Paid twice? This amount in Paid is already matched to another payment on these statements';
+      return `In the Bible, but Paid shows ${x.pays.map(p=> nbrMoney(p.paid)).join(' + ')}${fee ? '' : ` (fee ${nbrMoney(l.amount)})`}`; };
+    const where = x=> ` (${[x.l.client, x.l.product, x.l.provider, x.l.month ? nbrYmLabel(x.l.month) : ''].filter(Boolean).join(', ')})`;
     const polKey = String(r.pol||'').toLowerCase().replace(/[^a-z0-9]/g, '');
     if(polKey.length >= 5){
-      const byPol = lines.filter(x=> !used.has(x.id) && x.ref.includes(polKey));
-      if(byPol.length){ const x = pick(byPol.map(y=> ({...y, score:nbrNameScore(toks, y.toks)}))); used.add(x.id); r.ok = true; r.line = x;
-        r.why = x.amts.some(a=> near(amt, a)) ? 'Matched on the policy number' : `Matched on the policy number, but the Bible has ${nbrMoney(x.l.amount)}`; if(!x.amts.some(a=> near(amt, a))) r.ok = false; return; }
+      const byPol = lines.filter(x=> x.ref.includes(polKey)).map(y=> ({...y, score:nbrNameScore(toks, y.toks)}));
+      if(byPol.length){ const x = pick(byPol.filter(y=> payOf(y)).length ? byPol.filter(y=> payOf(y)) : byPol);
+        if(payOf(x)) take(x, 'Matched on the policy number'); else { r.ok = false; r.line = x; r.why = 'Found on the policy number. '+lineWhy(x); }
+        return; }
     }
     if(!toks.size){
-      // No client name on the statement: the advisor and the amount have to single out one line,
-      // or failing that the exact amount (to the penny) on just one line of that kind.
-      const c = fit.filter(x=> nbrStmtAdvSame(r.adv, x.l.adv) && x.amts.some(a=> near(amt, a)));
-      const exact = c.length ? [] : fit.filter(x=> x.amts.some(a=> Math.abs(amt - a) < 0.005));
-      if(c.length===1){ used.add(c[0].id); r.ok = true; r.line = c[0]; r.why = 'Matched on the advisor and amount (no client name on the statement)'; }
-      else if(exact.length===1){ used.add(exact[0].id); r.ok = true; r.line = exact[0]; r.why = 'Matched on the exact amount (no client name on the statement, and the Bible line is under another advisor)'; }
-      else { r.ok = false; r.why = c.length ? `No client name on the statement, and ${c.length} Bible lines for this advisor have this amount` : 'No client name on the statement, and no Bible line for this advisor has this amount'; }
+      // No client name on the statement: the advisor and the amount in Paid have to single out one line,
+      // or failing that the exact amount (to the penny) in Paid on just one line of that kind.
+      const c = fit.filter(x=> nbrStmtAdvSame(r.adv, x.l.adv) && payOf(x));
+      const exact = c.length ? [] : fit.filter(x=> payOf(x, true));
+      if(c.length===1) take(c[0], 'Matched on the advisor and the amount in Paid (no client name on the statement)');
+      else if(exact.length===1) take(exact[0], 'Matched on the exact amount in Paid (no client name on the statement, and the Bible line is under another advisor)');
+      else {
+        r.ok = false;
+        const due = c.length ? [] : fit.filter(x=> nbrStmtAdvSame(r.adv, x.l.adv) && !x.pays.length && x.fees.some(a=> near(amt, a)));
+        if(due.length===1){ r.line = due[0]; r.why = `No client name on the statement. A Bible line for this advisor has this amount but nothing in Paid yet${where(due[0])}`; }
+        else r.why = c.length ? `No client name on the statement, and ${c.length} Bible lines for this advisor have this amount in Paid` : 'No client name on the statement, and no Bible line for this advisor has this amount in Paid';
+      }
       return;
     }
     const named = fit.map(x=> ({...x, score:nbrNameScore(toks, x.toks)})).filter(x=> x.score >= 1);
-    const hit = pick(named.filter(x=> x.amts.some(a=> near(amt, a))));
-    if(hit){ used.add(hit.id); r.ok = true; r.line = hit; r.why = ''; return; }
+    const hit = pick(named.filter(x=> payOf(x)));
+    if(hit){ take(hit); return; }
     r.ok = false;
-    const twice = lines.filter(x=> used.has(x.id) && nbrStmtFits(cat, x.l.product) && nbrNameScore(toks, x.toks) >= 1 && x.amts.some(a=> near(amt, a)));
-    if(twice.length){ r.line = twice[0]; r.why = 'Paid twice? Its Bible line is already matched to another payment on these statements'; return; }
     if(named.length){
-      const best = pick(named.slice()), l = best.l;
-      r.line = best; r.why = `In the Bible, but for ${nbrMoney(l.amount)} (${[l.product, l.provider, l.month ? nbrYmLabel(l.month) : ''].filter(Boolean).join(', ')})${named.length > 1 ? ` · ${named.length} lines for this client` : ''}`;
+      const best = pick(named.filter(x=> x.fees.some(a=> near(amt, a)) || x.pays.some(p=> near(amt, p.paid))).length ? named.filter(x=> x.fees.some(a=> near(amt, a)) || x.pays.some(p=> near(amt, p.paid))) : named.slice());
+      r.line = best; r.why = lineWhy(best) + where(best) + (named.length > 1 ? ` · ${named.length} lines for this client` : '');
     } else {
       const any = lines.some(x=> nbrNameScore(toks, x.toks) >= 2);
       r.why = any ? `No ${NBR_STMT_CATS[cat] ? NBR_STMT_CATS[cat].toLowerCase() : ''} line for this client in the Bible (they have other lines)` : 'No Bible line for this client';
@@ -19381,9 +19399,9 @@ function renderNbrStmts(el){
   const big = flat.filter(r=> !r.small), ok = big.filter(r=> r.ok), bad = big.filter(r=> !r.ok), small = flat.filter(r=> r.small);
   const sum = list=> list.reduce((t, r)=> t + r.amount, 0);
   const list = (show==='ok' ? ok : show==='bad' ? bad : big).slice().sort((a,b)=> (a.ok===b.ok ? 0 : a.ok ? 1 : -1) || Math.abs(b.amount) - Math.abs(a.amount));
-  const lineTxt = r=>{ if(!r.line) return ''; const l = r.line.l, paid = l.datePaid ? `paid ${fmtDateSlash(l.datePaid)}` : n0(l.paid) > 0 ? 'part paid' : 'not marked paid';
+  const lineTxt = r=>{ if(!r.line) return ''; const l = r.line.l, paid = r.pay ? `Paid ${nbrMoney(r.pay.paid)}${r.pay.date ? ' on '+fmtDateSlash(r.pay.date) : ''}` : '';
     return `${esc(l.client||'')} · ${esc([l.product, l.provider].filter(Boolean).join(', '))} · ${nbrMoney(l.amount)}${l.month ? ' · '+esc(nbrYmLabel(l.month)) : ''} · ${esc(l.adv ? nbrAdvName(l.adv) : '')}${l.npw ? ' · <b>NPW</b>' : ''} · <span class="nbr-stmt-why">${paid}</span>`; };
-  const table = list.length ? `<div class="nml-table-wrap nbr-bib-wrap"><table class="nml-table nbr-table nbr-bib-table nbr-stmt-table"><thead><tr><th></th><th>Advisor</th><th>Client</th><th>Provider</th><th>Product</th><th class="num">Payable</th><th>Bible line</th></tr></thead><tbody>
+  const table = list.length ? `<div class="nml-table-wrap nbr-bib-wrap"><table class="nml-table nbr-table nbr-bib-table nbr-stmt-table"><thead><tr><th></th><th>Advisor</th><th>Client</th><th>Provider</th><th>Product</th><th class="num">Payable</th><th>Bible line (Paid)</th></tr></thead><tbody>
       ${list.map(r=> `<tr class="${r.ok ? 'st-ok' : 'st-bad'} ${r.line ? 'nbr-click' : ''}" ${r.line ? `data-nbr-line="${esc(r.line.id)}"` : ''}><td><span class="nbr-stmt-pill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'Matched' : 'Not matched'}</span></td><td>${esc(r.adv)}</td><td class="wrap"><b>${esc(String(r.client).replace(/\|/g, ' & ') || '—')}</b>${r.pol ? `<div class="nbr-stmt-why">Policy ${esc(r.pol)}</div>` : ''}${r.desc ? `<div class="nbr-stmt-why">${esc(r.desc)}</div>` : ''}</td><td>${esc(r.provider)}</td><td>${esc([r.cat, r.type && r.type!=='N/A' ? r.type : ''].filter(Boolean).join(' · '))}</td><td class="num b">${nbrMoney(r.amount)}</td><td class="wrap">${r.ok ? lineTxt(r) : ''}${r.why ? `<div class="nbr-stmt-why">${esc(r.why)}</div>` : ''}</td></tr>`).join('')}
       <tr class="nbr-grand"><td colspan="5">Total</td><td class="num b">${nbrMoney(sum(list))}</td><td></td></tr></tbody></table></div>`
     : `<div class="nml-empty">${sts.length ? (show==='bad' ? 'Everything on this week\'s statements is matched in the Bible. 🎉' : 'Nothing to show.') : `No statements uploaded for ${esc(nbrWeekLabel(wk))} yet. Upload one and it's saved in this week.`}</div>`;
@@ -19400,7 +19418,7 @@ function renderNbrStmts(el){
       <div class="stat-card ${bad.length ? 'warn' : 'good'}"><div class="sv">${bad.length}</div><div class="sl">Not matched · ${nbrMoney(sum(bad))}</div></div>
       <div class="stat-card"><div class="sv">${small.length}</div><div class="sl">Renewals under ${nbrMoney(min)} skipped · ${nbrMoney(sum(small))}</div></div></div>
     <div class="cond-seg nbr-owed-kinds" role="group" aria-label="Which payments">${[['all','All checked', big.length], ['bad','Not matched', bad.length], ['ok','Matched', ok.length]].map(([k, t, n])=> `<button type="button" data-stmt-show="${k}" aria-pressed="${show===k}">${t} <span class="nbr-owed-n">${n}</span></button>`).join('')}</div>` : ''}
-    <p class="field-hint nbr-bib-note">Each payment is matched to a Bible line on the policy number (when it's in the Bible line's Dept / ref), or the client's name, the amount (within £1) and the kind of product: mortgage and ancillary payments to fee lines (Proc Fee, Prod Tfr, Sec Loan…), protection to Life Ins, general insurance to Gen Ins. Green is matched, red has no matching Bible line. Click a row to open its Bible line. The check is made against the Bible as it is now, so adding or fixing a line turns it green.</p>
+    <p class="field-hint nbr-bib-note">Each payment is matched against the Bible's <b>Paid</b> column: the client's Bible line (found on the policy number when it's in Dept / ref, or the client's name) has to have that amount in Paid (within £1) and the kind of product: mortgage and ancillary payments to fee lines (Proc Fee, Prod Tfr, Sec Loan…), protection to Life Ins, general insurance to Gen Ins. Green is matched, red isn't in the Bible's Paid column (it says what the Bible has instead). Click a row to open its Bible line. The check is made against the Bible as it is now, so adding or fixing a line turns it green.</p>
     ${table}`;
   const f = document.getElementById('nbrStmtFile'); f.addEventListener('change', ()=>{ nbrStmtUpload(f.files[0]); f.value = ''; });
   const mi = document.getElementById('nbrStmtMin'); mi.addEventListener('change', ()=>{ const v = Math.max(0, n0(mi.value)); nbrWrite({'config/stmtMin': v || null}).then(()=> renderNbrBible()).catch(e=> toast('Could not save: '+e.message, 'error')); });

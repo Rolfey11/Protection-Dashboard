@@ -8545,6 +8545,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-04b', date:'2026-12-04', items:[ {text:"🛠️ <b>Bible upload</b>: a Bible line that's only there from the Excel Bible (not on an NBR case) now takes the Excel's amount when the Excel has lowered it, instead of keeping the old amount with the difference still to pay.", roles:['admin','management']} ]},
   {id:'2026-12-04a', date:'2026-12-04', items:[ {text:"🛠️ <b>Bible upload</b>: a fee you've lowered in the Excel Bible (e.g. a Mums Fee reduced from £495 to £100 + £295) now takes the Excel's amount, with its rows as the parts, instead of the difference showing as still owed. That's when the Excel clearly has the whole fee: a Comp (or other part) as well as the Initial, or the case has completed. An Initial on its own before completion is still the upfront part, with the rest to come.", roles:['admin','management']} ]},
   {id:'2026-12-03zb', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible</b>: a client fee (Mums, Sols or Val) with a date paid but no amount in Paid (the Excel's PAID column left blank) now counts as paid, not Part-Paid with the whole fee still owed. Banked figures are unchanged (they add up the Paid amounts, as the Excel does).", roles:['admin','management']} ]},
   {id:'2026-12-03za', date:'2026-12-03', items:[ {text:"🛠️ <b>Bible upload</b>: when the Excel's rows for a fee make up the whole fee (e.g. a £100 Initial and a £395 Comp for a £495 Mums Fee), they're now that fee's parts exactly: a payment line on it that isn't one of them (e.g. another client's payment an earlier upload put there) is removed, so the fee no longer shows part of it as owed. The upload's summary says how many were removed.", roles:['admin','management']} ]},
@@ -20318,7 +20319,9 @@ function nbrBibleMatch(it){
       // amount for that part; otherwise the line takes the Excel's amount (not for a fee in parts or one line for several).
       const ra = nbrRound(l.amount), simple = !nbrLineExtraPays(t.l).length && !t.l.covers;
       if(!l.npw && simple && ra > 0){
-        const initial = (t.l.kind || nbrProdKind(t.l.product))==='mums' && ra < n0(t.l.amount) - 0.005;
+        // (Only for a line on an NBR case, or one added by hand: a line that's only here from the Excel Bible takes the Excel's
+        // amount, e.g. a fee the Excel has since lowered.)
+        const initial = (t.l.kind || nbrProdKind(t.l.product))==='mums' && ra < n0(t.l.amount) - 0.005 && (!!t.l.entry || !t.l.inBible);
         const want = initial ? ra : null;
         if(want!==(t.l.bibAmt!=null ? nbrRound(t.l.bibAmt) : null)) set.bibAmt = want;
         if(!initial && Math.abs(ra - n0(t.l.amount)) >= 0.01) set.amount = ra;

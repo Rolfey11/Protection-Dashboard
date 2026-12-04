@@ -4110,6 +4110,7 @@ table thead th, table.nml-table th, table.mini-table th, table.users-table th, t
           <option value="completed">Fully Declined (email sent)</option>
         </select>
       </div>
+      <p id="csRiskHint" class="hidden" style="font-size:13px; margin-top:10px;"></p>
     </div>
     <div class="modal-foot">
       <button class="btn btn-secondary" data-close="changeStatusOverlay">Cancel</button>
@@ -8546,6 +8547,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-04e', date:'2026-12-04', items:[ {text:"✅ <b>Admin: moving a case to On Risk</b>. Change status → On Risk now needs every client's contact details (a phone or email) on the case first, then opens the policies pop-up (policy type, who it covers, commission), the same one advisers fill in, so the case goes on risk with its policies and commission.", roles:['admin']} ]},
   {id:'2026-12-04d', date:'2026-12-04', items:[ {text:"🚫 <b>NPW never NPWs what's been paid</b>: ticking NPW on a Bible line whose upfront part is paid (or ticking it in Add NPW) now marks only the parts not paid yet. The paid part stays Paid and counts as banked.", roles:['admin','management']} ]},
   {id:'2026-12-04c', date:'2026-12-04', items:[ {text:"🚫 <b>Bible: NPW per part</b>. A fee in parts can now have just some parts NPW, as the Excel Bible does row by row (e.g. a Mums Fee's Comp NPW'd while its upfront Initial was paid). The Bible upload sets it from the Excel's NPW column, ticking the whole line only when every row is NPW, so the paid Initial stays Paid and counts as banked. On a Bible line, each payment line has its own NPW tick.", roles:['admin','management']} ]},
   {id:'2026-12-04b', date:'2026-12-04', items:[ {text:"🛠️ <b>Bible upload</b>: a Bible line that's only there from the Excel Bible (not on an NBR case) now takes the Excel's amount when the Excel has lowered it, instead of keeping the old amount with the difference still to pay.", roles:['admin','management']} ]},
@@ -11931,8 +11933,23 @@ function openChangeStatus(lead){
   document.getElementById('csStatus').value = lead.status || 'new';
   document.getElementById('csSubmit').dataset.leadId = lead.id;
   document.getElementById('csSubmit').disabled = false;
+  csRiskHint();
   openModal('changeStatusOverlay');
 }
+/* Admin moving a case to On Risk by hand: the clients' contact details must be on
+   the case first, then the policies, clients and commission pop-up opens (the same
+   one advisers fill in), so the case goes on risk with its policies. */
+function csRiskGate(lead){ return currentUser.role==='admin' && (lead.status||'new')!=='signedup'; }
+function csMissingContacts(lead){ return leadContacts(lead).filter(c=> !String(c.phone||'').trim() && !String(c.email||'').trim()).map(c=> c.name); }
+function csRiskHint(){
+  const lead = LEADS[document.getElementById('csSubmit').dataset.leadId] || {}, el = document.getElementById('csRiskHint'), btn = document.getElementById('csSubmit');
+  const on = document.getElementById('csStatus').value==='signedup' && csRiskGate(lead), miss = on ? csMissingContacts(lead) : [];
+  el.classList.toggle('hidden', !on);
+  el.style.color = miss.length ? 'var(--red)' : 'var(--text-muted)';
+  el.textContent = !on ? '' : miss.length ? `Add the contact details (phone or email) for ${miss.join(' and ')} in the case's Contact box first.` : 'Next you\'ll choose the policies, who each covers and the commission.';
+  btn.textContent = on ? 'Next: policies →' : 'Save';
+}
+document.getElementById('csStatus').addEventListener('change', csRiskHint);
 
 function openEditSource(lead){
   document.getElementById('esClientName').textContent = lead.clientName;
@@ -11979,6 +11996,13 @@ document.getElementById('csSubmit').addEventListener('click', function(){
   if(!lead || !canChangeStatus(lead)) return;
   const newStatus = document.getElementById('csStatus').value;
   if(newStatus === (lead.status||'new')){ toast("That's already the current status.",'error'); return; }
+  if(newStatus==='signedup' && csRiskGate(lead)){
+    const miss = csMissingContacts(lead);
+    if(miss.length){ toast(`Add the contact details for ${miss.join(' and ')} before moving the case to On Risk.`,'error'); return; }
+    closeModal('changeStatusOverlay');
+    openSignup(leadId, 'manual', ['terms','underwriting'].includes(lead.status) ? 'nowonrisk' : 'onrisk', lead.commission!=null ? lead.commission : null);
+    return;
+  }
   const btn = this;
   btn.disabled = true;
   logAudit(leadId, {
@@ -14328,7 +14352,8 @@ function openSignup(leadId, actionKind, mode='onrisk', commission=null){
 let spThanksCard = '';
 document.getElementById('signupSubmit').addEventListener('click', function(){
   const leadId = this.dataset.leadId, mode = this.dataset.mode;
-  const label = ACTION_LABELS[this.dataset.actionKind] || 'Contact';
+  const manual = this.dataset.actionKind==='manual';
+  const label = manual ? `Manually moved by ${currentUser.name}` : ACTION_LABELS[this.dataset.actionKind] || 'Contact';
   // Every policy needs a type, at least one client and its commission; at least one policy overall.
   let bad = false, badComm = false;
   spRows.forEach(r=>{ if(r.lock) return; r.bad = !(r.type && r.clients.length); r.badComm = r.st!=='dec' && (r.comm==='' || r.comm==null || isNaN(r.comm) || Number(r.comm) < 0); if(r.bad) bad = true; if(r.badComm) badComm = true; });
@@ -14378,10 +14403,10 @@ document.getElementById('signupSubmit').addEventListener('click', function(){
   }
   btn.disabled = true;
   // The history: one entry for what went on risk, one for what went to underwriting (and anything not going ahead).
-  const pre = mode==='nowonrisk' ? '' : `${label} - `, date = fmtDateSlash(now), updates = {}, add = (entry, k)=>{ updates[`leads/${leadId}/audit/${uidShort()+(now+k).toString(36)}`] = {...entry, ...by, at:now+k}; };
+  const pre = mode==='nowonrisk' && !manual ? '' : `${label} - `, date = fmtDateSlash(now), updates = {}, add = (entry, k)=>{ updates[`leads/${leadId}/audit/${uidShort()+(now+k).toString(36)}`] = {...entry, ...by, at:now+k}; };
   const goneTxt = gone.length ? ` - Not going ahead: ${policiesText(gone)}` : '';
-  if(newUw.length) add({type:'underwriting', via:this.dataset.actionKind||null, text:`${pre}Submitted to Underwriting - ${date} - Commission ${sumOf(newUw)} pending - Policies: ${policiesText(newUw)}`}, 0);
-  if(newRisk.length) add({type:'signup', via:this.dataset.actionKind||null, text:`${newUw.length ? '' : pre}${mode==='nowonrisk' && pot==='terms' ? 'Terms accepted - On Risk' : 'Sign Up (On Risk)'} - ${date} - Commission ${sumOf(newRisk)} - Policies: ${policiesText(newRisk)}${allRisk ? '' : ' (part of the case)'}${goneTxt}`}, 1);
+  if(newUw.length) add({type:'underwriting', via:manual ? null : this.dataset.actionKind||null, text:`${pre}Submitted to Underwriting - ${date} - Commission ${sumOf(newUw)} pending - Policies: ${policiesText(newUw)}`}, 0);
+  if(newRisk.length) add({type:'signup', via:manual ? null : this.dataset.actionKind||null, text:`${newUw.length ? '' : pre}${mode==='nowonrisk' && pot==='terms' ? 'Terms accepted - On Risk' : 'Sign Up (On Risk)'} - ${date} - Commission ${sumOf(newRisk)} - Policies: ${policiesText(newRisk)}${allRisk ? '' : ' (part of the case)'}${goneTxt}`}, 1);
   else if(gone.length) add({type:'edit', text:`Not going ahead - ${policiesText(gone)}`}, 1);
   if(newDec.length) add({type:'edit', text:`Declined - ${date} - ${policiesText(newDec)}${allDec ? '' : ' (part of the case)'}`}, 2);
   Object.entries({status, commission:total, policies, ...CLEAR_CALLBACK}).forEach(([k,v])=> updates[`leads/${leadId}/${k}`] = v);

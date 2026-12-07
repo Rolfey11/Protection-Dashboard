@@ -8562,6 +8562,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-07j', date:'2026-12-07', items:[ {text:"🧑‍🤝‍🧑 <b>Duplicate advisors</b>: an advisor listed twice with a surname added (e.g. \"Tara Bloom\" and \"Tara Bloom Rana\") is now flagged on <b>Advisors &amp; upload</b>, like \"Arbin\" / \"Arbin Gurung\" were. Open the one to remove and use <b>Merge into…</b>: their cases, NPWs and Bible lines move across and the old name is kept as a code, so later uploads go to the right advisor.", roles:['admin','management']} ]},
   {id:'2026-12-07i', date:'2026-12-07', items:[ {text:"↩ <b>Commission Statements: clawbacks</b>. <b>Confirm clawback</b> is only offered against the client's lines of the same kind of product: a protection clawback only their Life Ins lines, general insurance only Gen Ins, never a mortgage fee or a Mums Fee. If they have no line of that kind, the row says so.", roles:['admin','management']} ]},
   {id:'2026-12-07h', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: <b>Match</b> only offers Bible lines of the same kind of product: general insurance only Gen Ins lines, protection only Life Ins, mortgages and loans only fee lines (Proc Fee, Prod Tfr, Remo…), never a Mums Fee or other client fee.", roles:['admin','management']} ]},
   {id:'2026-12-07g', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: a red row only offers Bible lines to <b>Match</b> when the client's name is the same or similar and the amount in Paid is similar (within 15%). Lines for other clients aren't offered, nor are any when the statement has no client name. <b>No match: add to the Bible</b> adds a Bible line for the payment from the statement's details (client, advisor, provider, product, policy number, the amount as the fee and Paid, dated today); Undo removes it.", roles:['admin','management']} ]},
@@ -18164,7 +18165,11 @@ function nbrLikelySame(id){
   const o = nbrAdvs(true).find(x=>{
     if(x.id===id || (x.office==='C') !== (a.office==='C')) return false;
     const xn = String(x.name||'').trim().toLowerCase(), xf = xn.split(/\s+/)[0], xc = nbrAdvCodes(x).map(c=> c.toLowerCase());
-    return (n && (xf===n || xc.includes(n))) || (xn && (first===xn || codes.includes(xn))) || (n!==xn && first && first===xf && (n.split(/\s+/).length===1 || xn.split(/\s+/).length===1));
+    // Same first name and every word of the shorter name is in the longer one: "Arbin" / "Arbin Gurung",
+    // "Tara Bloom" / "Tara Bloom Rana" (a surname added). "Sam Smith" / "Sam Jones" are different people.
+    const aw = n.split(/\s+/), xw = xn.split(/\s+/), [sw, lw] = aw.length <= xw.length ? [aw, xw] : [xw, aw];
+    const within = n!==xn && first && first===xf && sw.every(w=> lw.includes(w));
+    return (n && (xf===n || xc.includes(n))) || (xn && (first===xn || codes.includes(xn))) || within;
   });
   return o ? o.id : '';
 }

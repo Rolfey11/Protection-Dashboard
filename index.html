@@ -14,7 +14,10 @@
 <link rel="preconnect" href="https://protection-dashboard-6aa9a-default-rtdb.europe-west1.firebasedatabase.app">
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com">
 <link rel="preconnect" href="https://securetoken.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- The fonts load without holding up the page: it shows in the system font for a moment, then swaps. -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 
 <!-- ============================================================
      FIREBASE SDKs (compat build — Realtime Database)
@@ -1104,6 +1107,7 @@ table.nbr-m-tbl th, table.nbr-m-tbl td, .ask-tbl th, .ask-tbl td{text-align:cent
 .nbr-stmt-why.diff{color:var(--amber); font-weight:600;}
 .nbr-stmt-cands{margin-top:6px; font-size:12px; display:flex; flex-direction:column; gap:4px;}
 .nbr-stmt-cands .btn{padding:2px 10px; font-size:11.5px; margin-left:6px;}
+.nbr-adv-del{margin-left:6px; font-size:12px; color:var(--red);}
 .nbr-owed-kinds{margin:0 0 12px; flex-wrap:wrap;}.nbr-owed-n{display:inline-block; min-width:20px; padding:0 6px; margin-left:4px; border-radius:10px; background:rgba(0,0,0,.08); font-size:11px; font-weight:700;}
 .nbr-owed-kinds button[aria-pressed="true"] .nbr-owed-n{background:rgba(255,255,255,.25);}.nbr-owed-prov{color:var(--text-muted);}
 .nbr-exp{position:relative;}
@@ -8562,6 +8566,11 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-07l', date:'2026-12-07', items:[ {text:"⚡ <b>Faster Bible</b>: All lines opens two to three times quicker on a big Bible. The filter lists under each column heading now fill in when you point at or click one, instead of all 22 being rebuilt on every redraw, and Commission Statements don't re-check a statement unless something has changed.", roles:['admin','management']},
+    {text:"⚡ The page shows sooner on a slow connection: it no longer waits for the fonts to download before drawing."},
+    {text:"🔒 <b>Notifications are protected</b> (once the updated Firebase rules are published): a colleague can add one and mark their own as read, but can no longer change or delete other people's.", roles:['management']} ]},
+  {id:'2026-12-07k', date:'2026-12-07', items:[ {text:"🗑 <b>Advisors &amp; upload</b>: a <b>Delete</b> button next to each advisor's name. If they have figures it says what is deleted with them first, and if they look like the same person as another advisor it offers to <b>merge</b> instead, which keeps their figures.", roles:['admin','management']} ]},
+  {id:'2026-12-07j', date:'2026-12-07', items:[ {text:"🧑‍🤝‍🧑 <b>Duplicate advisors</b>: an advisor listed twice with a surname added (e.g. \"Tara Bloom\" and \"Tara Bloom Rana\") is now flagged on <b>Advisors &amp; upload</b>, like \"Arbin\" / \"Arbin Gurung\" were. Open the one to remove and use <b>Merge into…</b>: their cases, NPWs and Bible lines move across and the old name is kept as a code, so later uploads go to the right advisor.", roles:['admin','management']} ]},
   {id:'2026-12-07i', date:'2026-12-07', items:[ {text:"↩ <b>Commission Statements: clawbacks</b>. <b>Confirm clawback</b> is only offered against the client's lines of the same kind of product: a protection clawback only their Life Ins lines, general insurance only Gen Ins, never a mortgage fee or a Mums Fee. If they have no line of that kind, the row says so.", roles:['admin','management']} ]},
   {id:'2026-12-07h', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: <b>Match</b> only offers Bible lines of the same kind of product: general insurance only Gen Ins lines, protection only Life Ins, mortgages and loans only fee lines (Proc Fee, Prod Tfr, Remo…), never a Mums Fee or other client fee.", roles:['admin','management']} ]},
   {id:'2026-12-07g', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: a red row only offers Bible lines to <b>Match</b> when the client's name is the same or similar and the amount in Paid is similar (within 15%). Lines for other clients aren't offered, nor are any when the statement has no client name. <b>No match: add to the Bible</b> adds a Bible line for the payment from the statement's details (client, advisor, provider, product, policy number, the amount as the fee and Paid, dated today); Undo removes it.", roles:['admin','management']} ]},
@@ -17200,7 +17209,12 @@ const nbrPad = n=> String(n).padStart(2,'0');
 function n0(v){ if(typeof v==='number') return isFinite(v) ? v : 0; const x = parseFloat(String(v==null ? '' : v).replace(/[£,\s]/g,'')); return isFinite(x) ? x : 0; }
 function nbrRound(v){ return Math.round(n0(v)*100)/100; }
 const NBR_NUM = new Intl.NumberFormat('en-GB', {minimumFractionDigits:2, maximumFractionDigits:2});
-function nbrMoney(v){ const x = nbrRound(v); return (x<0 ? '-£' : '£') + NBR_NUM.format(Math.abs(x)); }
+const NBR_MONEY_MEMO = new Map(), NBR_COLL = new Intl.Collator().compare; // NBR_COLL(a, b) is a.localeCompare(b), much faster in a big sort
+function nbrMoney(v){
+  const x = nbrRound(v); let t = NBR_MONEY_MEMO.get(x);
+  if(t===undefined){ t = (x<0 ? '-£' : '£') + NBR_NUM.format(Math.abs(x)); if(NBR_MONEY_MEMO.size > 50000) NBR_MONEY_MEMO.clear(); NBR_MONEY_MEMO.set(x, t); }
+  return t;
+}
 function nbrMoneyCell(v){ return nbrRound(v) ? nbrMoney(v) : '<span class="nbr-zero">–</span>'; }
 function nbrPct(a, b){ return b ? (Math.round(a/b*1000)/10).toFixed(1)+'%' : '–'; }
 function nbrYm(y, m){ return `${y}-${nbrPad(m)}`; }
@@ -18024,9 +18038,8 @@ function openNbrLine(id, opts={}){
   const l = id ? (NBR_BIB[id] || {}) : {month: nbrThisYm(), adv: nbrUI.bibAdv || ''};
   if(id && !NBR_BIB[id]) return;
   // A fee in parts: say so at the top (the Amount box is the whole fee, the row clicked may be one part of it).
-  const feeParts = id ? nbrLineParts(l) : [], owedNow = feeParts.reduce((t, x)=> t + x.outstanding, 0);
+  const feeParts = id ? nbrLineParts(l) : [];
   let hi = -1; if(opts.partAmt!=null){ hi = feeParts.findIndex(x=> Math.abs(x.amount - opts.partAmt) < 0.01 && x.outstanding >= 0.01); if(hi < 0) hi = feeParts.findIndex(x=> Math.abs(x.amount - opts.partAmt) < 0.01); }
-  const partName = (x, i)=> x.part || `Part ${i + 1}`;
   const feeBox = feeParts.length > 1 ? `<div class="nbr-fee-box" id="blFeeBox">${nbrFeeBoxInner(l, feeParts, hi)}</div>` : '';
   // The client's other Bible lines (same advisor and client), so the whole case can be seen from here.
   const tk = nbrNameToks(l.client), ck = nbrClientKey(l.client);
@@ -18164,7 +18177,11 @@ function nbrLikelySame(id){
   const o = nbrAdvs(true).find(x=>{
     if(x.id===id || (x.office==='C') !== (a.office==='C')) return false;
     const xn = String(x.name||'').trim().toLowerCase(), xf = xn.split(/\s+/)[0], xc = nbrAdvCodes(x).map(c=> c.toLowerCase());
-    return (n && (xf===n || xc.includes(n))) || (xn && (first===xn || codes.includes(xn))) || (n!==xn && first && first===xf && (n.split(/\s+/).length===1 || xn.split(/\s+/).length===1));
+    // Same first name and every word of the shorter name is in the longer one: "Arbin" / "Arbin Gurung",
+    // "Tara Bloom" / "Tara Bloom Rana" (a surname added). "Sam Smith" / "Sam Jones" are different people.
+    const aw = n.split(/\s+/), xw = xn.split(/\s+/), [sw, lw] = aw.length <= xw.length ? [aw, xw] : [xw, aw];
+    const within = n!==xn && first && first===xf && sw.every(w=> lw.includes(w));
+    return (n && (xf===n || xc.includes(n))) || (xn && (first===xn || codes.includes(xn))) || within;
   });
   return o ? o.id : '';
 }
@@ -18222,8 +18239,14 @@ function openNbrAdvisor(id){
 /* Delete an advisor. One with figures goes with all of them (their NBR cases, NPWs and Bible lines), after a warning
    with the counts; keeping the figures is "untick Active" or Merge instead. Returns false if they change their mind. */
 const nbrAdvHasData = id=> Object.values(NBR_ENT).some(e=> e && e.adv===id) || Object.values(NBR_BIB_ALL).some(l=> l && l.adv===id) || Object.values(NBR_NPW).some(x=> x && x.adv===id);
-function nbrDeleteAdvisor(id){
+function nbrDeleteAdvisor(id, opts={}){
   const a = NBR_ADV[id] || {}, name = a.name || 'this advisor';
+  // The same person listed twice: Merge keeps their figures, Delete loses them.
+  const same = nbrLikelySame(id), hasData = nbrAdvHasData(id);
+  if(same && hasData){
+    if(confirm(`${name} looks like the same person as ${nbrAdvName(same)}.\n\nTo keep ${name}'s figures, press OK to open ${name} and merge them into ${nbrAdvName(same)} instead. Press Cancel to carry on deleting.`)){ openNbrAdvisor(id); return Promise.resolve(); }
+  }
+  if(opts.ask && !hasData && !confirm(`Delete ${name}?`)) return Promise.resolve();
   const ents = Object.keys(NBR_ENT).filter(k=> NBR_ENT[k] && NBR_ENT[k].adv===id), npws = Object.keys(NBR_NPW).filter(k=> NBR_NPW[k] && NBR_NPW[k].adv===id);
   const lines = Object.keys(NBR_BIB_ALL).filter(k=> NBR_BIB_ALL[k] && NBR_BIB_ALL[k].adv===id), paid = lines.reduce((t, k)=> t + nbrLinePaidTotal(NBR_BIB_ALL[k]), 0);
   const pl = (n, w)=> `${n} ${w}${n===1 ? '' : 's'}`;
@@ -18985,10 +19008,16 @@ function nbrBibRows(l){
   });
 }
 // The lines' rows the top filters leave (Status is a row's own status).
+let nbrBibBaseMemo = {key:'', rows:null};
 function nbrBibBaseRows(){
   const f = nbrUI, st = f.bibStatus, q = f.bibSearch;
-  return nbrBibBase().flatMap(nbrBibRows).filter(r=> (!st || r.st===st)
+  // Kept until the data or one of the top filters changes: redrawing (Show more, a column filter, coming back to the tab) reuses it.
+  const key = [nbrVer, nbrToday(), f.bibFY, f.bibMonth, f.bibAdv, f.bibProduct, st, q].join('\u0001');
+  if(nbrBibBaseMemo.key===key && nbrBibBaseMemo.rows) return nbrBibBaseMemo.rows;
+  const rows = nbrBibBase().flatMap(nbrBibRows).filter(r=> (!st || r.st===st)
     && (q || !f.bibFY || f.bibFY==='none' || (r.month ? nbrYrOf(r.month) : '')===f.bibFY) && (q || !f.bibMonth || r.month===f.bibMonth));
+  nbrBibBaseMemo = {key, rows};
+  return rows;
 }
 const nbrColMonth = d=> /^\d{4}-\d{2}/.test(d||'') ? nbrYmLabel(String(d).slice(0,7)) : NBR_BLANK;
 const nbrColMoney = v=> v==null || v==='' ? NBR_BLANK : nbrMoney(v);
@@ -19025,14 +19054,15 @@ const NBR_BIB_COLS = [
   ['owed', 'Outstanding', r=> [r.owed < 0.01 ? 'None' : nbrMoney(r.owed)], 'money', r=> `<td class="num ${r.st==='part' ? 'nbr-owed' : ''}">${r.st==='npw' ? '<span class="nbr-zero">–</span>' : nbrMoneyCell(r.owed)}</td>`, 'num'],
 ];
 function nbrBibColSort(kind){
-  const key = v=> v===NBR_BLANK || v==='Not paid' || v==='None' ? -Infinity : kind==='money' ? n0(String(v).replace(/[£,]/g, '')) : kind==='ym' ? (()=>{ const m = String(v).match(/^(\w{3})\w* (\d{4})$/); return m ? +m[2]*12 + NBR_MONTHS.indexOf(m[1]) : 0; })() : 0;
-  return (a, b)=> (key(a) - key(b)) || String(a).localeCompare(String(b));
+  const raw = v=> v===NBR_BLANK || v==='Not paid' || v==='None' ? -Infinity : kind==='money' ? n0(String(v).replace(/[£,]/g, '')) : kind==='ym' ? (()=>{ const m = String(v).match(/^(\w{3})\w* (\d{4})$/); return m ? +m[2]*12 + NBR_MONTHS.indexOf(m[1]) : 0; })() : 0;
+  // Each value's sort key is worked out once, not on every comparison.
+  const memo = new Map(), key = v=>{ let k = memo.get(v); if(k===undefined){ k = raw(v); memo.set(v, k); } return k; };
+  return (a, b)=>{ const x = key(a), y = key(b); return (x===y ? 0 : x - y) || NBR_COLL(String(a), String(b)); };
 }
 function nbrBibColPass(r, except){
   const cf = nbrUI.bibCol || {};
   return NBR_BIB_COLS.every(([k,, val])=> k===except || !cf[k] || val(r).includes(cf[k]));
 }
-function nbrBibFiltered(){ return nbrBibBaseRows().filter(r=> nbrBibColPass(r)); }
 function nbrBibBase(){
   const f = nbrUI, q = f.bibSearch.toLowerCase();
   return Object.entries(NBR_BIB).filter(([,l])=>{
@@ -19493,6 +19523,17 @@ function nbrStmtClawUndo(stId, i, clawId){
   if(c.clawOf && NBR_BIB[c.clawOf] && NBR_BIB[c.clawOf].clawback && NBR_BIB[c.clawOf].clawback.line===clawId) up[`bible/${c.clawOf}/clawback`] = null;
   nbrWrite(up).then(()=> toast('Clawback undone.', 'success')).catch(e=> toast('Could not undo: '+e.message, 'error'));
 }
+// A statement's check, kept until the Bible (or anything else in New Business) or the statement itself changes,
+// so redrawing the page (a filter, the week list, another colleague's change elsewhere) doesn't run it again.
+const nbrStmtMemo = new Map();
+function nbrStmtChecked(st){
+  const src = (NBR_STMTS || {})[st.id], m = nbrStmtMemo.get(st.id);
+  if(m && m.src===src && m.ver===nbrVer) return m.out;
+  const out = nbrStmtCheck(st);
+  if(nbrStmtMemo.size > 80) nbrStmtMemo.clear();
+  nbrStmtMemo.set(st.id, {src, ver:nbrVer, out});
+  return out;
+}
 // Read the statement: the columns are found by their headings (Advisor, Client, Provider, Policy category, Product type, Payable).
 function nbrStmtParse(aoa){
   const norm = v=> String(v==null ? '' : v).replace(/^﻿/, '').trim().toLowerCase().replace(/[^a-z]/g, '');
@@ -19542,7 +19583,7 @@ function renderNbrStmts(el){
   const arch = nbrUI.stmWeek < thisWk; nbrUI.stmArch = arch;
   const wk = nbrUI.stmWeek, show = nbrUI.stmShow || 'all', min = nbrStmtMin();
   const sts = all.filter(x=> x.week===wk).sort((a,b)=> (a.at||0) - (b.at||0));
-  const checked = sts.map(st=> ({st, rows:nbrStmtCheck(st)}));
+  const checked = sts.map(st=> ({st, rows:nbrStmtChecked(st)}));
   const flat = checked.flatMap(c=> c.rows.map(r=> ({...r, st:c.st})));
   const big = flat.filter(r=> !r.small), ok = big.filter(r=> r.ok), bad = big.filter(r=> !r.ok), small = flat.filter(r=> r.small);
   const sum = list=> list.reduce((t, r)=> t + r.amount, 0);
@@ -19706,14 +19747,19 @@ function renderNbrBible(){
   if(!nbrUI.bibFY || (nbrUI.bibFY!=='none' && !fys.includes(nbrUI.bibFY))) nbrUI.bibFY = nbrYrOf(nbrThisYm());
   const fy = nbrUI.bibFY, fyMonths = fy==='none' ? [] : nbrYrMonths(fy);
   // One row per Excel Bible row: a line with payment lines is a row per part.
-  const lines = nbrBibFiltered().sort((a,b)=> (a.l.month||'').localeCompare(b.l.month||'') || nbrAdvName(a.l.adv).localeCompare(nbrAdvName(b.l.adv)) || (a.l.client||'').localeCompare(b.l.client||'') || String(a.id).localeCompare(String(b.id)) || a.i - b.i);
-  // Column filters: each list has the values in the lines the other filters leave, with how many.
+  // The rows are built once and used for both the table and the column filters' lists.
   const cf = nbrUI.bibCol || (nbrUI.bibCol = {}), base = nbrBibBaseRows(), colOn = Object.values(cf).some(Boolean);
-  const colFilterRow = `<tr class="nbr-colf">${NBR_BIB_COLS.map(([k, label, val, kind])=>{
-    const n = {}; base.forEach(r=>{ if(!nbrBibColPass(r, k)) return; val(r).forEach(v=>{ n[v] = (n[v]||0) + 1; }); });
+  const advNames = new Map(), advN = id=>{ let n = advNames.get(id); if(n===undefined){ n = nbrAdvName(id); advNames.set(id, n); } return n; };
+  const lines = (colOn ? base.filter(r=> nbrBibColPass(r)) : base.slice()).sort((a,b)=> NBR_COLL(a.l.month||'', b.l.month||'') || NBR_COLL(advN(a.l.adv), advN(b.l.adv)) || NBR_COLL(a.l.client||'', b.l.client||'') || NBR_COLL(String(a.id), String(b.id)) || a.i - b.i);
+  // Column filters: each list has the values in the lines the other filters leave, with how many.
+  // A list is only filled in when its box is about to be used (pointed at, pressed or tabbed to): 22 lists with
+  // thousands of values each would otherwise be rebuilt, and laid out by the browser, on every redraw.
+  const colOptions = k=>{ const [, , val, kind] = NBR_BIB_COLS.find(c=> c[0]===k);
+    const n = {}; base.forEach(r=>{ if(colOn && !nbrBibColPass(r, k)) return; val(r).forEach(v=>{ n[v] = (n[v]||0) + 1; }); });
     if(cf[k] && !n[cf[k]]) n[cf[k]] = 0;
-    const opts = Object.keys(n).sort(nbrBibColSort(kind));
-    return `<th class="${cf[k] ? 'colf-on' : ''}"><select data-bib-col="${k}" aria-label="Filter ${esc(label)}" class="${cf[k] ? 'on' : ''}" title="${cf[k] ? esc(label+': '+cf[k]) : 'Filter '+esc(label)}"><option value="">All</option>${opts.map(v=> `<option value="${esc(v)}" ${v===cf[k] ? 'selected' : ''}>${esc(v)} (${n[v]})</option>`).join('')}</select></th>`; }).join('')}</tr>`;
+    return `<option value="">All</option>${Object.keys(n).sort(nbrBibColSort(kind)).map(v=> `<option value="${esc(v)}" ${v===cf[k] ? 'selected' : ''}>${esc(v)} (${n[v]})</option>`).join('')}`; };
+  const colFilterRow = `<tr class="nbr-colf">${NBR_BIB_COLS.map(([k, label])=>
+    `<th class="${cf[k] ? 'colf-on' : ''}"><select data-bib-col="${k}" aria-label="Filter ${esc(label)}" class="${cf[k] ? 'on' : ''}" title="${cf[k] ? esc(label+': '+cf[k]) : 'Filter '+esc(label)}"><option value="">All</option>${cf[k] ? `<option value="${esc(cf[k])}" selected>${esc(cf[k])}</option>` : ''}</select></th>`).join('')}</tr>`;
   const by = {}; lines.forEach(r=>{ const s = r.st; (by[s] || (by[s] = {n:0, amt:0, paid:0, owed:0})); by[s].n++; by[s].amt += n0(r.amount); by[s].paid += n0(r.paid); by[s].owed += r.owed; });
   const products = [...new Set(Object.values(NBR_BIB).map(l=> l && l.product).filter(Boolean))].sort();
   const noMonth = Object.values(NBR_BIB).some(l=> l && !l.month), noAdv = Object.values(NBR_BIB).some(l=> l && !l.adv);
@@ -19775,8 +19821,11 @@ function renderNbrBible(){
   expBtn.addEventListener('click', e=>{ e.stopPropagation(); const open = expMenu.classList.toggle('hidden')===false; expBtn.setAttribute('aria-expanded', open); });
   expMenu.addEventListener('click', e=>{ const b = e.target.closest('[data-bib-exp]'); if(!b) return; expMenu.classList.add('hidden'); expBtn.setAttribute('aria-expanded', false);
     nbrExportBible(b.dataset.bibExp==='all' ? Object.entries(NBR_BIB).filter(([,l])=> l).map(([id, l])=> ({id, ...l})).flatMap(nbrBibRows) : lines, b.dataset.bibExp==='all'); });
-  el.querySelectorAll('[data-bib-col]').forEach(sel=> sel.addEventListener('change', ()=>{ nbrUI.bibCol[sel.dataset.bibCol] = sel.value; nbrUI.bibShown = NBR_PAGE; renderNbrBible();
-    const again = document.querySelector(`[data-bib-col="${sel.dataset.bibCol}"]`); if(again) again.focus(); }));
+  el.querySelectorAll('[data-bib-col]').forEach(sel=>{
+    const fill = ()=>{ if(sel.dataset.filled) return; sel.dataset.filled = '1'; sel.innerHTML = colOptions(sel.dataset.bibCol); };
+    ['pointerenter','pointerdown','mousedown','touchstart','focus','keydown'].forEach(ev=> sel.addEventListener(ev, fill, {passive:true}));
+    sel.addEventListener('change', ()=>{ nbrUI.bibCol[sel.dataset.bibCol] = sel.value; nbrUI.bibShown = NBR_PAGE; renderNbrBible();
+      const again = document.querySelector(`[data-bib-col="${sel.dataset.bibCol}"]`); if(again) again.focus(); }); });
   const cc = document.getElementById('nbrColClear'); if(cc) cc.addEventListener('click', ()=>{ nbrUI.bibCol = {}; nbrUI.bibShown = NBR_PAGE; renderNbrBible(); });
   const more = document.getElementById('nbrBibMore'); if(more) more.addEventListener('click', ()=>{ nbrUI.bibShown += NBR_PAGE; renderNbrBible(); });
   nbrBindBibViews(el);
@@ -19810,7 +19859,7 @@ function renderNbrSetup(){
         <div class="nbr-card-head"><h2>Advisors</h2><button type="button" class="btn btn-primary btn-sm" id="nbrAddAdv">+ Add advisor</button></div>
         ${advs.some(a=> a.office==='C') ? '' : `<div class="nbr-callout nbr-callout-soft">Commercial: Mitch Atkins and Joanne Currie each have a Commercial NBR. <button type="button" class="btn btn-secondary btn-sm" id="nbrComSetup">Add their Commercial NBRs</button> Then upload each Commercial NBR below and choose "… (Commercial)" for it.</div>`}
         ${advs.length ? `<table class="nml-table nbr-table"><thead><tr><th>Name</th><th>Bible code(s)</th><th>Office</th><th>Dashboard login</th><th class="num">NBR cases</th><th class="num">Bible lines</th><th></th></tr></thead><tbody>
-          ${advs.map(a=> `<tr class="nbr-click ${a.active===false ? 'nbr-inactive' : ''}" data-nbr-adv="${esc(a.id)}"><td><b>${esc(a.name)}</b>${a.active===false ? ' <span class="nbr-tag">inactive</span>' : ''}${nbrLikelySame(a.id) ? ` <span class="nbr-tag nbr-tag-warn" title="Open it and use Merge if it's the same person">same person as ${esc(nbrAdvName(nbrLikelySame(a.id)))}?</span>` : ''}</td><td>${esc(a.codes||'—')}</td><td>${esc((NBR_OFFICES.find(o=> o[0]===a.office)||['','—'])[1])}</td><td>${(()=>{ const uid = a.userId || Object.keys(USERS).find(u=> nbrAdvForUser(u)===a.id); return uid && USERS[uid] ? esc(USERS[uid].name) + (a.userId ? '' : ' <span class="nbr-tag">same name</span>') : '<span class="nbr-zero">–</span>'; })()}</td><td class="num">${count(a.id)}</td><td class="num">${bcount(a.id)}</td><td><button type="button" class="linkish">Edit</button></td></tr>`).join('')}
+          ${advs.map(a=> `<tr class="nbr-click ${a.active===false ? 'nbr-inactive' : ''}" data-nbr-adv="${esc(a.id)}"><td><b>${esc(a.name)}</b>${a.active===false ? ' <span class="nbr-tag">inactive</span>' : ''}${nbrLikelySame(a.id) ? ` <span class="nbr-tag nbr-tag-warn" title="Open it and use Merge if it's the same person">same person as ${esc(nbrAdvName(nbrLikelySame(a.id)))}?</span>` : ''} <button type="button" class="linkish nbr-adv-del" data-nbr-adv-del="${esc(a.id)}" aria-label="Delete ${esc(a.name)}" title="Delete ${esc(a.name)}">Delete</button></td><td>${esc(a.codes||'—')}</td><td>${esc((NBR_OFFICES.find(o=> o[0]===a.office)||['','—'])[1])}</td><td>${(()=>{ const uid = a.userId || Object.keys(USERS).find(u=> nbrAdvForUser(u)===a.id); return uid && USERS[uid] ? esc(USERS[uid].name) + (a.userId ? '' : ' <span class="nbr-tag">same name</span>') : '<span class="nbr-zero">–</span>'; })()}</td><td class="num">${count(a.id)}</td><td class="num">${bcount(a.id)}</td><td><button type="button" class="linkish">Edit</button></td></tr>`).join('')}
         </tbody></table>` : '<div class="nml-empty">No advisors yet. Add them here, or upload an advisor\'s NBR or the Bible and they\'re added for you.</div>'}
       </section>
       <section class="nbr-card">
@@ -19863,6 +19912,8 @@ function renderNbrSetup(){
     </div>`;
   if(nbrUI.upload) renderNbrUpload();
   document.getElementById('nbrAddAdv').addEventListener('click', ()=> openNbrAdvisor(null));
+  // Delete next to an advisor's name (the row itself opens the advisor).
+  el.querySelectorAll('[data-nbr-adv-del]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); nbrDeleteAdvisor(b.dataset.nbrAdvDel, {ask:true}); }));
   const comBtn = document.getElementById('nbrComSetup'); if(comBtn) comBtn.addEventListener('click', nbrSetupCommercial);
   document.getElementById('nbrUpNbr').addEventListener('change', e=>{ const fs = [...e.target.files]; e.target.value = ''; if(fs.length) nbrStartUpload(fs, 'nbr'); });
   document.getElementById('nbrUpBible').addEventListener('change', e=>{ const fs = [...e.target.files]; e.target.value = ''; if(fs.length) nbrStartUpload(fs, 'bible'); });

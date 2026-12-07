@@ -1093,6 +1093,7 @@ table.nbr-m-tbl th, table.nbr-m-tbl td, .ask-tbl th, .ask-tbl td{text-align:cent
 .nbr-stmt-up input[type=number]{width:70px !important; display:inline-block; padding:4px 6px; margin:0 2px;}
 .nbr-stmt-up > label:not(.btn){font-size:13px; color:var(--text-muted); display:inline-flex; align-items:center; gap:6px;}
 .nbr-stmt-up select{width:auto;}
+.nbr-stmt-wkmode{margin:0;}.nbr-stmt-wkmode button{padding:6px 12px; font-size:13px;}
 .nbr-stmt-file{display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:13px; color:var(--text-muted); margin:6px 0;}
 .nbr-stmt-table tr.st-ok td{background:var(--green-bg);}
 .nbr-stmt-table tr.st-bad td{background:var(--red-bg);}
@@ -8561,6 +8562,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-07e', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: an <b>Archive</b> tab next to the Week list has every earlier week this year (newest first), so you can look back, upload to or delete a past week. The page always opens on this week.", roles:['admin','management']} ]},
   {id:'2026-12-07d', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements: fees</b>. A posting described as a fee (e.g. a CCL Fee) or a Misc Posting shows as <b>Fee</b> rather than a clawback or a payment to match. Use <b>Confirm fee</b> once it's checked and it turns green (Undo to reverse).", roles:['admin','management']} ]},
   {id:'2026-12-07c', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: the Week list now has this week at the top, then earlier weeks with statements (newest first), then the weeks ahead.", roles:['admin','management']} ]},
   {id:'2026-12-07b', date:'2026-12-07', items:[ {text:"↩ <b>Commission Statements: insurer clawbacks</b>. A minus payment is treated as a clawback. If the Bible already has a Clawback line for the client with that amount it's green. If not, the client's Bible lines are listed with a <b>Confirm clawback</b> button: it adds a Clawback line (Paid as a minus figure, dated today) and marks their line as clawed back (shown on the line). <b>Undo clawback</b> reverses it. If there's no Bible line for the client, the row says so.", roles:['admin','management']} ]},
@@ -19482,8 +19484,11 @@ function renderNbrStmts(el){
   const weeks = [...new Set(all.map(x=> x.week))].sort().reverse(), thisWk = nbrWeekOf(Date.now());
   const ahead = []; for(let i=0; i<53; i++){ const d = new Date(thisWk+'T12:00:00'); d.setDate(d.getDate() + i*7); ahead.push(aiqDate(d.getTime())); }
   // Newest first: this week at the top, then earlier weeks with statements (newest first), then the weeks ahead.
-  const weekList = [...new Set([...ahead, ...weeks])].sort().reverse();
+  // The archive: every earlier week this year (from the week with 1 January in it), and any older week with statements.
+  const past = []; { const y0 = nbrWeekOf(new Date(+thisWk.slice(0,4), 0, 1, 12).getTime()); for(let d = new Date(thisWk+'T12:00:00'); ; ){ d.setDate(d.getDate() - 7); const w = aiqDate(d.getTime()); if(w < y0) break; past.push(w); } }
+  const weekList = [...new Set([...ahead, ...past, ...weeks])].sort().reverse();
   if(!nbrUI.stmWeek || !weekList.includes(nbrUI.stmWeek)) nbrUI.stmWeek = thisWk;
+  const arch = nbrUI.stmWeek < thisWk; nbrUI.stmArch = arch;
   const wk = nbrUI.stmWeek, show = nbrUI.stmShow || 'all', min = nbrStmtMin();
   const sts = all.filter(x=> x.week===wk).sort((a,b)=> (a.at||0) - (b.at||0));
   const checked = sts.map(st=> ({st, rows:nbrStmtCheck(st)}));
@@ -19501,7 +19506,8 @@ function renderNbrStmts(el){
     <div class="nbr-stmt-up">
       <label class="btn btn-primary btn-sm"><input type="file" id="nbrStmtFile" accept=".csv,.xlsx,.xls" class="hidden">⬆ Upload a commission statement</label>
       <label class="field-hint" style="margin:0;">Skip payments under £<input type="number" id="nbrStmtMin" min="0" step="1" value="${esc(String(min))}" aria-label="Skip payments under this amount"> (renewals)</label>
-      <label>Week <select id="nbrStmtWeek" title="The week the statement is saved in and shown for">${[['This week', [thisWk]], ['Earlier weeks', weekList.filter(w=> w < thisWk)], ['Upcoming weeks', weekList.filter(w=> w > thisWk).reverse()]].filter(([, ws])=> ws.length)
+      <span class="cond-seg nbr-stmt-wkmode" role="group" aria-label="Which weeks"><button type="button" data-stmt-arch="0" aria-pressed="${!arch}">This week &amp; upcoming</button><button type="button" data-stmt-arch="1" aria-pressed="${arch}">Archive</button></span>
+      <label>Week <select id="nbrStmtWeek" title="The week the statement is saved in and shown for">${(arch ? [['Earlier weeks (newest first)', weekList.filter(w=> w < thisWk)]] : [['This week', [thisWk]], ['Upcoming weeks', weekList.filter(w=> w > thisWk).reverse()]]).filter(([, ws])=> ws.length)
         .map(([g, ws])=> `<optgroup label="${g}">${ws.map(w=> { const n = all.filter(x=> x.week===w).length; return `<option value="${w}" ${w===wk ? 'selected' : ''}>${esc(nbrWeekLabel(w))}${w===thisWk ? ' (this week)' : ''}${n ? ` · ${n} statement${n===1 ? '' : 's'}` : ''}</option>`; }).join('')}</optgroup>`).join('')}</select></label>
       ${sts.length ? `<button type="button" class="btn btn-secondary btn-sm" id="nbrStmtDelWeek">🗑 Delete this week</button>` : ''}
     </div>
@@ -19516,6 +19522,9 @@ function renderNbrStmts(el){
   const f = document.getElementById('nbrStmtFile'); f.addEventListener('change', ()=>{ nbrStmtUpload(f.files[0]); f.value = ''; });
   const mi = document.getElementById('nbrStmtMin'); mi.addEventListener('change', ()=>{ const v = Math.max(0, n0(mi.value)); nbrWrite({'config/stmtMin': v || null}).then(()=> renderNbrBible()).catch(e=> toast('Could not save: '+e.message, 'error')); });
   const ws = document.getElementById('nbrStmtWeek'); if(ws) ws.addEventListener('change', ()=>{ nbrUI.stmWeek = ws.value; renderNbrBible(); });
+  // This week & upcoming / Archive: the archive opens on last week; going back opens this week.
+  el.querySelectorAll('[data-stmt-arch]').forEach(b=> b.addEventListener('click', ()=>{ const on = b.dataset.stmtArch==='1'; if(on===arch) return;
+    nbrUI.stmWeek = on ? (weekList.find(w=> w < thisWk) || thisWk) : thisWk; renderNbrBible(); }));
   const dw = document.getElementById('nbrStmtDelWeek');
   if(dw) dw.addEventListener('click', ()=>{
     if(!confirm(`Delete all ${sts.length} statement${sts.length===1 ? '' : 's'} saved in ${nbrWeekLabel(wk)}? This can't be undone.`)) return;
@@ -19620,7 +19629,7 @@ function renderNbrBiblePivot(el, key){
 }
 function nbrBindBibViews(el){
   const jg = el.querySelector('#nbrJunkGo'); if(jg) jg.addEventListener('click', nbrBibJunkRemove);
-  el.querySelectorAll('[data-bib-view]').forEach(b=> b.addEventListener('click', ()=>{ nbrUI.bibView = b.dataset.bibView; nbrUI.bibShown = NBR_PAGE; renderNbrBible(); }));
+  el.querySelectorAll('[data-bib-view]').forEach(b=> b.addEventListener('click', ()=>{ if(b.dataset.bibView==='stmts' && nbrUI.bibView!=='stmts') nbrUI.stmWeek = ''; nbrUI.bibView = b.dataset.bibView; nbrUI.bibShown = NBR_PAGE; renderNbrBible(); }));
   // A month in "Banked … by the month paid": open that month (and advisor) in Paid by month.
   el.querySelectorAll('[data-paid-ym]').forEach(c=> c.addEventListener('click', ()=>{ nbrUI.bibView = 'paid'; nbrUI.bibPaidYm = c.dataset.paidYm; nbrUI.bibAdv = c.dataset.paidAdv || ''; renderNbrBible(); window.scrollTo(0, 0); }));
 }

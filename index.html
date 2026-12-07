@@ -8562,6 +8562,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-07f', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: after an upload the page opens on <b>All checked</b>, with the payments not matched at the top (biggest first), then the matched ones.", roles:['admin','management']} ]},
   {id:'2026-12-07e', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: an <b>Archive</b> tab next to the Week list has every earlier week this year (newest first), so you can look back, upload to or delete a past week. The page always opens on this week.", roles:['admin','management']} ]},
   {id:'2026-12-07d', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements: fees</b>. A posting described as a fee (e.g. a CCL Fee) or a Misc Posting shows as <b>Fee</b> rather than a clawback or a payment to match. Use <b>Confirm fee</b> once it's checked and it turns green (Undo to reverse).", roles:['admin','management']} ]},
   {id:'2026-12-07c', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: the Week list now has this week at the top, then earlier weeks with statements (newest first), then the weeks ahead.", roles:['admin','management']} ]},
@@ -19470,7 +19471,7 @@ function nbrStmtUpload(file){
     const id = nbrKey();
     up['stmts/'+id] = {week, at:now, file:file.name, byId:currentUser.id, byName:currentUser.name, rows};
     return nbrWrite(up).then(()=>{
-      nbrUI.stmWeek = week; nbrUI.stmShow = 'bad';
+      nbrUI.stmWeek = week; nbrUI.stmShow = 'all'; // All checked, with the ones not matched at the top
       const min = nbrStmtMin(), n = rows.filter(r=> Math.abs(r[5]) >= min).length;
       toast(`${file.name}: ${rows.length} payment${rows.length===1 ? '' : 's'}, ${n} checked against the Bible (${rows.length - n} under ${nbrMoney(min)} skipped as renewals). Saved in ${nbrWeekLabel(week)}.`, 'success');
     });

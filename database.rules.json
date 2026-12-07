@@ -54,7 +54,14 @@
     "notifications": {
       ".indexOn": ["toUserId", "toRole", "at"],
       ".read": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).exists()",
-      ".write": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).exists()"
+      "$nid": {
+        ".write": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).exists() && ((!data.exists() && newData.exists()) || (!newData.exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management'))",
+        "readBy": {
+          "$uid": {
+            ".write": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).exists() && $uid === root.child('members').child(auth.uid).val()"
+          }
+        }
+      }
     },
 
     "sib": {

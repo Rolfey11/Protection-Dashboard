@@ -8562,6 +8562,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-07i', date:'2026-12-07', items:[ {text:"↩ <b>Commission Statements: clawbacks</b>. <b>Confirm clawback</b> is only offered against the client's lines of the same kind of product: a protection clawback only their Life Ins lines, general insurance only Gen Ins, never a mortgage fee or a Mums Fee. If they have no line of that kind, the row says so.", roles:['admin','management']} ]},
   {id:'2026-12-07h', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: <b>Match</b> only offers Bible lines of the same kind of product: general insurance only Gen Ins lines, protection only Life Ins, mortgages and loans only fee lines (Proc Fee, Prod Tfr, Remo…), never a Mums Fee or other client fee.", roles:['admin','management']} ]},
   {id:'2026-12-07g', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: a red row only offers Bible lines to <b>Match</b> when the client's name is the same or similar and the amount in Paid is similar (within 15%). Lines for other clients aren't offered, nor are any when the statement has no client name. <b>No match: add to the Bible</b> adds a Bible line for the payment from the statement's details (client, advisor, provider, product, policy number, the amount as the fee and Paid, dated today); Undo removes it.", roles:['admin','management']} ]},
   {id:'2026-12-07f', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: after an upload the page opens on <b>All checked</b>, with the payments not matched at the top (biggest first), then the matched ones.", roles:['admin','management']} ]},
@@ -19361,8 +19362,13 @@ function nbrStmtCheck(st){
     r.claw = true; r.ok = false;
     if(cl){ used.add(cl.x.id+'|'+cl.p.k); Object.assign(r, {ok:true, line:cl.x, pay:cl.p, why:'Insurer clawback: already in the Bible as a Clawback line'}); return; }
     const sc = x=> (polKey.length >= 5 && x.ref.includes(polKey) ? 50 : 0) + nbrStmtNameScore(toks, x.toks)*10 + (nbrStmtFits(cat, x.l.product) ? 6 : 0) + ([...pv].some(w=> x.prov.has(w)) ? 3 : 0) + (nbrStmtAdvSame(r.adv, x.l.adv) ? 2 : 0);
-    r.clawLines = lines.filter(x=> !x.claw && mine(x)).sort((a,b)=> sc(b) - sc(a) || String(b.l.month||'').localeCompare(String(a.l.month||''))).slice(0, 4);
-    r.why = r.clawLines.length ? 'Insurer clawback: confirm it against the client\'s Bible line below' : `Insurer clawback: no Bible line for this client${toks.size || polKey ? '' : ' (no client name or policy number on the statement)'}, so there's nothing to update`;
+    // Only the client's lines of the same kind of product as the clawback (protection to Life Ins, general insurance to
+    // Gen Ins, mortgage to the fee lines): never a Mums Fee, or a mortgage line for a protection clawback.
+    const theirs = lines.filter(x=> !x.claw && mine(x)), kind = NBR_STMT_CATS[cat] ? NBR_STMT_CATS[cat].toLowerCase() : 'matching';
+    r.clawLines = theirs.filter(x=> nbrStmtFits(cat, x.l.product)).sort((a,b)=> sc(b) - sc(a) || String(b.l.month||'').localeCompare(String(a.l.month||''))).slice(0, 4);
+    r.why = r.clawLines.length ? 'Insurer clawback: confirm it against the client\'s Bible line below'
+      : theirs.length ? `Insurer clawback: no ${kind} line for this client in the Bible (they have other lines), so there's nothing to update`
+      : `Insurer clawback: no Bible line for this client${toks.size || polKey ? '' : ' (no client name or policy number on the statement)'}, so there's nothing to update`;
   });
   out.filter(r=> !r.small && !r.manual && !r.fee && r.amount >= 0).sort((a,b)=> Math.abs(b.amount) - Math.abs(a.amount)).forEach(r=>{
     const cat = nbrStmtCat(r.cat, r.type), amt = Math.abs(r.amount), toks = nbrNameToks(String(r.client).replace(/\|/g, ' & ')), pv = nbrProvToks(r.provider);

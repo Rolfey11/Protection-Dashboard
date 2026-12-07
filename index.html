@@ -1104,6 +1104,7 @@ table.nbr-m-tbl th, table.nbr-m-tbl td, .ask-tbl th, .ask-tbl td{text-align:cent
 .nbr-stmt-why.diff{color:var(--amber); font-weight:600;}
 .nbr-stmt-cands{margin-top:6px; font-size:12px; display:flex; flex-direction:column; gap:4px;}
 .nbr-stmt-cands .btn{padding:2px 10px; font-size:11.5px; margin-left:6px;}
+.nbr-adv-del{margin-left:6px; font-size:12px; color:var(--red);}
 .nbr-owed-kinds{margin:0 0 12px; flex-wrap:wrap;}.nbr-owed-n{display:inline-block; min-width:20px; padding:0 6px; margin-left:4px; border-radius:10px; background:rgba(0,0,0,.08); font-size:11px; font-weight:700;}
 .nbr-owed-kinds button[aria-pressed="true"] .nbr-owed-n{background:rgba(255,255,255,.25);}.nbr-owed-prov{color:var(--text-muted);}
 .nbr-exp{position:relative;}
@@ -8562,6 +8563,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-07k', date:'2026-12-07', items:[ {text:"🗑 <b>Advisors &amp; upload</b>: a <b>Delete</b> button next to each advisor's name. If they have figures it says what is deleted with them first, and if they look like the same person as another advisor it offers to <b>merge</b> instead, which keeps their figures.", roles:['admin','management']} ]},
   {id:'2026-12-07j', date:'2026-12-07', items:[ {text:"🧑‍🤝‍🧑 <b>Duplicate advisors</b>: an advisor listed twice with a surname added (e.g. \"Tara Bloom\" and \"Tara Bloom Rana\") is now flagged on <b>Advisors &amp; upload</b>, like \"Arbin\" / \"Arbin Gurung\" were. Open the one to remove and use <b>Merge into…</b>: their cases, NPWs and Bible lines move across and the old name is kept as a code, so later uploads go to the right advisor.", roles:['admin','management']} ]},
   {id:'2026-12-07i', date:'2026-12-07', items:[ {text:"↩ <b>Commission Statements: clawbacks</b>. <b>Confirm clawback</b> is only offered against the client's lines of the same kind of product: a protection clawback only their Life Ins lines, general insurance only Gen Ins, never a mortgage fee or a Mums Fee. If they have no line of that kind, the row says so.", roles:['admin','management']} ]},
   {id:'2026-12-07h', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: <b>Match</b> only offers Bible lines of the same kind of product: general insurance only Gen Ins lines, protection only Life Ins, mortgages and loans only fee lines (Proc Fee, Prod Tfr, Remo…), never a Mums Fee or other client fee.", roles:['admin','management']} ]},
@@ -18227,8 +18229,14 @@ function openNbrAdvisor(id){
 /* Delete an advisor. One with figures goes with all of them (their NBR cases, NPWs and Bible lines), after a warning
    with the counts; keeping the figures is "untick Active" or Merge instead. Returns false if they change their mind. */
 const nbrAdvHasData = id=> Object.values(NBR_ENT).some(e=> e && e.adv===id) || Object.values(NBR_BIB_ALL).some(l=> l && l.adv===id) || Object.values(NBR_NPW).some(x=> x && x.adv===id);
-function nbrDeleteAdvisor(id){
+function nbrDeleteAdvisor(id, opts={}){
   const a = NBR_ADV[id] || {}, name = a.name || 'this advisor';
+  // The same person listed twice: Merge keeps their figures, Delete loses them.
+  const same = nbrLikelySame(id), hasData = nbrAdvHasData(id);
+  if(same && hasData){
+    if(confirm(`${name} looks like the same person as ${nbrAdvName(same)}.\n\nTo keep ${name}'s figures, press OK to open ${name} and merge them into ${nbrAdvName(same)} instead. Press Cancel to carry on deleting.`)){ openNbrAdvisor(id); return Promise.resolve(); }
+  }
+  if(opts.ask && !hasData && !confirm(`Delete ${name}?`)) return Promise.resolve();
   const ents = Object.keys(NBR_ENT).filter(k=> NBR_ENT[k] && NBR_ENT[k].adv===id), npws = Object.keys(NBR_NPW).filter(k=> NBR_NPW[k] && NBR_NPW[k].adv===id);
   const lines = Object.keys(NBR_BIB_ALL).filter(k=> NBR_BIB_ALL[k] && NBR_BIB_ALL[k].adv===id), paid = lines.reduce((t, k)=> t + nbrLinePaidTotal(NBR_BIB_ALL[k]), 0);
   const pl = (n, w)=> `${n} ${w}${n===1 ? '' : 's'}`;
@@ -19815,7 +19823,7 @@ function renderNbrSetup(){
         <div class="nbr-card-head"><h2>Advisors</h2><button type="button" class="btn btn-primary btn-sm" id="nbrAddAdv">+ Add advisor</button></div>
         ${advs.some(a=> a.office==='C') ? '' : `<div class="nbr-callout nbr-callout-soft">Commercial: Mitch Atkins and Joanne Currie each have a Commercial NBR. <button type="button" class="btn btn-secondary btn-sm" id="nbrComSetup">Add their Commercial NBRs</button> Then upload each Commercial NBR below and choose "… (Commercial)" for it.</div>`}
         ${advs.length ? `<table class="nml-table nbr-table"><thead><tr><th>Name</th><th>Bible code(s)</th><th>Office</th><th>Dashboard login</th><th class="num">NBR cases</th><th class="num">Bible lines</th><th></th></tr></thead><tbody>
-          ${advs.map(a=> `<tr class="nbr-click ${a.active===false ? 'nbr-inactive' : ''}" data-nbr-adv="${esc(a.id)}"><td><b>${esc(a.name)}</b>${a.active===false ? ' <span class="nbr-tag">inactive</span>' : ''}${nbrLikelySame(a.id) ? ` <span class="nbr-tag nbr-tag-warn" title="Open it and use Merge if it's the same person">same person as ${esc(nbrAdvName(nbrLikelySame(a.id)))}?</span>` : ''}</td><td>${esc(a.codes||'—')}</td><td>${esc((NBR_OFFICES.find(o=> o[0]===a.office)||['','—'])[1])}</td><td>${(()=>{ const uid = a.userId || Object.keys(USERS).find(u=> nbrAdvForUser(u)===a.id); return uid && USERS[uid] ? esc(USERS[uid].name) + (a.userId ? '' : ' <span class="nbr-tag">same name</span>') : '<span class="nbr-zero">–</span>'; })()}</td><td class="num">${count(a.id)}</td><td class="num">${bcount(a.id)}</td><td><button type="button" class="linkish">Edit</button></td></tr>`).join('')}
+          ${advs.map(a=> `<tr class="nbr-click ${a.active===false ? 'nbr-inactive' : ''}" data-nbr-adv="${esc(a.id)}"><td><b>${esc(a.name)}</b>${a.active===false ? ' <span class="nbr-tag">inactive</span>' : ''}${nbrLikelySame(a.id) ? ` <span class="nbr-tag nbr-tag-warn" title="Open it and use Merge if it's the same person">same person as ${esc(nbrAdvName(nbrLikelySame(a.id)))}?</span>` : ''} <button type="button" class="linkish nbr-adv-del" data-nbr-adv-del="${esc(a.id)}" aria-label="Delete ${esc(a.name)}" title="Delete ${esc(a.name)}">Delete</button></td><td>${esc(a.codes||'—')}</td><td>${esc((NBR_OFFICES.find(o=> o[0]===a.office)||['','—'])[1])}</td><td>${(()=>{ const uid = a.userId || Object.keys(USERS).find(u=> nbrAdvForUser(u)===a.id); return uid && USERS[uid] ? esc(USERS[uid].name) + (a.userId ? '' : ' <span class="nbr-tag">same name</span>') : '<span class="nbr-zero">–</span>'; })()}</td><td class="num">${count(a.id)}</td><td class="num">${bcount(a.id)}</td><td><button type="button" class="linkish">Edit</button></td></tr>`).join('')}
         </tbody></table>` : '<div class="nml-empty">No advisors yet. Add them here, or upload an advisor\'s NBR or the Bible and they\'re added for you.</div>'}
       </section>
       <section class="nbr-card">
@@ -19868,6 +19876,8 @@ function renderNbrSetup(){
     </div>`;
   if(nbrUI.upload) renderNbrUpload();
   document.getElementById('nbrAddAdv').addEventListener('click', ()=> openNbrAdvisor(null));
+  // Delete next to an advisor's name (the row itself opens the advisor).
+  el.querySelectorAll('[data-nbr-adv-del]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); nbrDeleteAdvisor(b.dataset.nbrAdvDel, {ask:true}); }));
   const comBtn = document.getElementById('nbrComSetup'); if(comBtn) comBtn.addEventListener('click', nbrSetupCommercial);
   document.getElementById('nbrUpNbr').addEventListener('change', e=>{ const fs = [...e.target.files]; e.target.value = ''; if(fs.length) nbrStartUpload(fs, 'nbr'); });
   document.getElementById('nbrUpBible').addEventListener('change', e=>{ const fs = [...e.target.files]; e.target.value = ''; if(fs.length) nbrStartUpload(fs, 'bible'); });

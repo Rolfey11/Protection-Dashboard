@@ -2785,6 +2785,23 @@ caption.colf-cap b{color:var(--text);}
 .colf-foot button{border:1px solid var(--border-2); background:var(--surface); color:var(--text); border-radius:8px; padding:5px 9px; font-size:12px; cursor:pointer;}
 .colf-only{background:var(--brand) !important; border-color:var(--brand) !important; color:#fff !important;}
 @media print{ .colf-btn, caption.colf-cap{display:none;} }
+/* Year in review: the film, full screen, with its controls underneath. */
+.yr-ov{position:fixed; inset:0; z-index:700; background:#0D0610; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px;}
+.yr-ov.hidden{display:none;}
+body.yr-open{overflow:hidden;}
+.yr-stage{position:relative; width:min(100%, calc((100vh - 110px) * 16 / 9)); aspect-ratio:16/9;}
+.yr-stage canvas{width:100%; height:100%; display:block; border-radius:14px; box-shadow:0 30px 80px rgba(0,0,0,.6); cursor:pointer; background:#1B0716;}
+.yr-rec{position:absolute; left:50%; top:14px; transform:translateX(-50%); background:rgba(211,50,90,.92); color:#fff; font:600 13px var(--fb); padding:7px 14px; border-radius:999px; white-space:nowrap; max-width:calc(100% - 24px); overflow:hidden; text-overflow:ellipsis;}
+.yr-rec.hidden{display:none;}
+.yr-bar{width:min(100%, calc((100vh - 110px) * 16 / 9)); display:flex; align-items:center; gap:10px; color:#fff;}
+.yr-b{background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.18); border-radius:10px; min-width:40px; height:38px; padding:0 10px; font:600 13px var(--fb); cursor:pointer; flex-shrink:0;}
+.yr-b:hover:not(:disabled){background:rgba(255,255,255,.2);} .yr-b:disabled{opacity:.4; cursor:default;}
+.yr-save{background:var(--brand-light, #C13584); border-color:transparent;}
+.yr-segs{flex:1; display:flex; gap:4px; min-width:60px;}
+.yr-seg{height:8px; border:0; padding:0; border-radius:5px; background:rgba(255,255,255,.18); cursor:pointer; overflow:hidden; position:relative;}
+.yr-seg i{position:absolute; inset:0 auto 0 0; width:0; background:#FFD27A; border-radius:5px;}
+.yr-time{font:600 12.5px var(--fb); color:rgba(255,255,255,.7); font-variant-numeric:tabular-nums; flex-shrink:0;}
+@media (max-width:700px){ .yr-wide{padding:0 8px; font-size:12px;} .yr-time{display:none;} .yr-bar{flex-wrap:wrap;} .yr-segs{order:-1; flex-basis:100%;} }
 </style>
 <script>
   // Applied before the body paints so switching to Dark (or any preset)
@@ -8595,6 +8612,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-09c', date:'2026-12-09', items:[ {text:"🎬 <b>Year in review</b>: on the Salesboard, <b>▶ 2026 in review</b> plays a short film of the year (about 1¾ minutes, with music), made from the figures as they are now. It covers the total written and banked against last year and target, the month by month, the product mix, the top-writer podium, spotlights (banking and protection champions, busiest adviser, rising star), record breakers, each adviser against target, the offices and a few facts. Click the film or press space to pause, use the bar to jump to a part, and <b>Save video</b> to download it to share with the team (keep the tab open while it saves). It shows advisers' names and figures, never a client's name.", roles:['management','admin']} ]},
   {id:'2026-12-09b', date:'2026-12-09', items:[ {text:"🔽 <b>Filter and sort any table</b>. Every table now has a small ▾ beside each column heading, like Excel: sort (largest or smallest first, A → Z, newest first…), tick the values to show, search them, or for amounts show a range (e.g. Banked from £1,500). A line above the table says how many rows are showing, with <b>Clear</b> to put it back. Your choices stay while the figures update. Total rows stay at the bottom and still add up every row. The Bible keeps its own filters."} ]},
   {id:'2026-12-09a', date:'2026-12-09', items:[ {text:"👤 <b>Advisor NBR uploads find the right advisor</b>. When the name in an NBR's title isn't exactly an advisor's name (e.g. a surname added, \"Tara Bloom Rana\" for Tara Bloom), the upload now puts it with that advisor instead of setting up a new one, and says so under \"Whose NBR is this?\". It also recognises a name kept from merging two advisors. If two advisors could match (e.g. a title saying just \"Sam\"), it still asks.", roles:['management','admin']} ]},
   {id:'2026-12-08b', date:'2026-12-08', items:[ {text:"📅 <b>Holidays planner is more compact</b>: smaller squares, initials and spacing, so more of the team fits on the screen without scrolling. Nothing else about it has changed."},
@@ -18545,6 +18563,7 @@ function renderNbrBoard(){
       <label>Year <select id="nbrBoardYear">${nbrYearOptions(Y)}</select></label>
       <label>Month <select id="nbrBoardMonth">${NBR_MONTHS_LONG.map((m,i)=> `<option value="${i+1}" ${i+1===nbrUI.boardMonth ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
       <span class="nbr-spacer"></span>
+      ${view || empty ? '' : `<button type="button" class="btn btn-primary btn-sm nbr-yr-btn" id="nbrYearReview" title="A short film of ${Y}: totals, targets, months, products, top writers, awards and records">▶ ${Y} in review</button>`}
       ${view && NBR_SUMMARY && NBR_SUMMARY.updatedAt ? `<span class="field-hint">Updated ${esc(new Date(NBR_SUMMARY.updatedAt).toLocaleDateString('en-GB'))} at ${esc(new Date(NBR_SUMMARY.updatedAt).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}))}</span>` : ''}
       ${quick ? `<span class="field-hint">Loading the latest details…</span>` : ''}
       ${!view && !quick && nbrShare && nbrShare.at ? `<span class="field-hint">Shared with MAPAs and protection advisers · ${esc(new Date(nbrShare.at).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}))}</span>` : ''}
@@ -18580,6 +18599,7 @@ function renderNbrBoard(){
   }));
   document.getElementById('nbrBoardYear').addEventListener('change', e=>{ nbrUI.boardYear = +e.target.value; nbrUI.boardMonth = +e.target.value===now.getFullYear() ? now.getMonth()+1 : 12; renderNbrBoard(); });
   document.getElementById('nbrBoardMonth').addEventListener('change', e=>{ nbrUI.boardMonth = +e.target.value; renderNbrBoard(); });
+  const yrBtn = document.getElementById('nbrYearReview'); if(yrBtn) yrBtn.addEventListener('click', ()=> openYearReview(Y));
   const bt = el.querySelector('.nbr-board-table'); if(bt) stickyHead(bt.parentElement);
   if(!el.dataset.fit){ el.dataset.fit = '1'; el.addEventListener('toggle', ()=> nbrFitBoard(), true); }
   nbrFitBoard();
@@ -21696,6 +21716,428 @@ document.addEventListener('click', e=>{
   else if(d.nbrUp==='remove'){ const up = nbrUI.upload; if(up && !up.running && !up.finished){ up.items.splice(+d.nbrI, 1); if(!up.items.length) nbrUI.upload = null; renderNbrUpload(); } }
   else if(d.nbrUp==='go') nbrRunUpload();
 });
+
+/* ============================== YEAR IN REVIEW (SALESBOARD) ============================== */
+// A short film of the year, made from the Salesboard's figures as they are when it's opened: the totals, targets,
+// month by month, the product mix, the top writers, awards, records, targets by advisor, offices and a few facts.
+// It's drawn frame by frame on a canvas (1920×1080) with its own music made in the browser, so it plays here and
+// can be saved as a video file. Advisor names and figures only: never a client's name.
+function yrReviewData(Y){
+  const now = new Date(), cur = Y===now.getFullYear(), upTo = cur ? now.getMonth()+1 : 12;
+  const yms = nbrYearMonths(Y).slice(0, upTo), lyms = nbrYearMonths(Y-1).slice(0, upTo);
+  const AM = nbrAdvMap(), isSpecial = id=> id==='wills' || /^bc:/.test(id);
+  const ids = [...new Set([...nbrAllAdvIds(), 'bc:F', 'bc:G', 'wills'])];
+  const monthRows = list=> list.map(ym=> nbrSum(ids.map(id=> nbrRow(id, ym))));
+  const months = monthRows(yms), lyMonths = monthRows(lyms);
+  [[months, nbrFixedWritten(Y)], [lyMonths, nbrFixedWritten(Y-1)]].forEach(([rows, f])=>{ if(f) rows.forEach((r, i)=>{ if(f[i]!=null){ r.total = f[i]; r.excl = f[i] - n0(r.npw); } }); });
+  const tot = nbrSum(months), ly = nbrSum(lyMonths);
+  // People: each advisor with their Commercial NBR added in (it's still them).
+  const people = ids.filter(id=> id && !isSpecial(id) && AM[id] && (AM[id].office||'')!=='C')
+    .map(id=>{
+      const tw = nbrComTwinOf(id), g = [id, ...(tw ? [tw] : [])];
+      const m = yms.map(ym=> nbrSum(g.map(x=> nbrRow(x, ym))));
+      return {id, name: nbrAdvName(id), office: AM[id].office || '', r: nbrSum(m), ly: nbrSum(lyms.map(ym=> nbrSum(g.map(x=> nbrRow(x, ym))))), months: m.map(x=> x.total), group: g};
+    }).filter(p=> p.r.total > 0 || p.r.banked > 0);
+  const top = (list, f)=> list.filter(p=> f(p) > 0).sort((a, b)=> f(b) - f(a));
+  // Advisor targets (written excludes NPWs, as on Targets); part way through the year, the share of the year gone.
+  const share = cur ? Math.min(1, (now - new Date(Y, 0, 1)) / (new Date(Y + 1, 0, 1) - new Date(Y, 0, 1))) : 1, tgts = [];
+  nbrTgtRows(Y).forEach(t=>{ const p = people.find(x=> x.id===t.adv); if(p && n0(t.written) > 0) tgts.push({name: p.name, pct: p.r.excl / (n0(t.written) * share)}); });
+  tgts.sort((a, b)=> b.pct - a.pct);
+  // The biggest single case on an NBR this year (advisor, month and what it was made of).
+  const inYear = new Set(yms), owner = {}; people.forEach(p=> p.group.forEach(x=> owner[x] = p.name));
+  let big = null;
+  Object.values(NBR_ENT).forEach(e=>{ if(!e || !inYear.has(e.month) || !owner[e.adv]) return; const v = nbrEntTotal(e); if(!big || v > big.v) big = {v, name: owner[e.adv], month: e.month, what: NBR_CATS.filter(([k])=> n0(e[k]) > 0).map(([, l])=> l)}; });
+  let bestPerson = null; people.forEach(p=> p.months.forEach((v, i)=>{ if(!bestPerson || v > bestPerson.v) bestPerson = {v, name: p.name, i}; }));
+  const bestI = months.reduce((b, r, i)=> r.total > months[b].total ? i : b, 0), busyI = months.reduce((b, r, i)=> r.n > months[b].n ? i : b, 0);
+  // Offices: every row on the Salesboard goes to its office (B&C rows to theirs, Wills to Wills).
+  const off = {}; ids.forEach(id=>{ const o = id==='wills' ? 'W' : /^bc:/.test(id) ? id.slice(3) : (AM[id] || {}).office || ''; const v = yms.reduce((s, ym)=> s + nbrRow(id, ym).total, 0); if(v) off[o] = (off[o] || 0) + v; });
+  const offices = NBR_OFFICES.map(([c, l])=> ({label: l, v: off[c] || 0})).filter(o=> o.v > 0);
+  // Working days (Monday to Friday) from 1 January to today, or the whole year.
+  const end = cur ? now : new Date(Y, 11, 31); let wd = 0; for(let d = new Date(Y, 0, 1); d <= end; d.setDate(d.getDate()+1)){ const k = d.getDay(); if(k && k < 6) wd++; }
+  const growth = (a, b)=> b > 0 ? a / b - 1 : null;
+  const risers = people.filter(p=> p.ly.total >= 5000 && p.r.total > p.ly.total).sort((a, b)=> growth(b.r.total, b.ly.total) - growth(a.r.total, a.ly.total));
+  const brand = (document.querySelector('.brand-text .t2') || {}).textContent || '';
+  return {Y, cur, upTo, share, brand: brand.trim(), tot, ly, growth: growth(tot.total, ly.total), T: nbrTargets(Y), months, lyMonths,
+    prods: BOARD_CATS.map(([k, l])=> ({label: l, v: n0(tot[k])})).filter(x=> x.v > 0).sort((a, b)=> b.v - a.v),
+    people, writers: top(people, p=> p.r.total), bankers: top(people, p=> p.r.banked), prot: top(people, p=> p.r.prot), busy: top(people, p=> p.r.n),
+    riser: risers[0] ? {name: risers[0].name, g: growth(risers[0].r.total, risers[0].ly.total)} : null,
+    tgts, big, bestPerson, bestI, busyI, offices, perDay: wd ? tot.total / wd : 0};
+}
+
+const YR_W = 1920, YR_H = 1080;
+const yrC = (v, a=0, b=1)=> Math.max(a, Math.min(b, v));
+const yrOut = x=> 1 - Math.pow(1 - yrC(x), 3);
+const yrBack = x=>{ x = yrC(x); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3*Math.pow(x-1, 3) + c1*Math.pow(x-1, 2); };
+const yrSeg = (t, a, d)=> yrC((t - a) / d);
+const yrMoney = v=> '£' + Math.round(n0(v)).toLocaleString('en-GB');
+const yrShort = v=>{ v = n0(v); const a = Math.abs(v); return a >= 1e6 ? '£' + (v/1e6).toFixed(a >= 1e7 ? 1 : 2) + 'm' : a >= 1e4 ? '£' + Math.round(v/1000) + 'k' : yrMoney(v); };
+const yrPctTxt = v=> Math.round(v * 100) + '%';
+function yrRand(seed){ return ()=>{ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const YR_COL = {pink:'#F072B8', gold:'#FFD27A', mint:'#7CE3B6', sky:'#8EC5FF', lilac:'#C9A7FF', white:'#FFFFFF', dim:'rgba(255,255,255,.62)', faint:'rgba(255,255,255,.14)'};
+const YR_PAL = [YR_COL.pink, YR_COL.gold, YR_COL.mint, YR_COL.sky, YR_COL.lilac, '#FF9E7A', '#9BE7FF'];
+
+// Text: o = {s:size, w:weight, f:'Poppins'|'Inter', c:colour, al:align, a:alpha, max:width to shrink into, ls:letter spacing}
+function yrText(ctx, str, x, y, o={}){
+  ctx.save(); ctx.globalAlpha *= o.a ?? 1;
+  let sz = o.s || 48; const font = ()=> `${o.w || 600} ${sz}px ${o.f || 'Inter'}, sans-serif`;
+  ctx.font = font(); if('letterSpacing' in ctx) ctx.letterSpacing = (o.ls || 0) + 'px';
+  if(o.max) while(ctx.measureText(str).width > o.max && sz > 14){ sz -= 2; ctx.font = font(); }
+  ctx.fillStyle = o.c || '#fff'; ctx.textAlign = o.al || 'center'; ctx.textBaseline = o.bl || 'alphabetic';
+  if(o.glow){ ctx.shadowColor = o.glow; ctx.shadowBlur = 40; }
+  ctx.fillText(str, x, y); const w = ctx.measureText(str).width; ctx.restore(); return w;
+}
+// Text that rises into place: starts at time a (seconds into the slide), takes d.
+function yrRise(ctx, t, a, str, x, y, o={}, d=0.7){ const p = yrSeg(t, a, d); if(p <= 0) return; yrText(ctx, str, x, y + (1 - yrOut(p)) * 40, {...o, a: (o.a ?? 1) * yrOut(p)}); }
+function yrRound(ctx, x, y, w, h, r){ r = Math.max(0, Math.min(r, w/2, h/2)); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function yrAvatar(ctx, name, x, y, r, col, a=1){
+  ctx.save(); ctx.globalAlpha *= a;
+  const g = ctx.createLinearGradient(x - r, y - r, x + r, y + r); g.addColorStop(0, col); g.addColorStop(1, '#711D56');
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = Math.max(3, r * .06); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke(); ctx.restore();
+  yrText(ctx, initials(name), x, y + r * .36, {s: r * .95, w: 700, f: 'Poppins', a});
+}
+function yrConfetti(ctx, t, x, y, seed, n=120){
+  if(t < 0 || t > 4) return; const R = yrRand(seed);
+  for(let i = 0; i < n; i++){
+    const ang = -Math.PI/2 + (R() - .5) * 2.4, sp = 500 + R() * 900, col = YR_PAL[i % YR_PAL.length], rot = R() * 6, sz = 10 + R() * 14;
+    const px = x + Math.cos(ang) * sp * t, py = y + Math.sin(ang) * sp * t + 900 * t * t;
+    ctx.save(); ctx.globalAlpha = yrC(1.2 - t / 3.4); ctx.translate(px, py); ctx.rotate(rot + t * (4 + R() * 6)); ctx.fillStyle = col; ctx.fillRect(-sz/2, -sz/4, sz, sz/2); ctx.restore();
+  }
+}
+function yrTitle(ctx, t, kicker, title){
+  yrRise(ctx, t, 0.05, kicker.toUpperCase(), YR_W/2, 150, {s: 30, w: 700, c: YR_COL.gold, ls: 6});
+  yrRise(ctx, t, 0.2, title, YR_W/2, 235, {s: 76, w: 700, f: 'Poppins', max: 1700});
+}
+function yrBackground(ctx, T){
+  const g = ctx.createLinearGradient(0, 0, YR_W, YR_H); g.addColorStop(0, '#1B0716'); g.addColorStop(.55, '#3A0F2E'); g.addColorStop(1, '#5A1846');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, YR_W, YR_H);
+  [[.2, .25, 620, 'rgba(240,114,184,.22)', .11], [.82, .3, 560, 'rgba(255,210,122,.13)', .08], [.6, .85, 700, 'rgba(142,197,255,.12)', .06]].forEach(([fx, fy, r, col, sp], i)=>{
+    const x = YR_W * fx + Math.sin(T * sp + i) * 140, y = YR_H * fy + Math.cos(T * sp * 1.3 + i * 2) * 90, rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = rg; ctx.fillRect(0, 0, YR_W, YR_H);
+  });
+  const R = yrRand(7); ctx.save();
+  for(let i = 0; i < 46; i++){ const x = R() * YR_W, sp = 14 + R() * 30, y = ((R() * YR_H - T * sp) % YR_H + YR_H) % YR_H, s = 1.5 + R() * 3;
+    ctx.globalAlpha = .18 + .25 * Math.sin(T * (0.6 + R()) + i) ** 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI*2); ctx.fill(); }
+  ctx.restore();
+}
+
+// The slides: each {d: seconds, draw(ctx, t, D)}. A slide without what it needs is left out.
+function yrSlides(D){
+  const M = NBR_MONTHS_LONG, Ms = NBR_MONTHS, so = D.cur ? ' so far' : '', S = [];
+  const period = D.cur ? (D.upTo > 1 ? `January to ${M[D.upTo-1]} ${D.Y}` : `January ${D.Y}`) : `January to December ${D.Y}`;
+  S.push({d: 6, name: 'Welcome', draw(ctx, t){
+    yrRise(ctx, t, .2, (D.brand || 'Our team').toUpperCase(), YR_W/2, 330, {s: 34, w: 700, c: YR_COL.gold, ls: 8, max: 1600});
+    const p = yrSeg(t, .5, 1.1);
+    if(p > 0){ ctx.save(); ctx.translate(YR_W/2, 620); const k = .7 + .3 * yrBack(p); ctx.scale(k, k);
+      const g = ctx.createLinearGradient(-420, 0, 420, 0); g.addColorStop(0, YR_COL.pink); g.addColorStop(1, YR_COL.gold);
+      yrText(ctx, String(D.Y), 0, 0, {s: 300, w: 800, f: 'Poppins', c: g, a: yrOut(p), glow: 'rgba(240,114,184,.45)'}); ctx.restore(); }
+    yrRise(ctx, t, 1.4, 'Our year in review', YR_W/2, 760, {s: 64, w: 600, f: 'Poppins'});
+    yrRise(ctx, t, 2.0, period, YR_W/2, 840, {s: 34, w: 500, c: YR_COL.dim});
+  }});
+  S.push({d: 8, name: 'Written', draw(ctx, t){
+    yrRise(ctx, t, .1, `TOGETHER WE WROTE${so.toUpperCase()}`, YR_W/2, 330, {s: 34, w: 700, c: YR_COL.gold, ls: 6});
+    const p = yrOut(yrSeg(t, .4, 2.4)); if(t > .4) yrText(ctx, yrMoney(D.tot.total * p), YR_W/2, 560, {s: 190, w: 800, f: 'Poppins', max: 1700, glow: 'rgba(240,114,184,.35)'});
+    if(D.growth!=null) yrRise(ctx, t, 2.9, `${D.growth >= 0 ? '▲' : '▼'} ${yrPctTxt(Math.abs(D.growth))} on the same months of ${D.Y-1}`, YR_W/2, 680, {s: 46, w: 600, c: D.growth >= 0 ? YR_COL.mint : '#FF8FA3'});
+    const chips = [`${D.tot.n.toLocaleString('en-GB')} cases`, D.tot.n ? `${yrMoney(D.tot.total / D.tot.n)} average` : '', `${yrShort(D.tot.banked)} banked`].filter(Boolean);
+    chips.forEach((c, i)=>{ const p2 = yrSeg(t, 3.6 + i * .35, .6); if(p2 <= 0) return; const w = 430, x = YR_W/2 + (i - (chips.length-1)/2) * (w + 30);
+      ctx.save(); ctx.globalAlpha = yrOut(p2); yrRound(ctx, x - w/2, 790 + (1 - yrOut(p2)) * 30, w, 96, 48); ctx.fillStyle = YR_COL.faint; ctx.fill(); ctx.restore();
+      yrText(ctx, c, x, 852 + (1 - yrOut(p2)) * 30, {s: 38, w: 600, a: yrOut(p2), max: w - 40}); });
+  }});
+  if(D.T.written > 0 || D.T.banked > 0) S.push({d: 8, name: 'Targets', draw(ctx, t){
+    yrTitle(ctx, t, 'Against target', D.cur && D.upTo < 12 ? `Where we are with ${12 - D.upTo} month${12 - D.upTo===1 ? '' : 's'} to go` : D.cur ? `Into the final month of ${D.Y}` : `How ${D.Y} finished`);
+    [[D.tot.excl, D.T.written, 'Written', YR_COL.pink, 600], [D.tot.banked, D.T.banked, 'Banked', YR_COL.mint, 1320]].forEach(([v, tg, l, col, x], i)=>{
+      if(!(tg > 0)) return; const pct = v / tg, p = yrOut(yrSeg(t, .7 + i * .5, 2.2)), r = 190, y = 540;
+      ctx.save(); ctx.lineWidth = 42; ctx.lineCap = 'round'; ctx.strokeStyle = YR_COL.faint; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 30; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI/2, -Math.PI/2 + Math.PI*2 * Math.min(1, pct) * p); ctx.stroke(); ctx.restore();
+      yrText(ctx, yrPctTxt(pct * p), x, y + 30, {s: 110, w: 800, f: 'Poppins', a: yrSeg(t, .7 + i * .5, .5)});
+      yrRise(ctx, t, 1.2 + i * .5, `${l}: ${yrShort(v)}`, x, y + r + 110, {s: 42, w: 600});
+      yrRise(ctx, t, 1.5 + i * .5, `of the ${yrShort(tg)} target`, x, y + r + 160, {s: 32, w: 500, c: YR_COL.dim});
+    });
+    if(D.cur) yrRise(ctx, t, 3.4, `${yrPctTxt(D.share)} of the year has gone`, YR_W/2, 975, {s: 32, w: 500, c: YR_COL.gold});
+  }});
+  if(D.months.some(r=> r.total > 0)) S.push({d: 10, name: 'Months', draw(ctx, t){
+    yrTitle(ctx, t, 'Month by month', 'Written each month');
+    const n = D.months.length, x0 = 190, x1 = 1730, y0 = 330, y1 = 860, slot = (x1 - x0) / n, bw = Math.min(90, slot * .62);
+    const max = Math.max(...D.months.map(r=> r.total), ...D.lyMonths.map(r=> r.total), 1);
+    ctx.save(); ctx.strokeStyle = YR_COL.faint; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 20, y1 + 2); ctx.lineTo(x1 + 20, y1 + 2); ctx.stroke(); ctx.restore();
+    D.months.forEach((r, i)=>{
+      const x = x0 + slot * (i + .5), p = yrOut(yrSeg(t, .6 + i * .14, 1)), h = (y1 - y0) * r.total / max * p, best = i===D.bestI, ly = D.lyMonths[i];
+      if(ly && ly.total > 0){ const lh = (y1 - y0) * ly.total / max * yrOut(yrSeg(t, .6, 1)); ctx.save(); ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; yrRound(ctx, x - bw/2 - 6, y1 - lh, bw + 12, lh, 10); ctx.stroke(); ctx.restore(); }
+      if(h > 0){ ctx.save(); const g = ctx.createLinearGradient(0, y1 - h, 0, y1); g.addColorStop(0, best ? YR_COL.gold : YR_COL.pink); g.addColorStop(1, best ? '#E89B2E' : '#A6297A');
+        ctx.fillStyle = g; if(best){ ctx.shadowColor = YR_COL.gold; ctx.shadowBlur = 40 * yrSeg(t, 3, 1); } yrRound(ctx, x - bw/2, y1 - h, bw, h, 12); ctx.fill(); ctx.restore(); }
+      yrText(ctx, Ms[i], x, y1 + 50, {s: 30, w: 600, c: best ? YR_COL.gold : YR_COL.dim, a: yrSeg(t, .4, .6)});
+      if(p > .9 && r.total) yrText(ctx, yrShort(r.total), x, y1 - h - 18, {s: 26, w: 600, a: yrSeg(t, 1.2 + i * .14, .5), max: slot - 6});
+    });
+    const b = D.months[D.bestI];
+    yrRise(ctx, t, 3.4, `Best month: ${M[D.bestI]} · ${yrMoney(b.total)}`, YR_W/2, 1000, {s: 44, w: 700, c: YR_COL.gold});
+    if(D.lyMonths.some(r=> r.total > 0)) yrRise(ctx, t, 4, `Dotted outline: the same month in ${D.Y-1}`, YR_W/2, 1045, {s: 24, w: 500, c: YR_COL.dim});
+  }});
+  if(D.prods.length > 1) S.push({d: 9, name: 'Products', draw(ctx, t){
+    yrTitle(ctx, t, 'The mix', 'Where it came from');
+    const list = D.prods.slice(0, 7), sum = list.reduce((s, x)=> s + x.v, 0), max = list[0].v, rowH = Math.min(96, 560 / list.length);
+    list.forEach((x, i)=>{
+      const y = 360 + i * rowH, p = yrOut(yrSeg(t, .6 + i * .25, 1.1)), w = 1000 * x.v / max * p, col = YR_PAL[i % YR_PAL.length];
+      yrText(ctx, x.label, 560, y + rowH * .5 + 12, {s: 38, w: 600, al: 'right', a: yrSeg(t, .5 + i * .25, .5)});
+      ctx.save(); ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 18; yrRound(ctx, 600, y + rowH * .18, Math.max(w, 2), rowH * .64, rowH * .3); ctx.fill(); ctx.restore();
+      if(p > .3) yrText(ctx, `${yrShort(x.v * p)} · ${yrPctTxt(x.v / sum)}`, 600 + w + 24, y + rowH * .5 + 12, {s: 34, w: 700, al: 'left', a: yrSeg(t, 1 + i * .25, .5)});
+    });
+  }});
+  if(D.writers.length) S.push({d: 10, name: 'Top writers', draw(ctx, t){
+    yrTitle(ctx, t, 'Top writers', D.writers.length >= 3 ? 'The podium' : 'Leading the way');
+    const order = [[1, 560, 280, '#C9D3E0'], [0, 960, 380, YR_COL.gold], [2, 1360, 210, '#E3A979']];
+    order.forEach(([rank, x, h, col], k)=>{
+      const p = D.writers[rank]; if(!p) return;
+      const a = [1.4, 2.6, .6][k], q = yrBack(yrSeg(t, a, .9)), base = 980, top = base - h * q;
+      ctx.save(); const g = ctx.createLinearGradient(0, top, 0, base); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,255,255,.08)');
+      ctx.fillStyle = g; yrRound(ctx, x - 160, top, 320, base - top + 20, 18); ctx.fill(); ctx.restore();
+      if(q > .2) yrText(ctx, String(rank + 1), x, top + 110, {s: 110, w: 800, f: 'Poppins', c: '#3A0F2E', a: yrC(q)});
+      const s = yrSeg(t, a + .5, .6);
+      if(s > 0){ yrAvatar(ctx, p.name, x, top - (rank===0 ? 215 : 185), rank===0 ? 82 : 66, col, yrOut(s));
+        yrText(ctx, p.name, x, top - 74, {s: rank===0 ? 44 : 36, w: 700, f: 'Poppins', a: yrOut(s), max: 380});
+        yrText(ctx, yrMoney(p.r.total), x, top - 28, {s: 32, w: 600, c: YR_COL.dim, a: yrOut(s)}); }
+    });
+    yrConfetti(ctx, t - 3.2, 960, 560, 11);
+  }});
+  const awards = [
+    D.bankers[0] && {k: 'Banking champion', p: D.bankers[0], line: `${yrMoney(D.bankers[0].r.banked)} banked`},
+    D.prot[0] && {k: 'Protection champion', p: D.prot[0], line: `${yrMoney(D.prot[0].r.prot)} of protection written`},
+    D.busy[0] && {k: 'Busiest adviser', p: D.busy[0], line: `${D.busy[0].r.n.toLocaleString('en-GB')} cases written`},
+    D.riser && {k: 'Rising star', p: {name: D.riser.name}, line: `Up ${yrPctTxt(D.riser.g)} on ${D.Y-1}`},
+  ].filter(Boolean);
+  if(awards.length) S.push({d: 3 + awards.length * 2.2, name: 'Spotlights', draw(ctx, t){
+    yrTitle(ctx, t, 'Spotlights', 'Standout performances');
+    const cols = awards.length > 2 ? 2 : awards.length, cw = 760, ch = 270, gx = 50, gy = 40;
+    awards.forEach((aw, i)=>{
+      const c = i % cols, r = Math.floor(i / cols), rows = Math.ceil(awards.length / cols);
+      const x = YR_W/2 + (c - (cols - 1)/2) * (cw + gx) - cw/2, y = 330 + r * (ch + gy) + (rows===1 ? 150 : 0), p = yrSeg(t, .6 + i * 1.8, .8);
+      if(p <= 0) return; const e = yrBack(p), col = YR_PAL[i % YR_PAL.length];
+      ctx.save(); ctx.globalAlpha = yrOut(p); ctx.translate(x + cw/2, y + ch/2); ctx.scale(.85 + .15 * e, .85 + .15 * e);
+      yrRound(ctx, -cw/2, -ch/2, cw, ch, 32); ctx.fillStyle = 'rgba(255,255,255,.09)'; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+      const a = yrOut(p);
+      yrAvatar(ctx, aw.p.name, x + 140, y + ch/2, 78, col, a);
+      yrText(ctx, aw.k.toUpperCase(), x + 260, y + 92, {s: 26, w: 700, c: col, al: 'left', ls: 4, a});
+      yrText(ctx, aw.p.name, x + 260, y + 160, {s: 50, w: 700, f: 'Poppins', al: 'left', a, max: cw - 300});
+      yrText(ctx, aw.line, x + 260, y + 215, {s: 32, w: 500, c: YR_COL.dim, al: 'left', a, max: cw - 300});
+    });
+  }});
+  const recs = [
+    D.big && D.big.v > 0 && {k: 'Biggest single case', v: D.big.v, line: `${D.big.name} · ${M[+D.big.month.slice(5) - 1]}${D.big.what.length ? ' · ' + D.big.what.join(', ') : ''}`},
+    D.bestPerson && D.bestPerson.v > 0 && {k: 'Best month by one adviser', v: D.bestPerson.v, line: `${D.bestPerson.name} · ${M[D.bestPerson.i]}`},
+    D.months[D.busyI] && D.months[D.busyI].n > 0 && {k: 'Busiest month for the team', n: D.months[D.busyI].n, line: `${M[D.busyI]}`},
+  ].filter(Boolean);
+  if(recs.length) S.push({d: 9, name: 'Records', draw(ctx, t){
+    yrTitle(ctx, t, 'Record breakers', `The biggest moments of ${D.Y}`);
+    recs.forEach((r, i)=>{
+      const y = 340 + i * 220, p = yrSeg(t, .6 + i * 1.3, .8); if(p <= 0) return; const a = yrOut(p), dx = (1 - a) * -80, col = YR_PAL[(i + 1) % YR_PAL.length];
+      ctx.save(); ctx.globalAlpha = a; yrRound(ctx, 260 + dx, y, 1400, 180, 30); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill();
+      ctx.fillStyle = col; yrRound(ctx, 260 + dx, y, 14, 180, 7); ctx.fill(); ctx.restore();
+      yrText(ctx, r.k.toUpperCase(), 320 + dx, y + 62, {s: 26, w: 700, c: col, al: 'left', ls: 4, a});
+      yrText(ctx, r.line, 320 + dx, y + 130, {s: 40, w: 600, al: 'left', a, max: 820});
+      const c = yrOut(yrSeg(t, .8 + i * 1.3, 1.4));
+      yrText(ctx, r.n!=null ? `${Math.round(r.n * c)} cases` : yrMoney(r.v * c), 1610 + dx, y + 118, {s: 66, w: 800, f: 'Poppins', al: 'right', a});
+    });
+  }});
+  if(D.tgts.length) S.push({d: 9, name: 'Target tracker', draw(ctx, t){
+    const list = D.tgts.slice(0, 6);
+    yrTitle(ctx, t, 'Target tracker', D.cur ? 'Written (less NPWs) against target, for the year so far' : 'Written (less NPWs) against target');
+    const x0 = 620, wMax = 960, scaleMax = Math.max(1.2, Math.min(2, list[0].pct)), rowH = 560 / Math.max(list.length, 4), xT = x0 + wMax / scaleMax;
+    ctx.save(); ctx.setLineDash([10, 10]); ctx.strokeStyle = YR_COL.gold; ctx.lineWidth = 3; ctx.globalAlpha = yrSeg(t, .5, .6); ctx.beginPath(); ctx.moveTo(xT, 320); ctx.lineTo(xT, 330 + rowH * list.length + 10); ctx.stroke(); ctx.restore();
+    yrText(ctx, 'Target', xT, 305, {s: 26, w: 700, c: YR_COL.gold, a: yrSeg(t, .5, .6)});
+    list.forEach((x, i)=>{
+      const y = 340 + i * rowH, p = yrOut(yrSeg(t, .8 + i * .25, 1.2)), w = wMax * Math.min(x.pct, scaleMax) / scaleMax * p, hit = x.pct >= 1, col = hit ? YR_COL.gold : YR_COL.pink;
+      yrText(ctx, x.name, x0 - 30, y + rowH * .5 + 12, {s: 36, w: 600, al: 'right', a: yrSeg(t, .6 + i * .25, .5), max: 520});
+      ctx.save(); ctx.fillStyle = YR_COL.faint; yrRound(ctx, x0, y + rowH * .2, wMax, rowH * .6, rowH * .3); ctx.fill();
+      ctx.fillStyle = col; if(hit){ ctx.shadowColor = col; ctx.shadowBlur = 25; } yrRound(ctx, x0, y + rowH * .2, Math.max(w, rowH * .6), rowH * .6, rowH * .3); ctx.fill(); ctx.restore();
+      if(p > .5) yrText(ctx, yrPctTxt(x.pct * p) + (hit && p > .95 ? '  ★' : ''), x0 + 20, y + rowH * .5 + 11, {s: 30, w: 800, c: '#2A0B22', al: 'left'});
+    });
+  }});
+  if(D.offices.length > 1) S.push({d: 8, name: 'Offices', draw(ctx, t){
+    yrTitle(ctx, t, 'Team effort', 'Written by office');
+    const sum = D.offices.reduce((s, o)=> s + o.v, 0), cx = 640, cy = 640, r = 260, p = yrOut(yrSeg(t, .5, 1.8));
+    let a0 = -Math.PI/2;
+    D.offices.forEach((o, i)=>{ const a1 = a0 + Math.PI*2 * o.v / sum * p; ctx.save(); ctx.lineWidth = 90; ctx.strokeStyle = YR_PAL[i % YR_PAL.length]; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke(); ctx.restore(); a0 = a1; });
+    yrText(ctx, yrShort(sum * p), cx, cy + 22, {s: 70, w: 800, f: 'Poppins', a: yrSeg(t, .5, .6)});
+    D.offices.forEach((o, i)=>{ const y = 470 + i * 120, col = YR_PAL[i % YR_PAL.length];
+      const s = yrSeg(t, 1 + i * .35, .6); if(s <= 0) return;
+      ctx.save(); ctx.globalAlpha = yrOut(s); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(1080, y - 14, 18, 0, Math.PI*2); ctx.fill(); ctx.restore();
+      yrText(ctx, o.label, 1120, y, {s: 44, w: 700, al: 'left', a: yrOut(s)});
+      yrText(ctx, `${yrMoney(o.v)} · ${yrPctTxt(o.v / sum)}`, 1120, y + 46, {s: 32, w: 500, c: YR_COL.dim, al: 'left', a: yrOut(s)}); });
+  }});
+  const facts = [
+    D.perDay > 0 && [yrMoney(D.perDay), 'written every working day'],
+    D.tot.total > 0 && D.tot.prot > 0 && [yrPctTxt(D.tot.prot / D.tot.total), 'of everything written was protection'],
+    D.people.length > 0 && [String(D.writers.length), `advisers wrote business in ${D.Y}`],
+    D.tot.total > 0 && D.tot.npw > 0 && [yrPctTxt(D.tot.npw / D.tot.total), 'of what was written went NPW'],
+  ].filter(Boolean);
+  if(facts.length) S.push({d: 9, name: 'Facts', draw(ctx, t){
+    yrTitle(ctx, t, 'Did you know?', 'A few numbers worth knowing');
+    facts.forEach(([v, l], i)=>{
+      const c = i % 2, r = Math.floor(i / 2), x = YR_W/2 + (c - .5) * 820, y = 450 + r * 290, p = yrSeg(t, .6 + i * .8, .8); if(p <= 0) return; const a = yrOut(p), col = YR_PAL[(i + 2) % YR_PAL.length];
+      ctx.save(); ctx.globalAlpha = a; yrRound(ctx, x - 380, y - 120 + (1 - a) * 30, 760, 250, 32); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill(); ctx.restore();
+      yrText(ctx, v, x, y + 20 + (1 - a) * 30, {s: 92, w: 800, f: 'Poppins', c: col, a, max: 700});
+      yrText(ctx, l, x, y + 85 + (1 - a) * 30, {s: 32, w: 500, c: YR_COL.dim, a, max: 700});
+    });
+  }});
+  S.push({d: 8, name: 'Thank you', draw(ctx, t){
+    yrRise(ctx, t, .2, 'THANK YOU, TEAM', YR_W/2, 360, {s: 40, w: 700, c: YR_COL.gold, ls: 10});
+    yrRise(ctx, t, .6, `${yrShort(D.tot.total)} written · ${yrShort(D.tot.banked)} banked`, YR_W/2, 560, {s: 96, w: 800, f: 'Poppins', max: 1700});
+    yrRise(ctx, t, 1.4, D.cur && D.upTo < 12 ? 'And there\'s still more of the year to go' : 'What a year', YR_W/2, 680, {s: 48, w: 500, c: YR_COL.dim});
+    const p = yrSeg(t, 2.2, 1.2);
+    if(p > 0){ const g = ctx.createLinearGradient(-450, 0, 450, 0); g.addColorStop(0, YR_COL.pink); g.addColorStop(1, YR_COL.gold);
+      ctx.save(); ctx.translate(YR_W/2, 860); const k = .8 + .2 * yrBack(p); ctx.scale(k, k); yrText(ctx, `Here's to ${D.Y + 1}`, 0, 0, {s: 110, w: 800, f: 'Poppins', c: g, a: yrOut(p)}); ctx.restore(); }
+    yrConfetti(ctx, t - 2.4, 560, 980, 3, 90); yrConfetti(ctx, t - 2.6, 1360, 980, 5, 90);
+  }});
+  return S;
+}
+
+// Music made in the browser: a warm four-chord loop (pads, bass, a light arpeggio and a soft beat) that follows
+// the film's clock, so pausing, skipping and saving keep it in time. It also feeds the saved video's sound.
+function yrMusic(){
+  const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null;
+  const ac = new AC(), master = ac.createGain(), comp = ac.createDynamicsCompressor(), out = ac.createMediaStreamDestination();
+  master.gain.value = 0; master.connect(comp); comp.connect(ac.destination); comp.connect(out);
+  const BEAT = 60 / 96, STEP = BEAT / 2, hz = n=> 440 * Math.pow(2, (n - 69) / 12);
+  const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am, F, C, G
+  let bus = null, next = 0, muted = false;
+  const tone = (type, f, at, dur, vol, to=bus, filt=0)=>{ const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + Math.min(.4, dur * .25)); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+    if(filt){ const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = filt; o.connect(lp); lp.connect(g); } else o.connect(g);
+    g.connect(to); o.start(at); o.stop(at + dur + .05); };
+  const kick = at=>{ const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(130, at); o.frequency.exponentialRampToValueAtTime(42, at + .16);
+    g.gain.setValueAtTime(.55, at); g.gain.exponentialRampToValueAtTime(.001, at + .3); o.connect(g); g.connect(bus); o.start(at); o.stop(at + .32); };
+  let noise = null;
+  const hat = at=>{ if(!noise){ noise = ac.createBuffer(1, ac.sampleRate * .1, ac.sampleRate); const d = noise.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = ac.createBufferSource(), hp = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 7000;
+    g.gain.setValueAtTime(.07, at); g.gain.exponentialRampToValueAtTime(.001, at + .06); s.connect(hp); hp.connect(g); g.connect(bus); s.start(at); s.stop(at + .08); };
+  // Steps (eighth notes) from position pos (seconds into the film) to pos + ahead, played at audio time `at` for pos.
+  function schedule(pos, ahead, at, total){
+    for(; next * STEP < pos + ahead; next++){
+      const sp = next * STEP; if(sp < pos - .01){ continue; } if(sp > total) break;
+      const when = at + (sp - pos), bar = Math.floor(next / 8), st = next % 8, chord = CH[bar % 4];
+      if(st===0){ chord.forEach(n=>{ tone('sawtooth', hz(n), when, BEAT * 4.1, .035, bus, 1100); tone('sawtooth', hz(n) * 1.004, when, BEAT * 4.1, .03, bus, 1100); });
+        tone('triangle', hz(chord[0] - 12), when, BEAT * 1.9, .16); }
+      if(st===4) tone('triangle', hz(chord[0] - 12), when, BEAT * 1.9, .14);
+      if(bar >= 2){ const arp = [0, 1, 2, 1, 2, 0, 1, 2][st], oct = st > 3 ? 12 : 0; tone('triangle', hz(chord[arp] + 12 + oct), when, STEP * 1.6, .045); }
+      if(bar >= 4){ if(st===0 || st===4) kick(when); if(st % 2===1) hat(when); }
+    }
+  }
+  return {ac, stream: out.stream,
+    reset(pos){ if(bus){ try{ bus.disconnect(); }catch(e){} } bus = ac.createGain(); bus.connect(master); next = Math.ceil(pos / STEP); },
+    tick(pos, total){ if(ac.state!=='running') return; schedule(pos, .35, ac.currentTime, total);
+      const fade = yrC(pos / 1.2) * yrC((total - pos) / 3.5); master.gain.setTargetAtTime(muted ? 0 : .62 * fade, ac.currentTime, .08); },
+    setMuted(m){ muted = m; }, get muted(){ return muted; }};
+}
+
+let YR = null;
+function openYearReview(Y){
+  if(!nbrReady()){ toast('The figures are still loading: try again in a moment.', 'error'); return; }
+  const D = yrReviewData(Y);
+  if(!(D.tot.total > 0 || D.tot.banked > 0)){ toast(`There's nothing on the Salesboard for ${Y} yet.`, 'error'); return; }
+  const slides = yrSlides(D), starts = []; let total = 0; slides.forEach(s=>{ starts.push(total); total += s.d; });
+  let ov = document.getElementById('yrOverlay');
+  if(!ov){
+    document.body.insertAdjacentHTML('beforeend', `<div id="yrOverlay" class="yr-ov hidden" role="dialog" aria-modal="true" aria-label="Year in review">
+      <div class="yr-stage"><canvas id="yrCanvas" width="${YR_W}" height="${YR_H}"></canvas><div class="yr-rec hidden" id="yrRec"></div></div>
+      <div class="yr-bar">
+        <button type="button" class="yr-b" id="yrPlay" aria-label="Pause">❚❚</button>
+        <button type="button" class="yr-b" id="yrRestart" aria-label="Start again" title="Start again">↺</button>
+        <div class="yr-segs" id="yrSegs"></div>
+        <span class="yr-time" id="yrTime"></span>
+        <button type="button" class="yr-b yr-wide" id="yrMute">♪ Music on</button>
+        <button type="button" class="yr-b yr-wide yr-save" id="yrSave">⬇ Save video</button>
+        <button type="button" class="yr-b" id="yrClose" aria-label="Close">✕</button>
+      </div></div>`);
+    ov = document.getElementById('yrOverlay');
+    const $ = id=> document.getElementById(id);
+    $('yrPlay').addEventListener('click', ()=> YR && (YR.playing ? yrPause() : yrPlay()));
+    $('yrRestart').addEventListener('click', ()=>{ if(YR && !YR.rec){ yrSeek(0); yrPlay(); } });
+    $('yrMute').addEventListener('click', ()=>{ if(!YR || !YR.music) return; YR.music.setMuted(!YR.music.muted); yrControls(); });
+    $('yrSave').addEventListener('click', ()=> YR && (YR.rec ? yrStopRec(true) : yrRecord()));
+    $('yrClose').addEventListener('click', ()=> yrClose());
+    $('yrSegs').addEventListener('click', e=>{ const s = e.target.closest('[data-yr-i]'); if(s && YR && !YR.rec){ yrSeek(YR.starts[+s.dataset.yrI]); yrPlay(); } });
+    $('yrCanvas').addEventListener('click', ()=> YR && !YR.rec && (YR.playing ? yrPause() : yrPlay()));
+    document.addEventListener('keydown', e=>{
+      if(!YR || ov.classList.contains('hidden')) return;
+      if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); yrClose(); return; }
+      if(YR.rec) return;
+      if(e.key===' '){ e.preventDefault(); YR.playing ? yrPause() : yrPlay(); }
+      else if(e.key==='ArrowRight' || e.key==='ArrowLeft'){ e.preventDefault(); const i = yrIndex(YR.pos) + (e.key==='ArrowRight' ? 1 : -1); if(i >= 0 && i < YR.slides.length){ yrSeek(YR.starts[i]); yrPlay(); } }
+    }, true);
+  }
+  if(YR && YR.music) try{ YR.music.ac.close(); }catch(e){}
+  YR = {Y, D, slides, starts, total, pos: 0, playing: false, music: yrMusic(), base: 0, baseAt: 0, raf: 0, rec: null};
+  document.getElementById('yrSegs').innerHTML = slides.map((s, i)=> `<button type="button" class="yr-seg" data-yr-i="${i}" style="flex:${s.d}" title="${esc(s.name)}"><i></i></button>`).join('');
+  ov.classList.remove('hidden'); document.body.classList.add('yr-open');
+  const fonts = document.fonts ? Promise.all(['800 100px Poppins', '700 100px Poppins', '600 40px Inter', '500 40px Inter', '700 40px Inter'].map(f=> document.fonts.load(f).catch(()=>{}))) : Promise.resolve();
+  fonts.then(()=>{ if(!YR) return; yrSeek(0); yrPlay(); });
+}
+const yrIndex = pos=>{ let i = 0; YR.starts.forEach((s, k)=>{ if(pos >= s) i = k; }); return i; };
+// The film's clock: the music's clock when there is music (so they never drift apart), otherwise the page's.
+const yrNow = ()=> YR.music ? YR.music.ac.currentTime : performance.now() / 1000;
+function yrSeek(pos){ YR.pos = yrC(pos, 0, YR.total); YR.base = YR.pos; YR.baseAt = yrNow(); if(YR.music) YR.music.reset(YR.pos); yrDraw(); }
+function yrPlay(){
+  if(!YR) return; if(YR.pos >= YR.total - .05) yrSeek(0);
+  const go = ()=>{ YR.base = YR.pos; YR.baseAt = yrNow(); if(YR.music) YR.music.reset(YR.pos); YR.playing = true; yrControls(); cancelAnimationFrame(YR.raf); YR.raf = requestAnimationFrame(yrLoop); };
+  if(YR.music && YR.music.ac.state!=='running') YR.music.ac.resume().then(go, go); else go();
+}
+function yrPause(){ if(!YR) return; YR.playing = false; cancelAnimationFrame(YR.raf); if(YR.music) YR.music.reset(YR.pos); if(YR.music && YR.music.ac.state==='running') YR.music.ac.suspend(); yrControls(); }
+function yrLoop(){
+  if(!YR || !YR.playing) return;
+  YR.pos = Math.min(YR.total, YR.base + (yrNow() - YR.baseAt));
+  if(YR.music) YR.music.tick(YR.pos, YR.total);
+  yrDraw();
+  if(YR.pos >= YR.total){ if(YR.rec) yrStopRec(false); yrPause(); return; }
+  YR.raf = requestAnimationFrame(yrLoop);
+}
+function yrDraw(){
+  const cv = document.getElementById('yrCanvas'); if(!cv || !YR) return;
+  const ctx = cv.getContext('2d'), i = yrIndex(YR.pos), s = YR.slides[i], t = YR.pos - YR.starts[i];
+  yrBackground(ctx, YR.pos);
+  const a = Math.min(yrOut(t / .5), yrC((s.d - t) / .45)), lift = (1 - yrC((s.d - t) / .45)) * -30;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(0, lift); s.draw(ctx, t, YR.D); ctx.restore();
+  // A small mark in the corner, as on the Salesboard.
+  yrText(ctx, `${YR.Y} · Year in review`, YR_W - 60, YR_H - 44, {s: 24, w: 600, c: 'rgba(255,255,255,.45)', al: 'right'});
+  document.querySelectorAll('#yrSegs .yr-seg').forEach((b, k)=>{ const f = k < i ? 1 : k > i ? 0 : yrC(t / s.d); b.firstChild.style.width = (f * 100) + '%'; });
+  const mm = v=> `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
+  document.getElementById('yrTime').textContent = `${mm(YR.pos)} / ${mm(YR.total)}`;
+  if(YR.rec) document.getElementById('yrRec').textContent = `● Saving the video: ${Math.round(YR.pos / YR.total * 100)}%. Keep this tab open and on screen until it finishes.`;
+}
+function yrControls(){
+  const $ = id=> document.getElementById(id); if(!YR) return;
+  $('yrPlay').textContent = YR.playing ? '❚❚' : '▶'; $('yrPlay').setAttribute('aria-label', YR.playing ? 'Pause' : 'Play');
+  $('yrMute').textContent = !YR.music ? 'No music' : YR.music.muted ? '♪ Music off' : '♪ Music on'; $('yrMute').disabled = !YR.music || !!YR.rec;
+  $('yrSave').textContent = YR.rec ? '■ Stop saving' : '⬇ Save video';
+  ['yrPlay', 'yrRestart'].forEach(id=> $(id).disabled = !!YR.rec);
+  $('yrRec').classList.toggle('hidden', !YR.rec);
+}
+// Save: play it from the start while recording the canvas and the music, then download the file.
+function yrRecord(){
+  const cv = document.getElementById('yrCanvas');
+  if(!window.MediaRecorder || !cv.captureStream){ toast("This browser can't save the video. Try Chrome or Edge on a computer.", 'error'); return; }
+  const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const type = types.find(x=> MediaRecorder.isTypeSupported(x)) || '';
+  const tracks = [...cv.captureStream(30).getVideoTracks(), ...(YR.music ? YR.music.stream.getAudioTracks() : [])];
+  let mr; try{ mr = new MediaRecorder(new MediaStream(tracks), type ? {mimeType: type, videoBitsPerSecond: 5000000} : {videoBitsPerSecond: 5000000}); }
+  catch(e){ toast('Could not start saving the video: ' + e.message, 'error'); return; }
+  const chunks = [], Y = YR.Y;
+  mr.ondataavailable = e=>{ if(e.data && e.data.size) chunks.push(e.data); };
+  mr.onstop = ()=>{
+    if(mr._cancel || !chunks.length) return;
+    const mime = mr.mimeType || type || 'video/webm', blob = new Blob(chunks, {type: mime}), ext = /mp4/.test(mime) ? 'mp4' : 'webm';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${Y} year in review.${ext}`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(a.href), 60000);
+    toast(`Saved "${Y} year in review.${ext}" to your downloads.${ext==='webm' ? ' It plays in Chrome, Edge and VLC; WhatsApp and PowerPoint may need it as MP4.' : ''}`, 'success');
+  };
+  YR.rec = mr; yrSeek(0); mr.start(1000); yrPlay(); yrControls();
+}
+function yrStopRec(cancel){ if(!YR || !YR.rec) return; const mr = YR.rec; YR.rec = null; mr._cancel = cancel; try{ mr.stop(); }catch(e){} if(cancel){ yrPause(); toast('Stopped: the video wasn\'t saved.'); } yrControls(); }
+function yrClose(){
+  if(!YR) return;
+  if(YR.rec && !confirm('The video is still being saved. Stop and close?')) return;
+  if(YR.rec) yrStopRec(true);
+  yrPause(); if(YR.music) try{ YR.music.ac.close(); }catch(e){}
+  YR = null; document.getElementById('yrOverlay').classList.add('hidden'); document.body.classList.remove('yr-open');
+}
 
 /* ============================== COLUMN FILTERS ON EVERY TABLE ============================== */
 // Every table gets an Excel-style filter button on each column heading: sort, tick the values to show, search them,

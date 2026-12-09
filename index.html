@@ -8614,6 +8614,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-09d', date:'2026-12-09', items:[ {text:"↩️ <b>Clawbacks found wherever they're written</b>. A Bible line now counts as a clawback when its product is Clawback <i>or</i> the word clawback (claw back, clawed back) is in any of its columns, e.g. a product of \"Life Ins clawback\", How \"CLAWBACK\" or a note in Dept / ref. They're counted in the Scorecard's clawbacks (and not also as protection or mortgage business), recognised by Commission Statements, and kept out of written figures. Searching the Bible for <b>claw</b> lists them all, as the search now also looks in How, When and Mums fee type.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-09c', date:'2026-12-09', items:[ {text:"🎬 <b>Year in review</b>: on the Salesboard, <b>▶ 2026 in review</b> plays a short film of the year (about 1¾ minutes, with music), made from the figures as they are now. It covers the total written and banked against last year and target, the month by month, the product mix, the top-writer podium, spotlights (banking and protection champions, busiest adviser, rising star), record breakers, each adviser against target, the offices and a few facts. Click the film or press space to pause, use the bar to jump to a part, and <b>Save video</b> to download it to share with the team (keep the tab open while it saves). <b>♫ Change music</b> plays your own track instead (an MP3 under 7 MB): it's saved privately with the New Business figures, for everyone, and <b>Built-in music</b> goes back. It shows advisers' names and figures, never a client's name.", roles:['management','admin']} ]},
   {id:'2026-12-09b', date:'2026-12-09', items:[ {text:"🔽 <b>Filter and sort any table</b>. Every table now has a small ▾ beside each column heading, like Excel: sort (largest or smallest first, A → Z, newest first…), tick the values to show, search them, or for amounts show a range (e.g. Banked from £1,500). A line above the table says how many rows are showing, with <b>Clear</b> to put it back. Your choices stay while the figures update. Total rows stay at the bottom and still add up every row. The Bible keeps its own filters."} ]},
   {id:'2026-12-09a', date:'2026-12-09', items:[ {text:"👤 <b>Advisor NBR uploads find the right advisor</b>. When the name in an NBR's title isn't exactly an advisor's name (e.g. a surname added, \"Tara Bloom Rana\" for Tara Bloom), the upload now puts it with that advisor instead of setting up a new one, and says so under \"Whose NBR is this?\". It also recognises a name kept from merging two advisors. If two advisors could match (e.g. a title saying just \"Sam\"), it still asks.", roles:['management','admin']} ]},
@@ -17096,8 +17097,17 @@ const NBR_SALE_MUMS = {'Pur':'mort','BTL Pur':'mort','BTL Port':'mort','LTB':'mo
 // The Salesboard's Banked view: a column per product, as the Bible's "SUM of PAID" pivot (commercial products together).
 const NBR_BANK_PRODS = ['ER','F/Adv','Gen Ins','Life Ins','Mums Fee','Proc Fee','Prod Tfr','BTL PT','Remo','Sec Loan','Bridging','Sols Fee','Val Fee','Commercial','Wills','Clawback','Admin Fee','Other'];
 const nbrBankSlug = p=> String(p).replace(/[^A-Za-z0-9]/g,'_');
+// "Clawback", "claw back", "claw-back" or "clawed back", in any case.
+const NBR_CLAW_RE = /claw[\s-]*(?:ed[\s-]*)?back/i;
+/* A clawback line: its product is Clawback, or the clawback wording is in any of its columns (e.g. a product of
+   "Life Ins clawback", How "CLAWBACK", a note in Dept / ref or the client column). */
+function nbrIsClawback(l){
+  if(!l) return false;
+  return [l.product, l.provider, l.dept, l.source, l.how, l.when, l.mumsType, l.client, l.notes, l.status].some(v=> NBR_CLAW_RE.test(String(v==null ? '' : v)));
+}
 function nbrBankProd(prod){
   const t = String(prod||'').trim().toLowerCase(); if(!t) return 'Other';
+  if(NBR_CLAW_RE.test(t)) return 'Clawback';
   if(/^c /.test(t)) return 'Commercial';
   return NBR_BANK_PRODS.find(x=> x.toLowerCase()===t) || (/^li?fe ins/.test(t) ? 'Life Ins' : /^btl\s*p\.?\s*t\b/.test(t) ? 'BTL PT' : /^prod ?tfr/.test(t) ? 'Prod Tfr' : 'Other');
 }
@@ -17562,7 +17572,7 @@ function scBibleStats(){
      the same postcode or first line of address (the mortgage lines' address has the postcode). */
   const life = [], lifeTok = {};
   lines.forEach(l=>{
-    if(nbrBankProd(l.product)!=='Life Ins' || l.npw) return;
+    if(nbrBankProd(l.product)!=='Life Ins' || l.npw || nbrIsClawback(l)) return;
     const toks = nbrNameToks(l.client); if(!toks.size) return;
     const i = life.push({toks, key:[...toks].sort().join(' '), ym:l.month, pc:scPostcode(l.address), a1:scAddr1(l.address)}) - 1;
     toks.forEach(t=> (lifeTok[t] = lifeTok[t] || []).push(i));
@@ -17583,7 +17593,8 @@ function scBibleStats(){
   const now = {}, nowCell = g=> now[g] || (now[g] = {stuck:0, owedN:0, owed:0});
   const stuck = {};
   lines.forEach(l=>{
-    const fy = nbrYrOf(l.month), p = nbrBankProd(l.product), k = scClientKey(l.client), adv = nbrLineGroup(l);
+    // A clawback is only a clawback (never also counted as the protection or mortgage case it came off).
+    const fy = nbrYrOf(l.month), p = nbrIsClawback(l) ? 'Clawback' : nbrBankProd(l.product), k = scClientKey(l.client), adv = nbrLineGroup(l);
     const groups = adv && !/^(bc:|wills$)/.test(adv) ? [adv, '_all'] : ['_all'];
     // Offers made 90 days to a year ago with no completion yet: one per case (client and application date).
     if((SC_CASE.has(p) || SC_PT.has(p)) && !l.npw && k){
@@ -19145,7 +19156,7 @@ function nbrBibBase(){
     if(!q && f.bibMonth && !ms.includes(f.bibMonth)) return false;
     if(f.bibAdv && (l.adv||'')!==(f.bibAdv==='none' ? '' : f.bibAdv)) return false;
     if(f.bibProduct && (l.product||'')!==f.bibProduct) return false;
-    if(q && ![l.client, l.provider, l.source, l.address, l.dept, l.product].some(v=> String(v||'').toLowerCase().includes(q))) return false;
+    if(q && ![l.client, l.provider, l.source, l.address, l.dept, l.product, l.how, l.when, l.mumsType, l.notes].some(v=> String(v||'').toLowerCase().includes(q))) return false;
     return true;
   }).map(([id,l])=> ({id, ...l}));
 }
@@ -19388,7 +19399,7 @@ function nbrStmtFits(cat, product){
   if(NBR_STMT_CLIENTFEES.includes(p)) return false; // paid by the client, never on a provider statement
   if(cat==='gi') return p==='Gen Ins';
   if(cat==='life') return p==='Life Ins';
-  if(cat==='mort') return !['Life Ins','Gen Ins','Clawback'].includes(p);
+  if(cat==='mort') return !['Life Ins','Gen Ins','Clawback'].includes(p) && !NBR_CLAW_RE.test(p);
   return true;
 }
 const NBR_STMT_PROV_SKIP = new Set(['bs','building','society','ltd','limited','life','plc','the','bank','uk','assurance','insurance','gi','group','mortgage','mortgages','works']);
@@ -19425,7 +19436,7 @@ function nbrStmtLines(){
     if(n0(l.bibAmt) > 0) fees.add(nbrRound(l.bibAmt));
     // What the Bible's Paid column holds: each payment on the line (a fee paid in parts has one per part).
     // A Clawback line's Paid is taken as a positive figure (it may be written as minus or plus).
-    const claw = l.product==='Clawback';
+    const claw = nbrIsClawback(l);
     const pays = nbrLinePays(l).map((x, k)=> ({k, paid:claw ? Math.abs(nbrRound(x.paid)) : nbrRound(x.paid), date:x.datePaid || ''})).filter(x=> x.paid > 0);
     return {id, l, claw, toks:nbrNameToks(l.client), prov:nbrProvToks(l.provider), fees:[...fees].filter(a=> a > 0), pays,
       unpaid: nbrLinePays(l).some(x=> !x.datePaid && !(n0(x.paid) > 0)),
@@ -20647,7 +20658,7 @@ function nbrProdKind(p){
   if(p==='Val Fee') return 'val';
   if(p==='Life Ins') return 'prot';
   if(p==='Gen Ins') return 'bc'; // B&C
-  if(!p || p==='Clawback' || p==='Admin Fee') return '';
+  if(!p || p==='Clawback' || NBR_CLAW_RE.test(p) || p==='Admin Fee') return '';
   return 'proc';
 }
 const NBR_NAME_SKIP = new Set(['mr','mrs','ms','miss','mx','dr','and','the']);

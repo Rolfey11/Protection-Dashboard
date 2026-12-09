@@ -8614,7 +8614,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
-  {id:'2026-12-09d', date:'2026-12-09', items:[ {text:"↩️ <b>Clawbacks found wherever they're written</b>. A Bible line now counts as a clawback when its product is Clawback <i>or</i> the word clawback (claw back, clawed back) is in any of its columns, e.g. a product of \"Life Ins clawback\", How \"CLAWBACK\" or a note in Dept / ref. They're counted in the Scorecard's clawbacks (and not also as protection or mortgage business), recognised by Commission Statements, and kept out of written figures. Searching the Bible for <b>claw</b> lists them all, as the search now also looks in How, When and Mums fee type.", roles:['management','admin','mapa']} ]},
+  {id:'2026-12-09d', date:'2026-12-09', items:[ {text:"↩️ <b>Clawbacks found wherever they're written</b>. A Bible line now counts as a clawback when its product is Clawback <i>or</i> the word clawback (claw back, clawed back) is in any of its columns, e.g. a product of \"Life Ins clawback\", How \"CLAWBACK\", the Excel Bible's NPW? column saying \"Clawback\", or a note in Dept / ref. They're counted in the Scorecard's clawbacks (and not also as protection or mortgage business), recognised by Commission Statements, and kept out of written figures. Searching the Bible for <b>claw</b> lists them all, as the search now also looks in How, When and Mums fee type.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-09c', date:'2026-12-09', items:[ {text:"🎬 <b>Year in review</b>: on the Salesboard, <b>▶ 2026 in review</b> plays a short film of the year (about 1¾ minutes, with music), made from the figures as they are now. It covers the total written and banked against last year and target, the month by month, the product mix, the top-writer podium, spotlights (banking and protection champions, busiest adviser, rising star), record breakers, each adviser against target, the offices and a few facts. Click the film or press space to pause, use the bar to jump to a part, and <b>Save video</b> to download it to share with the team (keep the tab open while it saves). <b>♫ Change music</b> plays your own track instead (an MP3 under 7 MB): it's saved privately with the New Business figures, for everyone, and <b>Built-in music</b> goes back. It shows advisers' names and figures, never a client's name.", roles:['management','admin']} ]},
   {id:'2026-12-09b', date:'2026-12-09', items:[ {text:"🔽 <b>Filter and sort any table</b>. Every table now has a small ▾ beside each column heading, like Excel: sort (largest or smallest first, A → Z, newest first…), tick the values to show, search them, or for amounts show a range (e.g. Banked from £1,500). A line above the table says how many rows are showing, with <b>Clear</b> to put it back. Your choices stay while the figures update. Total rows stay at the bottom and still add up every row. The Bible keeps its own filters."} ]},
   {id:'2026-12-09a', date:'2026-12-09', items:[ {text:"👤 <b>Advisor NBR uploads find the right advisor</b>. When the name in an NBR's title isn't exactly an advisor's name (e.g. a surname added, \"Tara Bloom Rana\" for Tara Bloom), the upload now puts it with that advisor instead of setting up a new one, and says so under \"Whose NBR is this?\". It also recognises a name kept from merging two advisors. If two advisors could match (e.g. a title saying just \"Sam\"), it still asks.", roles:['management','admin']} ]},
@@ -17100,10 +17100,11 @@ const nbrBankSlug = p=> String(p).replace(/[^A-Za-z0-9]/g,'_');
 // "Clawback", "claw back", "claw-back" or "clawed back", in any case.
 const NBR_CLAW_RE = /claw[\s-]*(?:ed[\s-]*)?back/i;
 /* A clawback line: its product is Clawback, or the clawback wording is in any of its columns (e.g. a product of
-   "Life Ins clawback", How "CLAWBACK", a note in Dept / ref or the client column). */
+   "Life Ins clawback", How "CLAWBACK", the Excel Bible's NPW? column saying "Clawback", a note in Dept / ref or the
+   client column). */
 function nbrIsClawback(l){
   if(!l) return false;
-  return [l.product, l.provider, l.dept, l.source, l.how, l.when, l.mumsType, l.client, l.notes, l.status].some(v=> NBR_CLAW_RE.test(String(v==null ? '' : v)));
+  return [l.product, l.provider, l.dept, l.source, l.how, l.when, l.mumsType, l.npwNote, l.client, l.notes, l.status].some(v=> NBR_CLAW_RE.test(String(v==null ? '' : v)));
 }
 function nbrBankProd(prod){
   const t = String(prod||'').trim().toLowerCase(); if(!t) return 'Other';
@@ -19156,7 +19157,7 @@ function nbrBibBase(){
     if(!q && f.bibMonth && !ms.includes(f.bibMonth)) return false;
     if(f.bibAdv && (l.adv||'')!==(f.bibAdv==='none' ? '' : f.bibAdv)) return false;
     if(f.bibProduct && (l.product||'')!==f.bibProduct) return false;
-    if(q && ![l.client, l.provider, l.source, l.address, l.dept, l.product, l.how, l.when, l.mumsType, l.notes].some(v=> String(v||'').toLowerCase().includes(q))) return false;
+    if(q && ![l.client, l.provider, l.source, l.address, l.dept, l.product, l.how, l.when, l.mumsType, l.npwNote, l.notes].some(v=> String(v||'').toLowerCase().includes(q))) return false;
     return true;
   }).map(([id,l])=> ({id, ...l}));
 }

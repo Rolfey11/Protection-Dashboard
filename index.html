@@ -2757,6 +2757,34 @@ body:not(.ai-on) #askBtn{display:none;}
 table thead th, table.nml-table th, table.mini-table th, table.users-table th, table.nbr-m-tbl th, .ask-tbl th, .sib-table th{color:var(--text); font-weight:800;}
 /* The Bible's narrow columns: no letter spacing, and a long word wraps whole, not mid-word. */
 .nbr-bib-fit thead tr:first-child th{letter-spacing:0; overflow-wrap:normal; word-break:normal;}
+/* Column filters on every table: the ▾ beside each heading, and its menu. */
+.colf-btn{margin-left:4px; border:0; background:transparent; color:var(--text-faint); font-size:10px; line-height:1; padding:2px 4px; border-radius:5px; cursor:pointer; opacity:.5; vertical-align:middle; font-weight:700;}
+th:hover > .colf-btn, .colf-btn:focus-visible{opacity:1; background:var(--brand-tint); color:var(--brand);}
+.colf-btn.on{opacity:1; background:var(--brand); color:#fff;}
+tr.colf-hide{display:none !important;}
+caption.colf-cap{caption-side:top; text-align:left; font-size:12px; color:var(--text-muted); padding:4px 2px 6px; text-transform:none; letter-spacing:0;}
+caption.colf-cap b{color:var(--text);}
+.colf-pop{position:fixed; z-index:600; width:270px; max-width:calc(100vw - 16px); background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow-lg); padding:10px; font-size:13px; text-transform:none; letter-spacing:0; font-weight:400;}
+.colf-h{display:flex; align-items:center; gap:8px; margin-bottom:8px;}
+.colf-h b{flex:1; font-family:var(--fh); font-size:13.5px;}
+.colf-x{border:0; background:transparent; font-size:18px; line-height:1; color:var(--text-muted); cursor:pointer; padding:0 4px;}
+.colf-sorts{display:flex; gap:6px; margin-bottom:8px;}
+.colf-sort{flex:1; border:1px solid var(--border-2); background:var(--surface); color:var(--text); border-radius:8px; padding:6px 4px; font-size:12px; cursor:pointer;}
+.colf-sort.on{background:var(--brand); border-color:var(--brand); color:#fff;}
+.colf-range{display:flex; gap:6px; margin-bottom:8px;}
+.colf-range label{flex:1; font-size:11px; color:var(--text-muted); display:flex; flex-direction:column; gap:3px;}
+.colf-range input, .colf-search{width:100%; box-sizing:border-box; border:1px solid var(--border-2); border-radius:8px; padding:6px 8px; font-size:12.5px; background:var(--surface); color:var(--text);}
+.colf-search{margin-bottom:6px;}
+.colf-list{max-height:230px; overflow:auto; border-top:1px solid var(--border); padding-top:4px;}
+.colf-v{display:flex; align-items:center; gap:7px; padding:4px 2px; cursor:pointer; font-size:12.5px;}
+.colf-v span{flex:1; overflow-wrap:anywhere;}
+.colf-v small{color:var(--text-faint);}
+.colf-all{font-weight:600;}
+.colf-more{font-size:11.5px; color:var(--text-muted); margin:6px 2px;}
+.colf-foot{display:flex; gap:8px; justify-content:flex-end; margin-top:8px; border-top:1px solid var(--border); padding-top:8px;}
+.colf-foot button{border:1px solid var(--border-2); background:var(--surface); color:var(--text); border-radius:8px; padding:5px 9px; font-size:12px; cursor:pointer;}
+.colf-only{background:var(--brand) !important; border-color:var(--brand) !important; color:#fff !important;}
+@media print{ .colf-btn, caption.colf-cap{display:none;} }
 </style>
 <script>
   // Applied before the body paints so switching to Dark (or any preset)
@@ -8567,6 +8595,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-09b', date:'2026-12-09', items:[ {text:"🔽 <b>Filter and sort any table</b>. Every table now has a small ▾ beside each column heading, like Excel: sort (largest or smallest first, A → Z, newest first…), tick the values to show, search them, or for amounts show a range (e.g. Banked from £1,500). A line above the table says how many rows are showing, with <b>Clear</b> to put it back. Your choices stay while the figures update. Total rows stay at the bottom and still add up every row. The Bible keeps its own filters."} ]},
+  {id:'2026-12-09a', date:'2026-12-09', items:[ {text:"👤 <b>Advisor NBR uploads find the right advisor</b>. When the name in an NBR's title isn't exactly an advisor's name (e.g. a surname added, \"Tara Bloom Rana\" for Tara Bloom), the upload now puts it with that advisor instead of setting up a new one, and says so under \"Whose NBR is this?\". It also recognises a name kept from merging two advisors. If two advisors could match (e.g. a title saying just \"Sam\"), it still asks.", roles:['management','admin']} ]},
   {id:'2026-12-08b', date:'2026-12-08', items:[ {text:"📅 <b>Holidays planner is more compact</b>: smaller squares, initials and spacing, so more of the team fits on the screen without scrolling. Nothing else about it has changed."},
     {text:"£ <b>Commission tab is more compact too</b>: tighter rows, smaller banking boxes and a shorter chart, so the whole year and the quarterly bonuses need much less scrolling.", roles:['mapa','management']} ]},
   {id:'2026-12-08a', date:'2026-12-08', items:[ {text:"🧾 <b>Commission Statements: Update Bible</b>. When a payment's client is found in the Bible (small spelling differences included) but the payment isn't in Paid, the row now lists their line with an <b>Update Bible</b> button instead of adding a new line. It fills in <b>Paid</b> with the statement's amount, <b>Date paid</b> with the statement's pay run date (today if the file has none) and <b>How paid</b> as HLP, and the row turns green. <b>Undo update</b> puts the line back as it was. \"No match: add to the Bible\" is only offered when the client isn't in the Bible.", roles:['admin','management']} ]},
@@ -18174,6 +18204,25 @@ function openNbrLine(id, opts={}){
 }
 
 /* ---- Advisors ---- */
+// Two names that look like the same person: the same first name, and every word of the shorter name is in the longer one.
+// "Arbin" / "Arbin Gurung", "Tara Bloom" / "Tara Bloom Rana" or "Tara Bloom-Rana" (a surname added). "Sam Smith" / "Sam Jones" are different people.
+function nbrNameWords(s){ return String(s||'').toLowerCase().replace(/[-–.,()]/g, ' ').trim().split(/\s+/).filter(Boolean); }
+function nbrSameName(a, b){
+  const aw = nbrNameWords(a), bw = nbrNameWords(b);
+  if(!aw.length || !bw.length || aw[0]!==bw[0]) return false;
+  const [sw, lw] = aw.length <= bw.length ? [aw, bw] : [bw, aw];
+  return sw.every(w=> lw.includes(w));
+}
+// The advisor an NBR's title name belongs to: the same name, a name kept in their codes (merging an advisor keeps its old name there),
+// or, failing those, the one advisor whose name looks like the same person ("Holli Chubb" for a title saying "Holli Chubb Gurung").
+function nbrAdvForNbrName(name){
+  const nm = String(name||'').trim().toLowerCase(); if(!nm) return null;
+  const all = nbrAdvs(true);
+  const exact = all.find(a=> a.name.trim().toLowerCase()===nm) || all.find(a=> nbrAdvCodes(a).some(c=> c.trim().toLowerCase()===nm));
+  if(exact) return exact;
+  const like = all.filter(a=> a.office!=='C' && nbrSameName(a.name, nm));
+  return like.length===1 ? like[0] : null;
+}
 // Another advisor that looks like the same person: one name is the other's first name, or matches one of its Bible codes.
 function nbrLikelySame(id){
   const a = NBR_ADV[id]; if(!a) return '';
@@ -18181,10 +18230,7 @@ function nbrLikelySame(id){
   const o = nbrAdvs(true).find(x=>{
     if(x.id===id || (x.office==='C') !== (a.office==='C')) return false;
     const xn = String(x.name||'').trim().toLowerCase(), xf = xn.split(/\s+/)[0], xc = nbrAdvCodes(x).map(c=> c.toLowerCase());
-    // Same first name and every word of the shorter name is in the longer one: "Arbin" / "Arbin Gurung",
-    // "Tara Bloom" / "Tara Bloom Rana" (a surname added). "Sam Smith" / "Sam Jones" are different people.
-    const aw = n.split(/\s+/), xw = xn.split(/\s+/), [sw, lw] = aw.length <= xw.length ? [aw, xw] : [xw, aw];
-    const within = n!==xn && first && first===xf && sw.every(w=> lw.includes(w));
+    const within = n!==xn && nbrSameName(n, xn);
     return (n && (xf===n || xc.includes(n))) || (xn && (first===xn || codes.includes(xn))) || within;
   });
   return o ? o.id : '';
@@ -20224,7 +20270,7 @@ function nbrReadUpload(X, file, kind, it, up){
     if(kind==='nbr'){
       const p = nbrParseAdvisorNbr(wb);
       if(!Object.keys(p.months).length && !p.npw.length) throw new Error("This doesn't look like an Advisor NBR: there are no month sheets (e.g. \"Jan 2026\").");
-      let match = nbrAdvs(true).find(a=> p.name && a.name.toLowerCase()===p.name.toLowerCase());
+      let match = nbrAdvForNbrName(p.name);
       // A Commercial NBR (the file or its title says so) goes to that person's Commercial advisor, never their own NBR.
       // (Not a whole NBR that has a Commercial tab: that's the person's own NBR, and the tab is imported alongside.)
       const isCom = !p.com && /commercial/i.test(file.name+' '+(p.name||''));
@@ -20234,7 +20280,9 @@ function nbrReadUpload(X, file, kind, it, up){
         const tw = base && nbrComTwinOf(base.id);
         match = tw ? {id: tw} : null;
       }
-      Object.assign(it, {state:'ready', parsed:p, adv: match ? match.id : (p.name ? 'new' : ''), newName: p.name || '', newOffice: isCom ? 'C' : 'F'});
+      Object.assign(it, {state:'ready', parsed:p, adv: match ? match.id : (p.name ? 'new' : ''), newName: p.name || '', newOffice: isCom ? 'C' : 'F',
+        // The file's title gives a different name from the advisor it was put with: say so beside "Whose NBR is this?".
+        autoAdv: match && match.name && p.name && match.name.trim().toLowerCase()!==p.name.trim().toLowerCase() ? match.id : ''});
       // Its Commercial tab is imported alongside, onto the person's Commercial NBR.
       if(p.com && (p.com.entries.length || nbrComTwinOf(it.adv)) && !(match && match.office==='C')){
         const name = ((match && match.name) || p.name || 'Advisor') + ' (Commercial)';
@@ -20332,7 +20380,7 @@ function renderNbrUpload(){
         ${p.warnings.map(w=> `<p class="nbr-warn">${esc(w)}</p>`).join('')}
         ${clash ? `<p class="nbr-warn">This is for the same advisor and months as ${esc(clash.file)}. Only one of them should be uploaded: if both are, this one replaces the other.</p>` : ''}
         <div class="nbr-grid nbr-grid-2">
-          <div class="field"><label>Whose NBR is this?</label><select data-nbr-uf="adv" ${dis}><option value="">Choose…</option>${advOpts.map(a=> `<option value="${esc(a.id)}" ${a.id===it.adv ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}<option value="new" ${it.adv==='new' ? 'selected' : ''}>New advisor…</option></select></div>
+          <div class="field"><label>Whose NBR is this?</label><select data-nbr-uf="adv" ${dis}><option value="">Choose…</option>${advOpts.map(a=> `<option value="${esc(a.id)}" ${a.id===it.adv ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}<option value="new" ${it.adv==='new' ? 'selected' : ''}>New advisor…</option></select>${it.autoAdv && it.adv===it.autoAdv ? `<span class="field-hint">The spreadsheet's title says "${esc(p.name)}", so it's put with ${esc(nbrAdvName(it.adv))}. Choose New advisor… if that's someone else.</span>` : ''}</div>
           ${it.adv==='new' ? `<div class="field"><label>New advisor's name</label><input type="text" data-nbr-uf="newName" value="${esc(it.newName)}" ${dis}></div>
             <div class="field"><label>Office</label><select data-nbr-uf="newOffice" ${dis}>${NBR_OFFICES.map(([c,l])=> `<option value="${c}" ${c===it.newOffice ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
         </div>
@@ -21648,6 +21696,189 @@ document.addEventListener('click', e=>{
   else if(d.nbrUp==='remove'){ const up = nbrUI.upload; if(up && !up.running && !up.finished){ up.items.splice(+d.nbrI, 1); if(!up.items.length) nbrUI.upload = null; renderNbrUpload(); } }
   else if(d.nbrUp==='go') nbrRunUpload();
 });
+
+/* ============================== COLUMN FILTERS ON EVERY TABLE ============================== */
+// Every table gets an Excel-style filter button on each column heading: sort, tick the values to show, search them,
+// or (for amounts) a lowest/highest range. It works on the table as drawn, so it suits every page, and what's chosen
+// is kept for that table and put back each time the table is redrawn (new figures coming in, another month picked…).
+// Total rows stay where they are, and still add up every row. Tables with their own filters (the Bible) and
+// tables you type into are left alone.
+(function colFilters(){
+  const SKIP = '.nbr-bib-table, .nbr-m-tbl, .nbr-fee-parts, .hol-tbl, .cmt-table, .no-colf';
+  const state = new Map(); // table key -> {sort:{c, dir}, cols:{[c]: {hide:Set, min, max}}}
+  const coll = new Intl.Collator(undefined, {numeric:true, sensitivity:'base'});
+  const txt = c=> (c ? c.textContent : '').replace(/\s+/g, ' ').replace(/\s*▾$/, '').trim();
+  const blank = s=> !s || /^[–—-]$/.test(s);
+  const num = s=>{ if(blank(s)) return null; const m = s.replace(/[£$€,%\s]/g, '').replace(/^\((.*)\)$/, '-$1'); return /^[-+−]?\d*\.?\d+$/.test(m) ? parseFloat(m.replace('−','-')) : null; };
+  const dt = s=>{ const m = String(s).match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/); if(!m) return null; const y = m[3].length===2 ? 2000 + +m[3] : +m[3]; return y*10000 + (+m[2])*100 + (+m[1]); };
+  const escH = s=> String(s).replace(/[&<>"]/g, c=> ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  function headRow(t){
+    const th = t.tHead;
+    if(th && th.rows.length){ for(let i = th.rows.length-1; i>=0; i--){ const r = th.rows[i]; if(!r.querySelector('select, input')) return r; } return null; }
+    const f = t.rows[0]; return f && f.cells.length && [...f.cells].every(c=> c.tagName==='TH') ? f : null;
+  }
+  const bodyRows = (t, hr)=>{ const out = []; for(const b of t.tBodies) for(const r of b.rows) if(r!==hr) out.push(r); return out; };
+  // A total, a group heading or an "empty" message: not a row to filter or sort.
+  const fixedRow = (r, n)=> r.cells.length!==n || /grand|(^|[\s-])m?-?tots?($|[\s-])|total|colf-fixed/i.test(r.className)
+    || /^(totals?|grand total|all advisors|overall)\b/i.test(txt(r.cells[0])) || !!r.querySelector('.insights-empty, .nml-empty');
+  const cellOf = (r, c)=> txt(r.cells[c]);
+  function kindOf(rows, c){
+    let n = 0, d = 0, any = 0;
+    rows.forEach(r=>{ const v = cellOf(r, c); if(blank(v)) return; any++; if(num(v)!=null) n++; else if(dt(v)!=null) d++; });
+    return !any ? 'text' : n >= any*0.6 ? 'num' : d >= any*0.6 ? 'date' : 'text';
+  }
+  const cmp = kind=> (a, b)=>{
+    if(kind==='num'){ const x = num(a), y = num(b); return (x==null) - (y==null) || (x??0) - (y??0); }
+    if(kind==='date'){ const x = dt(a), y = dt(b); return (x==null) - (y==null) || (x??0) - (y??0) || coll.compare(a, b); }
+    return blank(a) - blank(b) || coll.compare(a, b);
+  };
+
+  function setup(t){
+    if(t.matches(SKIP) || t.closest(SKIP)) return false;
+    const hr = headRow(t); if(!hr) return false;
+    const n = hr.cells.length; if(n < 2 || [...hr.cells].some(c=> c.colSpan > 1)) return false;
+    const rows = bodyRows(t, hr), data = rows.filter(r=> !fixedRow(r, n));
+    if(data.length < 2 || data.some(r=> r.querySelector('input:not([type="checkbox"]), select, textarea'))) return false;
+    if(!t._colfKey || t._colfHead!==hr){
+      const page = (t.closest('[id^="page-"], .modal-overlay, .nbr-adv-card, [id]') || document.body);
+      const sig = [...hr.cells].map(txt).join('|');
+      const same = [...page.querySelectorAll('table')].filter(x=> x===t || x._colfSig===sig);
+      t._colfSig = sig; t._colfHead = hr;
+      t._colfKey = (page.id || page.dataset.mk || page.className) + '§' + sig + '§' + same.indexOf(t);
+    }
+    [...hr.cells].forEach((c, i)=>{
+      if(c.querySelector('.colf-btn') || !txt(c)) return;
+      c.insertAdjacentHTML('beforeend', `<button type="button" class="colf-btn" data-colf-i="${i}" title="Filter or sort ${escH(txt(c))}" aria-label="Filter or sort ${escH(txt(c))}">▾</button>`);
+    });
+    t.dataset.colf = '1';
+    return true;
+  }
+  const active = st=> !!st && (!!st.sort || Object.values(st.cols).some(f=> f.hide.size || f.min!=null || f.max!=null));
+  const colOn = (st, c)=>{ const f = st && st.cols[c]; return !!f && (f.hide.size>0 || f.min!=null || f.max!=null); };
+  function passes(st, r, skipC){
+    for(const [c, f] of Object.entries(st.cols)){
+      if(+c===skipC) continue;
+      const v = cellOf(r, +c);
+      if(f.hide.size && f.hide.has(v)) return false;
+      if(f.min!=null || f.max!=null){ const x = num(v); if(x==null || (f.min!=null && x < f.min) || (f.max!=null && x > f.max)) return false; }
+    }
+    return true;
+  }
+  function apply(t){
+    const hr = t._colfHead; if(!hr || !hr.isConnected) return;
+    const st = state.get(t._colfKey), n = hr.cells.length, rows = bodyRows(t, hr), data = rows.filter(r=> !fixedRow(r, n));
+    data.forEach((r, i)=>{ if(r._colfI==null) r._colfI = i; });
+    let shown = 0;
+    data.forEach(r=>{ const ok = !st || passes(st, r, -1); r.classList.toggle('colf-hide', !ok); if(ok) shown++; });
+    // Sort each part of the table on its own; a part with totals or headings between its rows isn't sorted.
+    for(const tb of t.tBodies){
+      const list = [...tb.rows].filter(r=> r!==hr), firstFixed = list.findIndex(r=> fixedRow(r, n));
+      const mixed = firstFixed >= 0 && list.slice(firstFixed).some(r=> !fixedRow(r, n));
+      if(mixed) continue;
+      const own = list.filter(r=> !fixedRow(r, n)); if(own.length < 2) continue;
+      const s = st && st.sort, k = s ? kindOf(own, s.c) : '';
+      const sorted = own.slice().sort(s ? (a, b)=> (s.dir==='asc' ? 1 : -1) * cmp(k)(cellOf(a, s.c), cellOf(b, s.c)) || a._colfI - b._colfI : (a, b)=> a._colfI - b._colfI);
+      if(sorted.some((r, i)=> r!==own[i])){ const at = firstFixed >= 0 ? list[firstFixed] : null; sorted.forEach(r=> tb.insertBefore(r, at)); }
+    }
+    [...hr.cells].forEach((c, i)=>{ const b = c.querySelector('.colf-btn'); if(b) b.classList.toggle('on', colOn(st, i) || !!(st && st.sort && st.sort.c===i)); });
+    let cap = t.querySelector(':scope > caption.colf-cap');
+    if(!active(st)){ if(cap) cap.remove(); return; }
+    if(!cap){ cap = document.createElement('caption'); cap.className = 'colf-cap'; t.prepend(cap); }
+    const filtered = Object.keys(st.cols).some(c=> colOn(st, +c));
+    const sortName = st.sort ? txt(hr.cells[st.sort.c]) : '';
+    cap.innerHTML = `${filtered ? `Showing <b>${shown}</b> of ${data.length} rows` : ''}${filtered && sortName ? ' · ' : ''}${sortName ? `Sorted by <b>${escH(sortName)}</b>` : ''}${filtered && rows.some(r=> fixedRow(r, n) && r.cells.length===n) ? ' · totals still include every row' : ''} <button type="button" class="linkish colf-clear">Clear</button>`;
+  }
+
+  // The menu for one column.
+  let pop = null, popAt = null; // {key, c}
+  const findTable = key=> [...document.querySelectorAll('table[data-colf]')].find(t=> t._colfKey===key && t.isConnected);
+  function closePop(){ if(pop){ pop.remove(); pop = null; popAt = null; } }
+  function openPop(t, c, btn){
+    closePop();
+    popAt = {key: t._colfKey, c}; pop = document.createElement('div'); pop.className = 'colf-pop'; pop.setAttribute('role', 'dialog');
+    document.body.appendChild(pop); drawPop(); placePop(btn);
+    const s = pop.querySelector('.colf-search'); if(s && matchMedia('(hover:hover)').matches) s.focus();
+  }
+  function placePop(btn){
+    const r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, vw = innerWidth, vh = innerHeight;
+    pop.style.left = Math.max(8, Math.min(r.left - 12, vw - w - 8)) + 'px';
+    pop.style.top = (r.bottom + 6 + h > vh - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : Math.min(r.bottom + 6, Math.max(8, vh - h - 8))) + 'px';
+  }
+  function drawPop(q){
+    const t = findTable(popAt.key); if(!t){ closePop(); return; }
+    const c = popAt.c, hr = t._colfHead, n = hr.cells.length, name = txt(hr.cells[c]);
+    const st = state.get(popAt.key) || {sort:null, cols:{}}, f = st.cols[c] || {hide:new Set(), min:null, max:null};
+    const data = bodyRows(t, hr).filter(r=> !fixedRow(r, n)), kind = kindOf(data, c);
+    // The values in the rows the other columns' filters leave, with how many of each.
+    const cnt = new Map(); data.forEach(r=>{ if(!passes(st, r, c)) return; const v = cellOf(r, c); cnt.set(v, (cnt.get(v)||0) + 1); });
+    f.hide.forEach(v=>{ if(!cnt.has(v)) cnt.set(v, 0); });
+    const vals = [...cnt.keys()].sort(cmp(kind)), search = (q ?? (pop.querySelector('.colf-search')||{}).value ?? '').trim().toLowerCase();
+    const list = search ? vals.filter(v=> (blank(v) ? '(blank)' : v).toLowerCase().includes(search)) : vals;
+    const sorts = kind==='num' ? [['desc','Largest first'], ['asc','Smallest first']] : kind==='date' ? [['desc','Newest first'], ['asc','Oldest first']] : [['asc','A → Z'], ['desc','Z → A']];
+    const allOn = list.every(v=> !f.hide.has(v));
+    pop.innerHTML = `<div class="colf-h"><b>${escH(name)}</b><button type="button" class="colf-x" aria-label="Close">×</button></div>
+      <div class="colf-sorts">${sorts.map(([d, l])=> `<button type="button" class="colf-sort ${st.sort && st.sort.c===c && st.sort.dir===d ? 'on' : ''}" data-dir="${d}">${l}</button>`).join('')}</div>
+      ${kind==='num' ? `<div class="colf-range"><label>From<input type="number" step="any" class="colf-min" value="${f.min ?? ''}" placeholder="lowest"></label><label>To<input type="number" step="any" class="colf-max" value="${f.max ?? ''}" placeholder="highest"></label></div>` : ''}
+      <input type="search" class="colf-search" placeholder="Search ${escH(name.toLowerCase())}…" value="${escH(search)}">
+      <label class="colf-v colf-all"><input type="checkbox" class="colf-allbox" ${allOn ? 'checked' : ''}> <span>${search ? 'All that match' : 'Select all'}</span></label>
+      <div class="colf-list">${list.slice(0, 400).map(v=> `<label class="colf-v"><input type="checkbox" data-v="${escH(v)}" ${f.hide.has(v) ? '' : 'checked'}> <span>${blank(v) ? '<i>(blank)</i>' : escH(v)}</span><small>${cnt.get(v)}</small></label>`).join('')}
+        ${list.length > 400 ? `<p class="colf-more">…and ${list.length - 400} more: search to narrow them down.</p>` : ''}${!list.length ? '<p class="colf-more">Nothing matches.</p>' : ''}</div>
+      <div class="colf-foot">${search && list.length ? '<button type="button" class="colf-only">Show only these</button>' : ''}<button type="button" class="colf-reset">Clear this column</button></div>`;
+    pop._vals = vals; pop._list = list;
+  }
+  function save(st){ if(active(st)) state.set(popAt.key, st); else state.delete(popAt.key); const t = findTable(popAt.key); if(t){ apply(t); obs.takeRecords(); } }
+  function stOf(){ const st = state.get(popAt.key) || {sort:null, cols:{}}; if(!st.cols[popAt.c]) st.cols[popAt.c] = {hide:new Set(), min:null, max:null}; return st; }
+
+  document.addEventListener('click', e=>{
+    const b = e.target.closest && e.target.closest('.colf-btn');
+    if(b){ e.preventDefault(); e.stopPropagation(); const t = b.closest('table');
+      if(pop && popAt && popAt.key===t._colfKey && popAt.c===+b.dataset.colfI){ closePop(); return; }
+      openPop(t, +b.dataset.colfI, b); return; }
+    const cl = e.target.closest && e.target.closest('.colf-clear');
+    if(cl){ e.preventDefault(); e.stopPropagation(); const t = cl.closest('table'); state.delete(t._colfKey); apply(t); obs.takeRecords(); closePop(); return; }
+    if(!pop) return;
+    if(!pop.contains(e.target)){ closePop(); return; }
+    e.stopPropagation();
+    const el = e.target;
+    if(el.closest('.colf-x')){ closePop(); return; }
+    if(el.closest('.colf-sort')){ const st = stOf(), d = el.closest('.colf-sort').dataset.dir; st.sort = st.sort && st.sort.c===popAt.c && st.sort.dir===d ? null : {c: popAt.c, dir: d}; save(st); drawPop(); return; }
+    if(el.closest('.colf-reset')){ const st = stOf(); delete st.cols[popAt.c]; if(st.sort && st.sort.c===popAt.c) st.sort = null; save(st); drawPop(''); return; }
+    if(el.closest('.colf-only')){ const st = stOf(), keep = new Set(pop._list); st.cols[popAt.c].hide = new Set(pop._vals.filter(v=> !keep.has(v))); save(st); drawPop(''); return; }
+  }, true);
+  document.addEventListener('change', e=>{
+    if(!pop || !pop.contains(e.target)) return;
+    const st = stOf(), f = st.cols[popAt.c], el = e.target;
+    if(el.classList.contains('colf-allbox')) pop._list.forEach(v=> el.checked ? f.hide.delete(v) : f.hide.add(v));
+    else if(el.dataset.v!=null){ el.checked ? f.hide.delete(el.dataset.v) : f.hide.add(el.dataset.v); }
+    else if(el.classList.contains('colf-min') || el.classList.contains('colf-max')){ const v = el.value.trim(); f[el.classList.contains('colf-min') ? 'min' : 'max'] = v==='' || isNaN(+v) ? null : +v; }
+    else return;
+    save(st); drawPop();
+  });
+  document.addEventListener('input', e=>{ if(pop && e.target.classList && e.target.classList.contains('colf-search')){ const v = e.target.value, at = e.target.selectionStart; drawPop(v); const s = pop.querySelector('.colf-search'); s.focus(); try{ s.setSelectionRange(at, at); }catch(_){} } });
+  document.addEventListener('keydown', e=>{ if(pop && e.key==='Escape'){ e.stopPropagation(); closePop(); } }, true);
+  // Keep the menu beside its ▾ when the page scrolls or resizes (a phone's keyboard opening resizes it); close it if the table's gone.
+  const follow = e=>{ if(!pop || (e && e.target && e.target.nodeType===1 && pop.contains(e.target))) return;
+    const t = findTable(popAt.key), b = t && t._colfHead.cells[popAt.c] && t._colfHead.cells[popAt.c].querySelector('.colf-btn');
+    if(b) placePop(b); else closePop(); };
+  addEventListener('resize', ()=> follow());
+  document.addEventListener('scroll', follow, true);
+
+  // Tables appear and are redrawn all the time: set up each new one, and put back what was chosen for it.
+  const queued = new Set(); let raf = 0;
+  function flush(){
+    raf = 0; obs.takeRecords().forEach(collect);
+    queued.forEach(t=>{ if(t.isConnected && setup(t) && state.has(t._colfKey)) apply(t); });
+    queued.clear(); obs.takeRecords();
+  }
+  function collect(m){
+    m.addedNodes.forEach(nd=>{ if(nd.nodeType!==1) return; if(nd.tagName==='TABLE') queued.add(nd); else if(nd.firstElementChild) nd.querySelectorAll('table').forEach(x=> queued.add(x)); });
+    const t = m.target.closest && m.target.closest('table'); if(t) queued.add(t);
+  }
+  const obs = new MutationObserver(ms=>{ ms.forEach(collect); if(queued.size && !raf) raf = requestAnimationFrame(flush); });
+  obs.observe(document.body, {childList:true, subtree:true});
+  document.querySelectorAll('table').forEach(t=> queued.add(t)); raf = requestAnimationFrame(flush);
+})();
 
 renderPinDots();
 setLoginTitle();

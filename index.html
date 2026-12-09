@@ -8567,6 +8567,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-09a', date:'2026-12-09', items:[ {text:"👤 <b>Advisor NBR uploads find the right advisor</b>. When the name in an NBR's title isn't exactly an advisor's name (e.g. a surname added, \"Tara Bloom Rana\" for Tara Bloom), the upload now puts it with that advisor instead of setting up a new one, and says so under \"Whose NBR is this?\". It also recognises a name kept from merging two advisors. If two advisors could match (e.g. a title saying just \"Sam\"), it still asks.", roles:['management','admin']} ]},
   {id:'2026-12-08b', date:'2026-12-08', items:[ {text:"📅 <b>Holidays planner is more compact</b>: smaller squares, initials and spacing, so more of the team fits on the screen without scrolling. Nothing else about it has changed."},
     {text:"£ <b>Commission tab is more compact too</b>: tighter rows, smaller banking boxes and a shorter chart, so the whole year and the quarterly bonuses need much less scrolling.", roles:['mapa','management']} ]},
   {id:'2026-12-08a', date:'2026-12-08', items:[ {text:"🧾 <b>Commission Statements: Update Bible</b>. When a payment's client is found in the Bible (small spelling differences included) but the payment isn't in Paid, the row now lists their line with an <b>Update Bible</b> button instead of adding a new line. It fills in <b>Paid</b> with the statement's amount, <b>Date paid</b> with the statement's pay run date (today if the file has none) and <b>How paid</b> as HLP, and the row turns green. <b>Undo update</b> puts the line back as it was. \"No match: add to the Bible\" is only offered when the client isn't in the Bible.", roles:['admin','management']} ]},
@@ -18174,6 +18175,25 @@ function openNbrLine(id, opts={}){
 }
 
 /* ---- Advisors ---- */
+// Two names that look like the same person: the same first name, and every word of the shorter name is in the longer one.
+// "Arbin" / "Arbin Gurung", "Tara Bloom" / "Tara Bloom Rana" or "Tara Bloom-Rana" (a surname added). "Sam Smith" / "Sam Jones" are different people.
+function nbrNameWords(s){ return String(s||'').toLowerCase().replace(/[-–.,()]/g, ' ').trim().split(/\s+/).filter(Boolean); }
+function nbrSameName(a, b){
+  const aw = nbrNameWords(a), bw = nbrNameWords(b);
+  if(!aw.length || !bw.length || aw[0]!==bw[0]) return false;
+  const [sw, lw] = aw.length <= bw.length ? [aw, bw] : [bw, aw];
+  return sw.every(w=> lw.includes(w));
+}
+// The advisor an NBR's title name belongs to: the same name, a name kept in their codes (merging an advisor keeps its old name there),
+// or, failing those, the one advisor whose name looks like the same person ("Holli Chubb" for a title saying "Holli Chubb Gurung").
+function nbrAdvForNbrName(name){
+  const nm = String(name||'').trim().toLowerCase(); if(!nm) return null;
+  const all = nbrAdvs(true);
+  const exact = all.find(a=> a.name.trim().toLowerCase()===nm) || all.find(a=> nbrAdvCodes(a).some(c=> c.trim().toLowerCase()===nm));
+  if(exact) return exact;
+  const like = all.filter(a=> a.office!=='C' && nbrSameName(a.name, nm));
+  return like.length===1 ? like[0] : null;
+}
 // Another advisor that looks like the same person: one name is the other's first name, or matches one of its Bible codes.
 function nbrLikelySame(id){
   const a = NBR_ADV[id]; if(!a) return '';
@@ -18181,10 +18201,7 @@ function nbrLikelySame(id){
   const o = nbrAdvs(true).find(x=>{
     if(x.id===id || (x.office==='C') !== (a.office==='C')) return false;
     const xn = String(x.name||'').trim().toLowerCase(), xf = xn.split(/\s+/)[0], xc = nbrAdvCodes(x).map(c=> c.toLowerCase());
-    // Same first name and every word of the shorter name is in the longer one: "Arbin" / "Arbin Gurung",
-    // "Tara Bloom" / "Tara Bloom Rana" (a surname added). "Sam Smith" / "Sam Jones" are different people.
-    const aw = n.split(/\s+/), xw = xn.split(/\s+/), [sw, lw] = aw.length <= xw.length ? [aw, xw] : [xw, aw];
-    const within = n!==xn && first && first===xf && sw.every(w=> lw.includes(w));
+    const within = n!==xn && nbrSameName(n, xn);
     return (n && (xf===n || xc.includes(n))) || (xn && (first===xn || codes.includes(xn))) || within;
   });
   return o ? o.id : '';
@@ -20224,7 +20241,7 @@ function nbrReadUpload(X, file, kind, it, up){
     if(kind==='nbr'){
       const p = nbrParseAdvisorNbr(wb);
       if(!Object.keys(p.months).length && !p.npw.length) throw new Error("This doesn't look like an Advisor NBR: there are no month sheets (e.g. \"Jan 2026\").");
-      let match = nbrAdvs(true).find(a=> p.name && a.name.toLowerCase()===p.name.toLowerCase());
+      let match = nbrAdvForNbrName(p.name);
       // A Commercial NBR (the file or its title says so) goes to that person's Commercial advisor, never their own NBR.
       // (Not a whole NBR that has a Commercial tab: that's the person's own NBR, and the tab is imported alongside.)
       const isCom = !p.com && /commercial/i.test(file.name+' '+(p.name||''));
@@ -20234,7 +20251,9 @@ function nbrReadUpload(X, file, kind, it, up){
         const tw = base && nbrComTwinOf(base.id);
         match = tw ? {id: tw} : null;
       }
-      Object.assign(it, {state:'ready', parsed:p, adv: match ? match.id : (p.name ? 'new' : ''), newName: p.name || '', newOffice: isCom ? 'C' : 'F'});
+      Object.assign(it, {state:'ready', parsed:p, adv: match ? match.id : (p.name ? 'new' : ''), newName: p.name || '', newOffice: isCom ? 'C' : 'F',
+        // The file's title gives a different name from the advisor it was put with: say so beside "Whose NBR is this?".
+        autoAdv: match && match.name && p.name && match.name.trim().toLowerCase()!==p.name.trim().toLowerCase() ? match.id : ''});
       // Its Commercial tab is imported alongside, onto the person's Commercial NBR.
       if(p.com && (p.com.entries.length || nbrComTwinOf(it.adv)) && !(match && match.office==='C')){
         const name = ((match && match.name) || p.name || 'Advisor') + ' (Commercial)';
@@ -20332,7 +20351,7 @@ function renderNbrUpload(){
         ${p.warnings.map(w=> `<p class="nbr-warn">${esc(w)}</p>`).join('')}
         ${clash ? `<p class="nbr-warn">This is for the same advisor and months as ${esc(clash.file)}. Only one of them should be uploaded: if both are, this one replaces the other.</p>` : ''}
         <div class="nbr-grid nbr-grid-2">
-          <div class="field"><label>Whose NBR is this?</label><select data-nbr-uf="adv" ${dis}><option value="">Choose…</option>${advOpts.map(a=> `<option value="${esc(a.id)}" ${a.id===it.adv ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}<option value="new" ${it.adv==='new' ? 'selected' : ''}>New advisor…</option></select></div>
+          <div class="field"><label>Whose NBR is this?</label><select data-nbr-uf="adv" ${dis}><option value="">Choose…</option>${advOpts.map(a=> `<option value="${esc(a.id)}" ${a.id===it.adv ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}<option value="new" ${it.adv==='new' ? 'selected' : ''}>New advisor…</option></select>${it.autoAdv && it.adv===it.autoAdv ? `<span class="field-hint">The spreadsheet's title says "${esc(p.name)}", so it's put with ${esc(nbrAdvName(it.adv))}. Choose New advisor… if that's someone else.</span>` : ''}</div>
           ${it.adv==='new' ? `<div class="field"><label>New advisor's name</label><input type="text" data-nbr-uf="newName" value="${esc(it.newName)}" ${dis}></div>
             <div class="field"><label>Office</label><select data-nbr-uf="newOffice" ${dis}>${NBR_OFFICES.map(([c,l])=> `<option value="${c}" ${c===it.newOffice ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}
         </div>

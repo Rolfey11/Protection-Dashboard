@@ -18234,7 +18234,7 @@ function nbrSameName(a, b){
   return sw.every(w=> lw.includes(w));
 }
 // The advisor an NBR's title name belongs to: the same name, a name kept in their codes (merging an advisor keeps its old name there),
-// or, failing those, the one advisor whose name looks like the same person ("Holli Chubb" for a title saying "Holli Chubb Gurung").
+// or, failing those, the one advisor whose name looks like the same person ("Tara Bloom" for a title saying "Tara Bloom Rana").
 function nbrAdvForNbrName(name){
   const nm = String(name||'').trim().toLowerCase(); if(!nm) return null;
   const all = nbrAdvs(true);

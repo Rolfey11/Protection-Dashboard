@@ -2797,6 +2797,8 @@ body.yr-open{overflow:hidden;}
 .yr-b{background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.18); border-radius:10px; min-width:40px; height:38px; padding:0 10px; font:600 13px var(--fb); cursor:pointer; flex-shrink:0;}
 .yr-b:hover:not(:disabled){background:rgba(255,255,255,.2);} .yr-b:disabled{opacity:.4; cursor:default;}
 .yr-save{background:var(--brand-light, #C13584); border-color:transparent;}
+.yr-pick{display:inline-flex; align-items:center; white-space:nowrap;} .yr-pick.yr-dis{opacity:.4; pointer-events:none;}
+.yr-b.hidden{display:none;}
 .yr-segs{flex:1; display:flex; gap:4px; min-width:60px;}
 .yr-seg{height:8px; border:0; padding:0; border-radius:5px; background:rgba(255,255,255,.18); cursor:pointer; overflow:hidden; position:relative;}
 .yr-seg i{position:absolute; inset:0 auto 0 0; width:0; background:#FFD27A; border-radius:5px;}
@@ -8612,7 +8614,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
-  {id:'2026-12-09c', date:'2026-12-09', items:[ {text:"🎬 <b>Year in review</b>: on the Salesboard, <b>▶ 2026 in review</b> plays a short film of the year (about 1¾ minutes, with music), made from the figures as they are now. It covers the total written and banked against last year and target, the month by month, the product mix, the top-writer podium, spotlights (banking and protection champions, busiest adviser, rising star), record breakers, each adviser against target, the offices and a few facts. Click the film or press space to pause, use the bar to jump to a part, and <b>Save video</b> to download it to share with the team (keep the tab open while it saves). It shows advisers' names and figures, never a client's name.", roles:['management','admin']} ]},
+  {id:'2026-12-09c', date:'2026-12-09', items:[ {text:"🎬 <b>Year in review</b>: on the Salesboard, <b>▶ 2026 in review</b> plays a short film of the year (about 1¾ minutes, with music), made from the figures as they are now. It covers the total written and banked against last year and target, the month by month, the product mix, the top-writer podium, spotlights (banking and protection champions, busiest adviser, rising star), record breakers, each adviser against target, the offices and a few facts. Click the film or press space to pause, use the bar to jump to a part, and <b>Save video</b> to download it to share with the team (keep the tab open while it saves). <b>♫ Change music</b> plays your own track instead (an MP3 under 7 MB): it's saved privately with the New Business figures, for everyone, and <b>Built-in music</b> goes back. It shows advisers' names and figures, never a client's name.", roles:['management','admin']} ]},
   {id:'2026-12-09b', date:'2026-12-09', items:[ {text:"🔽 <b>Filter and sort any table</b>. Every table now has a small ▾ beside each column heading, like Excel: sort (largest or smallest first, A → Z, newest first…), tick the values to show, search them, or for amounts show a range (e.g. Banked from £1,500). A line above the table says how many rows are showing, with <b>Clear</b> to put it back. Your choices stay while the figures update. Total rows stay at the bottom and still add up every row. The Bible keeps its own filters."} ]},
   {id:'2026-12-09a', date:'2026-12-09', items:[ {text:"👤 <b>Advisor NBR uploads find the right advisor</b>. When the name in an NBR's title isn't exactly an advisor's name (e.g. a surname added, \"Tara Bloom Rana\" for Tara Bloom), the upload now puts it with that advisor instead of setting up a new one, and says so under \"Whose NBR is this?\". It also recognises a name kept from merging two advisors. If two advisors could match (e.g. a title saying just \"Sam\"), it still asks.", roles:['management','admin']} ]},
   {id:'2026-12-08b', date:'2026-12-08', items:[ {text:"📅 <b>Holidays planner is more compact</b>: smaller squares, initials and spacing, so more of the team fits on the screen without scrolling. Nothing else about it has changed."},
@@ -21998,7 +22000,7 @@ function yrMusic(){
   master.gain.value = 0; master.connect(comp); comp.connect(ac.destination); comp.connect(out);
   const BEAT = 60 / 96, STEP = BEAT / 2, hz = n=> 440 * Math.pow(2, (n - 69) / 12);
   const CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am, F, C, G
-  let bus = null, next = 0, muted = false;
+  let bus = null, next = 0, muted = false, track = null, src = null;
   const tone = (type, f, at, dur, vol, to=bus, filt=0)=>{ const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
     g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + Math.min(.4, dur * .25)); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
     if(filt){ const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = filt; o.connect(lp); lp.connect(g); } else o.connect(g);
@@ -22021,13 +22023,52 @@ function yrMusic(){
       if(bar >= 4){ if(st===0 || st===4) kick(when); if(st % 2===1) hat(when); }
     }
   }
+  // A music track chosen for the film (Change music) plays instead, from the film's position, looping if it's shorter.
   return {ac, stream: out.stream,
-    reset(pos){ if(bus){ try{ bus.disconnect(); }catch(e){} } bus = ac.createGain(); bus.connect(master); next = Math.ceil(pos / STEP); },
-    tick(pos, total){ if(ac.state!=='running') return; schedule(pos, .35, ac.currentTime, total);
-      const fade = yrC(pos / 1.2) * yrC((total - pos) / 3.5); master.gain.setTargetAtTime(muted ? 0 : .62 * fade, ac.currentTime, .08); },
+    reset(pos){ if(src){ try{ src.stop(); }catch(e){} src = null; } if(bus){ try{ bus.disconnect(); }catch(e){} } bus = ac.createGain(); bus.connect(master); next = Math.ceil(pos / STEP); },
+    tick(pos, total){ if(ac.state!=='running') return;
+      if(track){ if(!src && pos < total - .05){ src = ac.createBufferSource(); src.buffer = track; src.loop = track.duration < total; src.connect(bus); src.start(ac.currentTime, pos % track.duration); } }
+      else schedule(pos, .35, ac.currentTime, total);
+      const fade = yrC(pos / 1.2) * yrC((total - pos) / 3.5); master.gain.setTargetAtTime(muted ? 0 : (track ? .8 : .62) * fade, ac.currentTime, .08); },
+    setTrack(buf, pos){ track = buf || null; this.reset(pos || 0); }, get hasTrack(){ return !!track; },
     setMuted(m){ muted = m; }, get muted(){ return muted; }};
 }
 
+// The film's music, if one's been chosen: kept in nbr/media/yrMusic (read and written by admin and management only, like
+// the rest of New Business), in pieces, as the file's base64. Fetched only when the film is opened, then kept for the visit.
+const YR_MUSIC_MAX = 7 * 1024 * 1024;
+let yrTrack = null, yrTrackLoad = null, yrMusicSaving = false; // yrTrack: {name, buf}
+function yrLoadTrack(){
+  if(yrTrack) return Promise.resolve(yrTrack);
+  if(!yrTrackLoad) yrTrackLoad = db.ref('nbr/media/yrMusic').once('value').then(snap=>{
+    const v = snap.val(); if(!v || !v.chunks) return null;
+    const b64 = (Array.isArray(v.chunks) ? v.chunks : Object.keys(v.chunks).sort((a, b)=> a - b).map(k=> v.chunks[k])).join('');
+    const bin = atob(b64), bytes = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+    return ac.decodeAudioData(bytes.buffer).then(buf=>{ try{ ac.close(); }catch(e){} return (yrTrack = {name: v.name || 'Chosen music', buf}); });
+  }).catch(e=>{ console.warn('Year in review music:', e); return null; }).finally(()=>{ yrTrackLoad = null; });
+  return yrTrackLoad;
+}
+function yrChooseMusic(file){
+  if(!file || !YR) return;
+  if(file.size > YR_MUSIC_MAX){ toast(`That file is ${(file.size/1048576).toFixed(1)} MB: choose one under 7 MB (an MP3 of a few minutes).`, 'error'); return; }
+  yrMusicSaving = true; yrControls();
+  file.arrayBuffer().then(ab=>{
+    const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+    return ac.decodeAudioData(ab.slice(0)).finally(()=>{ try{ ac.close(); }catch(e){} }).then(buf=>{
+      let bin = ''; const u = new Uint8Array(ab); for(let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+      const b64 = btoa(bin), chunks = []; for(let i = 0; i < b64.length; i += 1000000) chunks.push(b64.slice(i, i + 1000000));
+      return db.ref('nbr/media/yrMusic').set({name: file.name.replace(/\.[a-z0-9]+$/i, ''), type: file.type || '', size: file.size, at: Date.now(), byName: currentUser.name, chunks})
+        .then(()=>{ yrTrack = {name: file.name.replace(/\.[a-z0-9]+$/i, ''), buf}; if(YR && YR.music) YR.music.setTrack(buf, YR.pos); toast(`Music saved: the film now plays "${yrTrack.name}" for everyone.`, 'success'); });
+    });
+  }).catch(e=> toast("Couldn't use that file: " + (e && e.message ? e.message : 'it may not be an audio file the browser can play') + '.', 'error'))
+    .finally(()=>{ yrMusicSaving = false; yrControls(); });
+}
+function yrBuiltInMusic(){
+  if(!yrTrack || !confirm(`Go back to the film's own music instead of "${yrTrack.name}"? This is for everyone.`)) return;
+  db.ref('nbr/media/yrMusic').remove().then(()=>{ yrTrack = null; if(YR && YR.music) YR.music.setTrack(null, YR.pos); yrControls(); toast('Back to the built-in music.', 'success'); })
+    .catch(e=> toast('Could not change it: ' + e.message, 'error'));
+}
 let YR = null;
 function openYearReview(Y){
   if(!nbrReady()){ toast('The figures are still loading: try again in a moment.', 'error'); return; }
@@ -22044,6 +22085,8 @@ function openYearReview(Y){
         <div class="yr-segs" id="yrSegs"></div>
         <span class="yr-time" id="yrTime"></span>
         <button type="button" class="yr-b yr-wide" id="yrMute">♪ Music on</button>
+        <label class="yr-b yr-wide yr-pick" id="yrMusicPick" title="Choose a music file (MP3, under 7 MB) for the film. It's saved for everyone who can see New Business.">♫ Change music<input type="file" id="yrMusicFile" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden></label>
+        <button type="button" class="yr-b yr-wide hidden" id="yrMusicBuilt" title="Use the film's own music again">Built-in music</button>
         <button type="button" class="yr-b yr-wide yr-save" id="yrSave">⬇ Save video</button>
         <button type="button" class="yr-b" id="yrClose" aria-label="Close">✕</button>
       </div></div>`);
@@ -22052,6 +22095,8 @@ function openYearReview(Y){
     $('yrPlay').addEventListener('click', ()=> YR && (YR.playing ? yrPause() : yrPlay()));
     $('yrRestart').addEventListener('click', ()=>{ if(YR && !YR.rec){ yrSeek(0); yrPlay(); } });
     $('yrMute').addEventListener('click', ()=>{ if(!YR || !YR.music) return; YR.music.setMuted(!YR.music.muted); yrControls(); });
+    $('yrMusicFile').addEventListener('change', e=>{ const f = e.target.files[0]; e.target.value = ''; yrChooseMusic(f); });
+    $('yrMusicBuilt').addEventListener('click', ()=> yrBuiltInMusic());
     $('yrSave').addEventListener('click', ()=> YR && (YR.rec ? yrStopRec(true) : yrRecord()));
     $('yrClose').addEventListener('click', ()=> yrClose());
     $('yrSegs').addEventListener('click', e=>{ const s = e.target.closest('[data-yr-i]'); if(s && YR && !YR.rec){ yrSeek(YR.starts[+s.dataset.yrI]); yrPlay(); } });
@@ -22069,7 +22114,10 @@ function openYearReview(Y){
   document.getElementById('yrSegs').innerHTML = slides.map((s, i)=> `<button type="button" class="yr-seg" data-yr-i="${i}" style="flex:${s.d}" title="${esc(s.name)}"><i></i></button>`).join('');
   ov.classList.remove('hidden'); document.body.classList.add('yr-open');
   const fonts = document.fonts ? Promise.all(['800 100px Poppins', '700 100px Poppins', '600 40px Inter', '500 40px Inter', '700 40px Inter'].map(f=> document.fonts.load(f).catch(()=>{}))) : Promise.resolve();
-  fonts.then(()=>{ if(!YR) return; yrSeek(0); yrPlay(); });
+  // Start once the fonts and the chosen music (if any) are ready; give up waiting for the music after 8 seconds.
+  yrSeek(0); yrControls();
+  const music = Promise.race([yrLoadTrack(), new Promise(r=> setTimeout(()=> r(null), 8000))]);
+  Promise.all([fonts, music]).then(([, tr])=>{ if(!YR) return; if(tr && YR.music) YR.music.setTrack(tr.buf, 0); yrSeek(0); yrPlay(); });
 }
 const yrIndex = pos=>{ let i = 0; YR.starts.forEach((s, k)=>{ if(pos >= s) i = k; }); return i; };
 // The film's clock: the music's clock when there is music (so they never drift apart), otherwise the page's.
@@ -22106,6 +22154,11 @@ function yrControls(){
   const $ = id=> document.getElementById(id); if(!YR) return;
   $('yrPlay').textContent = YR.playing ? '❚❚' : '▶'; $('yrPlay').setAttribute('aria-label', YR.playing ? 'Pause' : 'Play');
   $('yrMute').textContent = !YR.music ? 'No music' : YR.music.muted ? '♪ Music off' : '♪ Music on'; $('yrMute').disabled = !YR.music || !!YR.rec;
+  const off = !!YR.rec || !YR.music || yrMusicSaving;
+  $('yrMusicPick').classList.toggle('yr-dis', off); $('yrMusicFile').disabled = off;
+  $('yrMusicPick').firstChild.textContent = yrMusicSaving ? 'Saving the music…' : yrTrack ? `♫ ${yrTrack.name.length > 22 ? yrTrack.name.slice(0, 21)+'…' : yrTrack.name}` : '♫ Change music';
+  $('yrMusicPick').title = yrTrack ? `Playing "${yrTrack.name}". Click to choose a different music file (MP3, under 7 MB) for everyone.` : "Choose a music file (MP3, under 7 MB) for the film. It's saved for everyone who can see New Business.";
+  $('yrMusicBuilt').classList.toggle('hidden', !yrTrack); $('yrMusicBuilt').disabled = !!YR.rec;
   $('yrSave').textContent = YR.rec ? '■ Stop saving' : '⬇ Save video';
   ['yrPlay', 'yrRestart'].forEach(id=> $(id).disabled = !!YR.rec);
   $('yrRec').classList.toggle('hidden', !YR.rec);

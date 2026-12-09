@@ -4707,7 +4707,7 @@ auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(()=>{});
 function authEmailFor(uid){
   // Most colleagues get an auto-generated Firebase key (already email-safe),
   // but anyone added by hand directly in the Firebase console early on may
-  // have a key like "James Rolfe" — sanitize so it's always a valid email.
+  // have a key like "Jane Smith" — sanitize so it's always a valid email.
   const safe = String(uid).toLowerCase().replace(/[^a-z0-9._-]/g, '-').replace(/-+/g,'-');
   return `${safe}@plt.internal`;
 }
@@ -6734,7 +6734,7 @@ function sibName(n){
   return v;
 }
 function sibIsMine(c){ return !!currentUser && sibName(c.servicingAdviser) === sibName(currentUser.name); }
-// One tidy name per adviser, so "Sima Rai" and "Sima Rai " (or different case) group together.
+// One tidy name per adviser, so "Tara Bloom" and "Tara Bloom " (or different case) group together.
 const SIB_UNALLOCATED = 'Not allocated';
 // Remembered per spreadsheet name; cleared whenever the colleague list changes.
 const sibAdvCache = new Map();
@@ -7038,7 +7038,7 @@ function renderSibChase(list){
   });
 }
 let sibViewList = []; // the clients the Send in Blue page is showing right now (for "Export this view")
-// Describes the current view for the export menu and file name, e.g. "Jun 27 · Open cases · Biva Gurung".
+// Describes the current view for the export menu and file name, e.g. "Jun 27 · Open cases · Tara Bloom".
 function sibViewLabel(){
   const parts = [];
   const q = sibState.search.trim();
@@ -7269,7 +7269,7 @@ function renderSibCase(){
         <div class="req-hint" style="margin-top:6px;">Moved-on clients go to the bottom of Client Reviews until then.</div></div></div>`;
   if(act==='reassign') f.innerHTML = `<div class="inline-form">
       <div class="field"><label for="sibReTo">Reassign this client to</label><select id="sibReTo"><option value="">Choose a colleague…</option>${Object.entries(USERS).filter(([, u])=> u && u.name && (u.role==='mapa' || u.role==='management') && sibName(u.name)!==sibName(c.servicingAdviser)).sort((a,b)=> a[1].name.localeCompare(b[1].name)).map(([id, u])=> `<option value="${esc(id)}">${esc(u.name)}</option>`).join('')}</select></div>
-      <div class="field"><label for="sibReNote">Note (optional)</label><input type="text" id="sibReNote" maxlength="200" placeholder="e.g. Covering while Biva is on leave"></div>
+      <div class="field"><label for="sibReNote">Note (optional)</label><input type="text" id="sibReNote" maxlength="200" placeholder="e.g. Covering while Sam is on leave"></div>
       <button class="btn btn-primary btn-sm" id="sibReSave">Reassign</button></div>`;
   if(act==='refer') f.innerHTML = sibReferFormHtml(c);
   if(act==='protect') f.innerHTML = sibConvoFormHtml(c);
@@ -8624,7 +8624,7 @@ const WHATS_NEW = [
     {text:"⚡ The page shows sooner on a slow connection: it no longer waits for the fonts to download before drawing."},
     {text:"🔒 <b>Notifications are protected</b> (once the updated Firebase rules are published): a colleague can add one and mark their own as read, but can no longer change or delete other people's.", roles:['management']} ]},
   {id:'2026-12-07k', date:'2026-12-07', items:[ {text:"🗑 <b>Advisors &amp; upload</b>: a <b>Delete</b> button next to each advisor's name. If they have figures it says what is deleted with them first, and if they look like the same person as another advisor it offers to <b>merge</b> instead, which keeps their figures.", roles:['admin','management']} ]},
-  {id:'2026-12-07j', date:'2026-12-07', items:[ {text:"🧑‍🤝‍🧑 <b>Duplicate advisors</b>: an advisor listed twice with a surname added (e.g. \"Tara Bloom\" and \"Tara Bloom Rana\") is now flagged on <b>Advisors &amp; upload</b>, like \"Arbin\" / \"Arbin Gurung\" were. Open the one to remove and use <b>Merge into…</b>: their cases, NPWs and Bible lines move across and the old name is kept as a code, so later uploads go to the right advisor.", roles:['admin','management']} ]},
+  {id:'2026-12-07j', date:'2026-12-07', items:[ {text:"🧑‍🤝‍🧑 <b>Duplicate advisors</b>: an advisor listed twice with a surname added (e.g. \"Tara Bloom\" and \"Tara Bloom Rana\") is now flagged on <b>Advisors &amp; upload</b>, like a first name on its own and the full name were. Open the one to remove and use <b>Merge into…</b>: their cases, NPWs and Bible lines move across and the old name is kept as a code, so later uploads go to the right advisor.", roles:['admin','management']} ]},
   {id:'2026-12-07i', date:'2026-12-07', items:[ {text:"↩ <b>Commission Statements: clawbacks</b>. <b>Confirm clawback</b> is only offered against the client's lines of the same kind of product: a protection clawback only their Life Ins lines, general insurance only Gen Ins, never a mortgage fee or a Mums Fee. If they have no line of that kind, the row says so.", roles:['admin','management']} ]},
   {id:'2026-12-07h', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: <b>Match</b> only offers Bible lines of the same kind of product: general insurance only Gen Ins lines, protection only Life Ins, mortgages and loans only fee lines (Proc Fee, Prod Tfr, Remo…), never a Mums Fee or other client fee.", roles:['admin','management']} ]},
   {id:'2026-12-07g', date:'2026-12-07', items:[ {text:"🧾 <b>Commission Statements</b>: a red row only offers Bible lines to <b>Match</b> when the client's name is the same or similar and the amount in Paid is similar (within 15%). Lines for other clients aren't offered, nor are any when the statement has no client name. <b>No match: add to the Bible</b> adds a Bible line for the payment from the statement's details (client, advisor, provider, product, policy number, the amount as the fee and Paid, dated today); Undo removes it.", roles:['admin','management']} ]},
@@ -8742,24 +8742,24 @@ const WHATS_NEW = [
   {id:'2026-11-17e', date:'2026-11-17', items:[ {text:"📊 <b>Salesboard</b>: buttons above the tables to switch between <b>Written</b>, <b>Banked</b>, <b>2026 by month</b>, <b>2026 written by product</b> and <b>Advisor month by month</b>. <b>Banked</b> is new: the month's banked by advisor and product (Life Ins, Mums Fee, Proc Fee…), like the Bible's SUM of PAID table, grouped by office like the written view.", roles:['admin','management']},
     {text:"📊 <b>Salesboard</b>: switch between <b>Written</b> and the new <b>Banked</b> view, the month's banked by advisor and product.", roles:['mapa']} ]},
   {id:'2026-11-17d', date:'2026-11-17', items:[ {text:"💷 <b>Bible: part payments</b>. When a client pays a fee in more than one go (e.g. £100 upfront, £495 on offer), open the line and use <b>+ Add payment line</b>: each payment is banked in the month it's paid. Lines paid in full are green; part paid are amber, <b>Part-Paid</b>, with what's still to come in the new <b>Outstanding</b> column (and a <b>+ Payment</b> button). Uploading the Bible with <b>Fill in the blanks</b> now adds the later payments to their line, so <b>upload the latest Bible again</b> to bring in the ones missed so far.", roles:['admin','management']} ]},
-  {id:'2026-11-17c', date:'2026-11-17', items:[ {text:"🏢 <b>Commercial tab</b>: uploading an NBR that has a <b>Commercial</b> tab (Joanne's, Mitch's) now also brings that tab in, onto their Commercial NBR, so it shows in the green Commercial section. Upload Joanne's and Mitch's NBRs again to bring it in.", roles:['admin','management']} ]},
-  {id:'2026-11-17b', date:'2026-11-17', items:[ {text:"🏢 <b>Commercial</b> in New Business: Mitch Atkins and Joanne Currie each get a <b>Commercial NBR</b> (its own register), and a green <b>Commercial</b> section on the Salesboard between Gurkha and Wills that counts in all the totals. Commercial Bible lines (C Mort, C Remo, C Bridging, C Bus Loan) count as their commercial banked, and their Commercial NBR adds to their figures on Targets. To start: <b>Advisors &amp; upload → Add their Commercial NBRs</b>, then upload each Commercial NBR.", roles:['admin','management']},
+  {id:'2026-11-17c', date:'2026-11-17', items:[ {text:"🏢 <b>Commercial tab</b>: uploading an NBR that has a <b>Commercial</b> tab now also brings that tab in, onto their Commercial NBR, so it shows in the green Commercial section. Upload those NBRs again to bring it in.", roles:['admin','management']} ]},
+  {id:'2026-11-17b', date:'2026-11-17', items:[ {text:"🏢 <b>Commercial</b> in New Business: advisors who do commercial work each get a <b>Commercial NBR</b> (its own register), and a green <b>Commercial</b> section on the Salesboard between Gurkha and Wills that counts in all the totals. Commercial Bible lines (C Mort, C Remo, C Bridging, C Bus Loan) count as their commercial banked, and their Commercial NBR adds to their figures on Targets. To start: <b>Advisors &amp; upload → Add their Commercial NBRs</b>, then upload each Commercial NBR.", roles:['admin','management']},
     {text:"🏢 <b>Salesboard</b>: a new green <b>Commercial</b> section between Gurkha and Wills, included in the totals.", roles:['mapa']} ]},
   {id:'2026-11-17a', date:'2026-11-17', items:[ {text:"<b>Advisor NBRs</b>: each week's heading is now a bold pink band, so the weeks are easier to tell apart."} ]},
   {id:'2026-11-16a', date:'2026-11-16', items:[ {text:"<b>ASA Limits</b>: Income Protection now shows each insurer's <b>max entry age</b>, plus Cirencester, British, Holloway and Shepherds Friendly. Insurers the client is too old for are greyed out, marked <b>Over max age</b> and moved to the bottom."} ]},
-  {id:'2026-11-12g', date:'2026-11-12', items:[ {text:"<b>NPWs</b>: now read the same way as the NBR's own summary. The NPW sheet's <b>Total</b> column is what comes off, so NBRs with only a Total column (e.g. Arbin's) and NPWs with a Vals fee now count. A month typed as text like \"06/26\" is now read as June 2026, and the upload lists any NPW whose month the NBR's own totals miss, so you can fix it on the NBR. <b>Upload each advisor's NBR again</b> to bring their NPWs in line.", roles:['admin','management']} ]},
+  {id:'2026-11-12g', date:'2026-11-12', items:[ {text:"<b>NPWs</b>: now read the same way as the NBR's own summary. The NPW sheet's <b>Total</b> column is what comes off, so NBRs with only a Total column and NPWs with a Vals fee now count. A month typed as text like \"06/26\" is now read as June 2026, and the upload lists any NPW whose month the NBR's own totals miss, so you can fix it on the NBR. <b>Upload each advisor's NBR again</b> to bring their NPWs in line.", roles:['admin','management']} ]},
   {id:'2026-11-12f', date:'2026-11-12', items:[ {text:"<b>Targets</b>: the whole year now fits across the screen, with no scrolling sideways. Figures are in whole pounds (shortened to e.g. £22.5k on smaller screens). The banked target and minimum before DAP are in the Banked table.", roles:['admin','management']} ]},
   {id:'2026-11-12e', date:'2026-11-12', items:[ {text:"🎯 <b>Targets</b>: a new page in New Business with each advisor's written and banked targets, like the Adviser Targets spreadsheet. Upload the spreadsheet to bring in every year at once; what each advisor has written and banked fills in from the NBRs and the Bible, green when on target, amber when close, red when behind. The Salesboard's targets are now the advisors' targets added up.", roles:['admin','management']} ]},
   {id:'2026-11-12d', date:'2026-11-12', items:[ {text:"<b>Salesboard</b>: the column headings on the first table (Proc fee, Mums fee, Protection…) now stay at the top of the screen as you scroll down it."} ]},
   {id:'2026-11-12c', date:'2026-11-12', items:[ {text:"🎈 <b>Seasonal decorations</b>: on the <b>Themes</b> page, pick Spring, Summer, Autumn, Winter, Valentine's, Easter, Halloween, Bonfire Night, Christmas or New Year, or choose <b>Automatic</b> to follow the calendar. Off unless you turn it on; only affects your own device."} ]},
   {id:'2026-11-12b', date:'2026-11-12', items:[ {text:"🎄 <b>Christmas mode</b>: switch it on from the <b>Themes</b> page for falling snow, fairy lights, holly and a Santa hat. It's off unless you turn it on, and only affects your own device."} ]},
   {id:'2026-11-12a', date:'2026-11-12', items:[ {text:"<b>Advisor NBR</b>: each month now lists its weeks newest first, so the current week (marked <b>This week</b>) is at the top.", roles:['admin','management']} ]},
-  {id:'2026-11-05q', date:'2026-11-05', items:[ {text:"<b>Bible upload</b>: each Bible code (e.g. SD, BG, Arbin) is now matched to your advisors by name or initials, and codes used only for B&amp;C are kept with no advisor, so nobody ends up on the list twice. Check the matches before importing.", roles:['admin','management']} ]},
-  {id:'2026-11-05p', date:'2026-11-05', items:[ {text:"<b>New Business</b>: fixed reading NBRs laid out differently (e.g. Arbin's): an unlabelled month-total row was being counted as a case, and missing Sols/Val columns were being guessed. Upload Arbin's NBR again to correct his figures.", roles:['admin','management']} ]},
-  {id:'2026-11-05o', date:'2026-11-05', items:[ {text:"<b>New Business</b>: if the same person is on the advisors list twice (e.g. \"Arbin\" from the Bible and \"Arbin Gurung\" from his NBR), it's flagged on <b>Advisors &amp; upload</b>. Open one and use <b>Merge</b> so their figures aren't counted twice.", roles:['admin','management']} ]},
+  {id:'2026-11-05q', date:'2026-11-05', items:[ {text:"<b>Bible upload</b>: each Bible code (initials, or a first name) is now matched to your advisors by name or initials, and codes used only for B&amp;C are kept with no advisor, so nobody ends up on the list twice. Check the matches before importing.", roles:['admin','management']} ]},
+  {id:'2026-11-05p', date:'2026-11-05', items:[ {text:"<b>New Business</b>: fixed reading NBRs laid out differently: an unlabelled month-total row was being counted as a case, and missing Sols/Val columns were being guessed. Upload such an NBR again to correct the figures.", roles:['admin','management']} ]},
+  {id:'2026-11-05o', date:'2026-11-05', items:[ {text:"<b>New Business</b>: if the same person is on the advisors list twice (e.g. \"Tara\" from the Bible and \"Tara Bloom\" from her NBR), it's flagged on <b>Advisors &amp; upload</b>. Open one and use <b>Merge</b> so their figures aren't counted twice.", roles:['admin','management']} ]},
   {id:'2026-11-05n', date:'2026-11-05', items:[ {text:"<b>New Business</b>: uploading an advisor's NBR now <b>brings the dashboard in line with it</b> for the months in the file: new cases added, changed ones updated, and ones no longer on the NBR removed. Dates paid in the Bible are kept. (\"Add new cases only\" and \"Replace\" are still there.)", roles:['admin','management']} ]},
   {id:'2026-11-05m', date:'2026-11-05', items:[ {text:"<b>Salesboard</b>: shows straight away after a refresh (it keeps its last figures for this tab, then updates live).", roles:['admin','management','mapa']} ]},
-  {id:'2026-11-05l', date:'2026-11-05', items:[ {text:"<b>Wills</b>: new Wills cases now have <b>David Prior</b> as the broker, and aren't linked to the MAPA whose NBR you added them from. Find them all on the <b>Wills</b> tab.", roles:['admin','management']} ]},
+  {id:'2026-11-05l', date:'2026-11-05', items:[ {text:"<b>Wills</b>: new Wills cases now have the Wills broker as the broker, and aren't linked to the MAPA whose NBR you added them from. Find them all on the <b>Wills</b> tab.", roles:['admin','management']} ]},
   {id:'2026-11-05k', date:'2026-11-05', items:[ {text:"<b>Salesboard is quicker after a refresh</b>: it shows in about a second instead of waiting for the whole Bible to download.", roles:['admin','management']} ]},
   {id:'2026-11-05j', date:'2026-11-05', items:[
     {text:"<b>New Business: B&amp;C and Wills.</b> Two new tabs, laid out like the spreadsheets. <b>B&amp;C</b> (Frimley and Gurkha): each policy goes into the Bible as a Gen Ins line and onto the office's B&amp;C row on the Salesboard. <b>Wills</b>: not in the Bible; on the Salesboard in the Wills section (banked at the net value, ÷1.2). On the Advisor NBR there's now an <b>Add Wills Case</b> button next to Add case. Both spreadsheets can be uploaded, and downloaded in their own layout.", roles:['admin','management']},
@@ -12778,7 +12778,7 @@ function thanksFormHtml(lead){
       <div class="op-title" style="font-weight:700; margin-bottom:4px;">💐 Send thanks to ${esc(lead.referredByName||'the MAPA')}</div>
       <p class="mt-sub" style="margin:0 0 10px;">Pick a card. ${esc(first)} sees it pop up on their screen.</p>
       <div id="tcPicker">${thanksPickerHtml(ldThanksCard)}</div>
-      <div class="field" style="margin-top:12px;"><label for="tcNote">Personal message <span class="label-opt">(optional)</span></label><textarea id="tcNote" rows="2" maxlength="300" placeholder="e.g. Thanks Pat, Rhea was lovely and really appreciated the call."></textarea></div>
+      <div class="field" style="margin-top:12px;"><label for="tcNote">Personal message <span class="label-opt">(optional)</span></label><textarea id="tcNote" rows="2" maxlength="300" placeholder="e.g. Thanks for the referral: they were lovely and really appreciated the call."></textarea></div>
       <div class="fu-actions"><button class="btn btn-primary btn-sm" id="tcSend">Send card</button><button class="btn btn-ghost btn-sm" id="tcCancel">Cancel</button></div>
     </div>`;
 }
@@ -14841,7 +14841,7 @@ function setPinsTab(k){
 document.querySelectorAll('[data-pins-tab]').forEach(b=> b.addEventListener('click', ()=> setPinsTab(b.dataset.pinsTab)));
 try{ setPinsTab(localStorage.getItem('plt_insTab') || 'score'); }catch(e){}
 /* ---- My commission (Protection Advisers only) ----
-   Mitch's commission tracker inside the dashboard. Each Protection Adviser keeps their own pay rules and each
+   The Protection Advisers' commission tracker inside the dashboard. Each Protection Adviser keeps their own pay rules and each
    month's banking. Saved to /commTracker/{userId} (only that adviser can read or write it), with a copy on this
    device so it opens instantly and still works if the database can't be reached. */
 function commAccess(){ return !!currentUser && (isProtAdviser(currentUser.id) || currentUser.role==='management'); }
@@ -15627,8 +15627,8 @@ document.getElementById('udFileInput').addEventListener('change', function(){
       const norm = normalizeAdvisorName(name);
       // Exact match first (after stripping things like "(MAPA)"), then
       // fall back to a partial match either direction — handles cases like
-      // the CSV saying "Mitch Atkins (MAPA)" against an account named just
-      // "Mitch Atkins".
+      // the CSV saying "Sam Jones (MAPA)" against an account named just
+      // "Sam Jones".
       let match = userList.find(([id,u])=> normalizeAdvisorName(u.name)===norm);
       if(!match){
         const words = s => ' '+s+' ';
@@ -17314,7 +17314,7 @@ function nbrAdvName(id){
   if(id==='wills') return 'Wills cases';
   if(/^bc:/.test(id||'')) return id.length>3 ? nbrBcOfficeName(id.slice(3))+' B&C' : 'B&C (no office)';
   const M = nbrAdvMap(); return M[id] && M[id].name ? M[id].name : (id ? '(unknown advisor)' : '(no advisor)'); }
-/* Commercial: an advisor's Commercial NBR is kept as a separate advisor (office "C", e.g. "Mitch Atkins
+/* Commercial: an advisor's Commercial NBR is kept as a separate advisor (office "C", e.g. "Sam Jones
    (Commercial)") whose "of" is their own advisor record. It has its own register and its own rows on the
    Salesboard, between Gurkha and Wills, and counts in every total. Bible lines for commercial products
    ("C Mort", "C Remo", "C Bridging", "C Bus Loan") count on it, whichever of the two the line is under. */
@@ -18225,7 +18225,7 @@ function openNbrLine(id, opts={}){
 
 /* ---- Advisors ---- */
 // Two names that look like the same person: the same first name, and every word of the shorter name is in the longer one.
-// "Arbin" / "Arbin Gurung", "Tara Bloom" / "Tara Bloom Rana" or "Tara Bloom-Rana" (a surname added). "Sam Smith" / "Sam Jones" are different people.
+// "Tara" / "Tara Bloom", "Tara Bloom" / "Tara Bloom Rana" or "Tara Bloom-Rana" (a surname added). "Sam Smith" / "Sam Jones" are different people.
 function nbrNameWords(s){ return String(s||'').toLowerCase().replace(/[-–.,()]/g, ' ').trim().split(/\s+/).filter(Boolean); }
 function nbrSameName(a, b){
   const aw = nbrNameWords(a), bw = nbrNameWords(b);
@@ -18274,7 +18274,7 @@ function nbrMergeAdvisor(fromId, toId){
 function openNbrAdvisor(id){
   const a = id ? (NBR_ADV[id] || {}) : {active:true};
   const body = `${nfText('naName','Name', a.name)}
-    ${nfText('naCodes','Bible code(s)', a.codes, 'placeholder="e.g. SD, or SUJIT, Sujit"')}
+    ${nfText('naCodes','Bible code(s)', a.codes, 'placeholder="e.g. SJ, or SAM, Sam"')}
     <p class="field-hint" style="margin:-10px 0 16px;">The initials used in the Bible's "Adv" column. Separate more than one with commas.</p>
     ${nfSelect('naOffice','Office', a.office||'', [['','—'], ...NBR_OFFICES])}
     ${nfSelect('naOf','Commercial NBR of', a.of||'', [['','—'], ...nbrAdvs(true).filter(o=> o.id!==id && o.office!=='C').map(o=> [o.id, o.name])])}
@@ -18285,7 +18285,7 @@ function openNbrAdvisor(id){
     ${id ? `<p class="field-hint" style="margin:6px 0 0;"><b>Delete advisor</b> (bottom left) removes them${nbrAdvHasData(id) ? ' <b>and all their figures</b> (NBR cases, NPWs and Bible lines)' : ''}. To keep their figures, untick Active instead.</p>` : ''}
     ${id ? `<div class="nbr-merge">
       <div class="nbr-merge-h">Same person as another advisor here?</div>
-      <p class="field-hint">e.g. "Arbin" from the Bible and "Arbin Gurung" from his NBR. Merging moves all of this advisor's cases, NPWs and Bible lines to the other one, adds the Bible codes, and removes this one, so nothing is counted twice.</p>
+      <p class="field-hint">e.g. "Tara" from the Bible and "Tara Bloom" from her NBR. Merging moves all of this advisor's cases, NPWs and Bible lines to the other one, adds the Bible codes, and removes this one, so nothing is counted twice.</p>
       <div class="nbr-row-btns"><select id="naMerge"><option value="">Merge into…</option>${nbrAdvs(true).filter(o=> o.id!==id).map(o=> `<option value="${esc(o.id)}" ${o.id===nbrLikelySame(id) ? 'selected' : ''}>${esc(o.name)}${o.id===nbrLikelySame(id) ? ' (looks like the same person)' : ''}</option>`).join('')}</select>
       <button type="button" class="btn btn-secondary btn-sm" id="naMergeBtn">Merge</button></div>
     </div>` : ''}`;
@@ -19944,16 +19944,6 @@ function renderNbrBible(){
 }
 
 /* ============================== ADVISORS & UPLOAD ============================== */
-// One click: a Commercial advisor for Mitch Atkins and Joanne Currie, linked to their own records.
-function nbrSetupCommercial(){
-  const all = nbrAdvs(true), up = {};
-  const codeFree = c=> !all.some(o=> nbrAdvCodes(o).some(x=> x.toLowerCase()===c.toLowerCase()));
-  [['Mitch Atkins','mitch','MAT'], ['Joanne Currie','joanne','JEC']].forEach(([full, first, code])=>{
-    const main = all.find(a=> a.office!=='C' && a.name.trim().toLowerCase()===full.toLowerCase()) || all.find(a=> a.office!=='C' && a.name.trim().toLowerCase().split(/\s+/)[0]===first);
-    up['advisors/'+nbrKey()] = nbrClean({name: (main ? main.name : full)+' (Commercial)', office:'C', of: main ? main.id : '', codes: codeFree(code) ? code : '', active:true});
-  });
-  nbrWrite(up).then(()=> toast('Commercial NBRs added for Mitch and Joanne.', 'success')).catch(err=> toast('Could not add them: '+err.message, 'error'));
-}
 function nbrFixYears(){ const y = new Date().getFullYear(); return [y-1, y-2, y-3]; }
 function renderNbrSetup(){
   const el = document.getElementById('nbrSetupBody');
@@ -19969,7 +19959,7 @@ function renderNbrSetup(){
     <div class="nbr-setup-grid">
       <section class="nbr-card">
         <div class="nbr-card-head"><h2>Advisors</h2><button type="button" class="btn btn-primary btn-sm" id="nbrAddAdv">+ Add advisor</button></div>
-        ${advs.some(a=> a.office==='C') ? '' : `<div class="nbr-callout nbr-callout-soft">Commercial: Mitch Atkins and Joanne Currie each have a Commercial NBR. <button type="button" class="btn btn-secondary btn-sm" id="nbrComSetup">Add their Commercial NBRs</button> Then upload each Commercial NBR below and choose "… (Commercial)" for it.</div>`}
+        ${advs.some(a=> a.office==='C') ? '' : `<div class="nbr-callout nbr-callout-soft">Commercial: for an advisor who also does commercial work, use <b>+ Add advisor</b> with Office <b>Commercial</b> and choose whose Commercial NBR it is. Then upload their Commercial NBR below and choose it.</div>`}
         ${advs.length ? `<table class="nml-table nbr-table"><thead><tr><th>Name</th><th>Bible code(s)</th><th>Office</th><th>Dashboard login</th><th class="num">NBR cases</th><th class="num">Bible lines</th><th></th></tr></thead><tbody>
           ${advs.map(a=> `<tr class="nbr-click ${a.active===false ? 'nbr-inactive' : ''}" data-nbr-adv="${esc(a.id)}"><td><b>${esc(a.name)}</b>${a.active===false ? ' <span class="nbr-tag">inactive</span>' : ''}${nbrLikelySame(a.id) ? ` <span class="nbr-tag nbr-tag-warn" title="Open it and use Merge if it's the same person">same person as ${esc(nbrAdvName(nbrLikelySame(a.id)))}?</span>` : ''} <button type="button" class="linkish nbr-adv-del" data-nbr-adv-del="${esc(a.id)}" aria-label="Delete ${esc(a.name)}" title="Delete ${esc(a.name)}">Delete</button></td><td>${esc(a.codes||'—')}</td><td>${esc((NBR_OFFICES.find(o=> o[0]===a.office)||['','—'])[1])}</td><td>${(()=>{ const uid = a.userId || Object.keys(USERS).find(u=> nbrAdvForUser(u)===a.id); return uid && USERS[uid] ? esc(USERS[uid].name) + (a.userId ? '' : ' <span class="nbr-tag">same name</span>') : '<span class="nbr-zero">–</span>'; })()}</td><td class="num">${count(a.id)}</td><td class="num">${bcount(a.id)}</td><td><button type="button" class="linkish">Edit</button></td></tr>`).join('')}
         </tbody></table>` : '<div class="nml-empty">No advisors yet. Add them here, or upload an advisor\'s NBR or the Bible and they\'re added for you.</div>'}
@@ -20026,7 +20016,6 @@ function renderNbrSetup(){
   document.getElementById('nbrAddAdv').addEventListener('click', ()=> openNbrAdvisor(null));
   // Delete next to an advisor's name (the row itself opens the advisor).
   el.querySelectorAll('[data-nbr-adv-del]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); nbrDeleteAdvisor(b.dataset.nbrAdvDel, {ask:true}); }));
-  const comBtn = document.getElementById('nbrComSetup'); if(comBtn) comBtn.addEventListener('click', nbrSetupCommercial);
   document.getElementById('nbrUpNbr').addEventListener('change', e=>{ const fs = [...e.target.files]; e.target.value = ''; if(fs.length) nbrStartUpload(fs, 'nbr'); });
   document.getElementById('nbrUpBible').addEventListener('change', e=>{ const fs = [...e.target.files]; e.target.value = ''; if(fs.length) nbrStartUpload(fs, 'bible'); });
   document.getElementById('nbrUpBc').addEventListener('change', e=>{ const fs = [...e.target.files]; e.target.value = ''; if(fs.length) nbrStartUpload(fs, 'bc'); });
@@ -20159,7 +20148,7 @@ function nbrParseAdvisorNbr(wb){
     }
     out.months[ym] = n;
   });
-  // Commercial tab (e.g. Joanne's and Mitch's NBRs): one row per case, its month from "Date App Sub", as the NBR's own
+  // Commercial tab (an advisor who also does commercial work): one row per case, its month from "Date App Sub", as the NBR's own
   // Cumulative Summary works it out. These go on the person's Commercial NBR, not their own.
   const comName = wb.SheetNames.find(s=> /^\s*commercial\s*$/i.test(s));
   if(comName){
@@ -20608,8 +20597,8 @@ function nbrNbrUploadPatches(it, toBible, made){
     : `imported ${pl(p.entries.length, 'case')} and ${pl(p.npw.length, 'NPW')} for ${who}.`;
   return {updates, msg, adv, months};
 }
-// Which advisor a Bible "Adv" code most likely is, from the names: the first name ("Arbin", "SUJIT"), the initials
-// ("SD" = Sam Duquemin), the start of the first name and the surname's initial ("ShG"), or an initial and the surname ("JCurrie").
+// Which advisor a Bible "Adv" code most likely is, from the names: the first name ("Tara", "SAM"), the initials
+// ("SJ" = Sam Jones), the start of the first name and the surname's initial ("TaB"), or an initial and the surname ("TBloom").
 function nbrGuessAdvForCode(code){
   const c = String(code||'').trim().toLowerCase().replace(/[^a-z]/g,''); if(c.length<2) return '';
   // Strongest kind of match first; a weaker one is only used if no advisor matches a stronger one.
@@ -20617,7 +20606,7 @@ function nbrGuessAdvForCode(code){
     (p, f, l, ini)=> c===f || c===p.join(''),                                          // first name, or the whole name
     (p, f, l, ini)=> p.length>1 && (c===ini || c===f[0]+l[0]),                          // initials, e.g. "SD"
     (p, f, l)=> p.length>1 && c.length>=3 && c.slice(-1)===l[0] && f.startsWith(c.slice(0,-1)), // e.g. "ShG"
-    (p, f, l)=> p.length>1 && c.length>=4 && c===f[0]+l,                                // e.g. "JCurrie"
+    (p, f, l)=> p.length>1 && c.length>=4 && c===f[0]+l,                                // e.g. "TBloom"
     (p, f, l)=> p.length>1 && c.length===3 && c[0]===f[0] && c[2]===l[0],               // with a middle initial, e.g. "JEC"
     (p, f, l)=> p.length>1 && c.length>=3 && c===f[0]+l.slice(0, c.length-1),          // initial + start of surname, e.g. "MAT"
   ];
@@ -20669,8 +20658,8 @@ function nbrNameScore(a, b){
   let hit = 0; a.forEach(w=>{ if(b.has(w)) hit++; });
   if(hit===a.size && hit===b.size) return 3;
   // A partial match has to be the same people written differently: every word of the shorter name is in the longer one
-  // ("GC Sharad" and "GC Sharad & KC Sima"), or nearly all the words are shared (one spelling apart). Two different
-  // clients who share a couple of words ("GC … & KC …", a surname) aren't a match, whatever the amount.
+  // ("Alan Kite" and "Alan Kite & Bea Kite"), or nearly all the words are shared (one spelling apart). Two different
+  // clients who share a couple of words ("A … & B …", a surname) aren't a match, whatever the amount.
   const contained = hit===Math.min(a.size, b.size), close = hit/(a.size + b.size - hit) >= 0.6;
   if(hit>=2 && (contained || close)) return 2;
   return hit===1 && contained ? 1 : 0;
@@ -21196,7 +21185,13 @@ function nbrRunUpload(){
    Wills: the Wills case value sheet. Not in the Bible; on the Salesboard in the Wills block, banked at the net
    value (the total ÷ 1.2, taking off VAT), as on the original Salesboard. */
 const NBR_BC_TYPES = ['B&C','Contents only L/HOLD','Buildings'];
-const NBR_WILLS_BROKER = 'David Prior'; // the only one who does Wills
+// The Wills broker for new Wills cases: the one set in New Business settings (nbr/config/willsBroker), or else whoever
+// is the broker on most of the Wills cases already here. Blank until there's one.
+function nbrWillsBroker(){
+  if(NBR_CFG.willsBroker) return String(NBR_CFG.willsBroker);
+  const n = {}; Object.values(NBR_WILLS).forEach(w=>{ const b = w && String(w.broker||'').trim(); if(b) n[b] = (n[b]||0) + 1; });
+  return Object.keys(n).sort((a, b)=> n[b] - n[a])[0] || '';
+}
 const NBR_BC_LEADS = ['New Mortgage','Vivid Homes','Stand Alone','Client Review'];
 const NBR_BC_OFFICES = [['F','Frimley'],['G','Gurkha']];
 // The month sheets in the Wills case value sheet are named like this ("March 2026", "Sept 2026").
@@ -21225,7 +21220,7 @@ function nbrBcLists(){
 }
 function nbrWillLists(){
   const uniq = a=> [...new Set(a.filter(x=> typeof x==='string' && x.trim()).map(s=> s.trim()))].sort((x,y)=> x.localeCompare(y));
-  return {sources: uniq(Object.values(NBR_WILLS).map(w=> w && w.source)), brokers: uniq([NBR_WILLS_BROKER, ...Object.values(NBR_WILLS).map(w=> w && w.broker)])};
+  return {sources: uniq(Object.values(NBR_WILLS).map(w=> w && w.source)), brokers: uniq([nbrWillsBroker(), ...Object.values(NBR_WILLS).map(w=> w && w.broker)].filter(Boolean))};
 }
 
 /* ---- B&C policy → its Bible line ---- */
@@ -21312,7 +21307,7 @@ function openNbrBc(id, preset={}){
     onDelete: id ? ()=> nbrWrite(nbrBcDeletePatches(id)).then(()=> toast('Policy deleted.', 'success')) : null});
 }
 function openNbrWill(id, preset={}){
-  const w = id ? (NBR_WILLS[id] || {}) : {date: nbrToday(), broker: NBR_WILLS_BROKER, ...preset};
+  const w = id ? (NBR_WILLS[id] || {}) : {date: nbrToday(), broker: nbrWillsBroker(), ...preset};
   if(id && !NBR_WILLS[id]) return;
   const L = nbrWillLists();
   const body = `<div class="nbr-grid">
@@ -21662,7 +21657,7 @@ function nbrWillsUploadPatches(it){
   let toAdd = rows, same = 0;
   if(it.mode==='replace') existing.forEach(([id])=>{ updates['wills/'+id] = null; });
   else { const D = nbrSimpleDiff(rows, existing.map(([,w])=> w), nbrWillKey); toAdd = D.fresh.map(i=> rows[i]); same = D.same.length; }
-  toAdd.forEach(r=>{ updates['wills/'+nbrKey()] = nbrClean({...r, broker: r.broker || NBR_WILLS_BROKER, src:'upload', createdAt:now, createdBy:by}); });
+  toAdd.forEach(r=>{ updates['wills/'+nbrKey()] = nbrClean({...r, broker: r.broker || nbrWillsBroker(), src:'upload', createdAt:now, createdBy:by}); });
   return {updates, msg: `added ${toAdd.length} Wills case${toAdd.length===1 ? '' : 's'}${same ? `; ${same} already here, left as they are` : ''}.`};
 }
 function nbrBcWillsCard(it, i, up, dis, many){

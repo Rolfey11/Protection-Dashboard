@@ -8659,6 +8659,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-10n', date:'2026-12-10', items:[ {text:"📒 <b>Bible: newest first</b>: All lines now shows the newest at the top (the latest month, then the latest app date), oldest at the bottom.", roles:['management','admin']} ]},
   {id:'2026-12-10m', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline advisor breakdown (Written)</b>: the advisors' total is now <b>Total exc Offered</b>, and a <b>Grand Total</b> column at the end adds it and their Offered Pipe.", roles:['management','admin']} ]},
   {id:'2026-12-10l', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline: advisor breakdowns from the Excel</b>: <b>Bring in from Excel</b> now also reads the workbook's advisor breakdowns (the Pipe-breakdown and Comp-breakdown sheets) and puts each one on its date, so <b>+</b> shows it on every week. Dates the Excel had stored the wrong way round (e.g. 1 August read as 8 January) are put right from the dates either side; rows brought in before on a wrong date are replaced.", roles:['management','admin']} ]},
   {id:'2026-12-10k', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline: Written and Completed not Banked</b>: the page now has two tabs. <b>Written</b> is the periodic pipeline as before. <b>Completed not Banked</b> shows, on regular dates, what's completed but not yet paid (GI, ER, Life Ins, Mums Fee, Proc Fee, Prod trf, Remo &amp; F/Adv, Sec Loan, Sols Fee, Val Fee and Grand Total), with live totals right now, <b>+</b> for each date's advisor breakdown and View Advisor Breakdown. Bring in or paste its history from the Excel; new rows are added automatically on the 1st and 15th.", roles:['management','admin']} ]},
@@ -20413,7 +20414,9 @@ function renderNbrBible(){
   // The rows are built once and used for both the table and the column filters' lists.
   const cf = nbrUI.bibCol || (nbrUI.bibCol = {}), base = nbrBibBaseRows(), colOn = Object.values(cf).some(Boolean);
   const advNames = new Map(), advN = id=>{ let n = advNames.get(id); if(n===undefined){ n = nbrAdvName(id); advNames.set(id, n); } return n; };
-  const lines = (colOn ? base.filter(r=> nbrBibColPass(r)) : base.slice()).sort((a,b)=> NBR_COLL(a.l.month||'', b.l.month||'') || NBR_COLL(advN(a.l.adv), advN(b.l.adv)) || NBR_COLL(a.l.client||'', b.l.client||'') || NBR_COLL(String(a.id), String(b.id)) || a.i - b.i);
+  // Newest first: the latest month (then the latest app date) at the top; lines with no month at the bottom.
+  const newest = (x, y)=> !x !== !y ? (x ? -1 : 1) : NBR_COLL(y || '', x || '');
+  const lines = (colOn ? base.filter(r=> nbrBibColPass(r)) : base.slice()).sort((a,b)=> newest(a.l.month, b.l.month) || newest(a.l.appDate, b.l.appDate) || NBR_COLL(advN(a.l.adv), advN(b.l.adv)) || NBR_COLL(a.l.client||'', b.l.client||'') || NBR_COLL(String(a.id), String(b.id)) || a.i - b.i);
   // Column filters: each list has the values in the lines the other filters leave, with how many.
   // A list is only filled in when its box is about to be used (pointed at, pressed or tabbed to): 22 lists with
   // thousands of values each would otherwise be rebuilt, and laid out by the browser, on every redraw.

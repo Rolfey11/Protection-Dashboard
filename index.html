@@ -8659,6 +8659,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-10m', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline advisor breakdown (Written)</b>: the advisors' total is now <b>Total exc Offered</b>, and a <b>Grand Total</b> column at the end adds it and their Offered Pipe.", roles:['management','admin']} ]},
   {id:'2026-12-10l', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline: advisor breakdowns from the Excel</b>: <b>Bring in from Excel</b> now also reads the workbook's advisor breakdowns (the Pipe-breakdown and Comp-breakdown sheets) and puts each one on its date, so <b>+</b> shows it on every week. Dates the Excel had stored the wrong way round (e.g. 1 August read as 8 January) are put right from the dates either side; rows brought in before on a wrong date are replaced.", roles:['management','admin']} ]},
   {id:'2026-12-10k', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline: Written and Completed not Banked</b>: the page now has two tabs. <b>Written</b> is the periodic pipeline as before. <b>Completed not Banked</b> shows, on regular dates, what's completed but not yet paid (GI, ER, Life Ins, Mums Fee, Proc Fee, Prod trf, Remo &amp; F/Adv, Sec Loan, Sols Fee, Val Fee and Grand Total), with live totals right now, <b>+</b> for each date's advisor breakdown and View Advisor Breakdown. Bring in or paste its history from the Excel; new rows are added automatically on the 1st and 15th.", roles:['management','admin']} ]},
   {id:'2026-12-10j', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline: see the lines behind a figure</b>: in View Advisor Breakdown, click any figure to list the Bible lines that make it up (with their Adv code, advisor and whether they came from the Bible upload or an advisor's NBR). Codes not counted are now left out completely: from the breakdowns, the right-now boxes and products, and new rows, including lines added from that advisor's NBR.", roles:['management','admin']} ]},
@@ -20127,7 +20128,7 @@ function nbrPplBreak(K=PPL_K.w){
 // The Bible lines behind a figure in the right-now breakdown (a person's row, or the Grand Total row when key is '').
 function nbrPplCellLines(key, col, K=PPL_K.w){
   const list = nbrPplItems(K).filter(x=>{ if(key && x.key!==key) return false;
-    if(col==='o') return x.off; if(x.off) return false; return col==='t' || (col==='F' || col==='G' ? x.o===col : x.k===col); });
+    if(col==='a') return true; if(col==='o') return x.off; if(x.off) return false; return col==='t' || (col==='F' || col==='G' ? x.o===col : x.k===col); });
   return list.sort((a, b)=> NBR_COLL(a.key, b.key) || String(a.l.client || '').localeCompare(String(b.l.client || '')));
 }
 function nbrPplBdHtml(bd, asAt, live, K=PPL_K.w){
@@ -20151,15 +20152,15 @@ function nbrPplBdHtml(bd, asAt, live, K=PPL_K.w){
   const btn = (txt, key, col)=> live && txt && txt!==nbrMoney(0) ? `<button type="button" class="linkish" data-ppl-cell="${esc(key)}" data-ppl-col="${col}" title="See the Bible lines behind this figure">${txt}</button>` : txt;
   let cur = null; const m = (v, col)=> btn(m0(v), cur, col), g = (v, col)=> btn(nbrMoney(v), '', col);
   return `<div class="nml-table-wrap"><table class="nml-table nbr-table ppl-bd">${asAt ? `<caption class="ppl-bd-cap">Advisor breakdown · as at ${esc(asAt)}</caption>` : ''}
-    <thead><tr><th>ADV</th>${cols.map(([, l])=> `<th class="num">${esc(l)}</th>`).join('')}<th class="num">Grand Total</th>${FG ? '<th class="num">Frimley</th><th class="num">Gurkha</th>' : ''}${K.offered ? '<th class="num">Offered Pipe</th>' : ''}</tr></thead>
-    <tbody>${rows.map(r=>{ cur = r.key; return `<tr><td><b>${esc(r.n)}</b></td>${cols.map(([k])=> `<td class="num">${m((r.v || {})[k], k)}</td>`).join('')}<td class="num b">${m(tot(r), 't')}</td>${FG ? `<td class="num">${m(r.F, 'F')}</td><td class="num">${m(r.G, 'G')}</td>` : ''}${K.offered ? `<td class="num">${m(r.o, 'o')}</td>` : ''}</tr>`; }).join('')}
-      <tr class="nbr-grand"><td>Grand Total</td>${cols.map(([k])=> `<td class="num">${g(sum(r=> (r.v || {})[k]), k)}</td>`).join('')}<td class="num b">${g(sum(tot), 't')}</td>${FG ? `<td class="num">${g(sum(r=> r.F), 'F')}</td><td class="num">${g(sum(r=> r.G), 'G')}</td>` : ''}${K.offered ? `<td class="num">${g(sum(r=> r.o), 'o')}</td>` : ''}</tr></tbody></table></div>
+    <thead><tr><th>ADV</th>${cols.map(([, l])=> `<th class="num">${esc(l)}</th>`).join('')}<th class="num">${K.offered ? 'Total exc Offered' : 'Grand Total'}</th>${FG ? '<th class="num">Frimley</th><th class="num">Gurkha</th>' : ''}${K.offered ? '<th class="num">Offered Pipe</th><th class="num">Grand Total</th>' : ''}</tr></thead>
+    <tbody>${rows.map(r=>{ cur = r.key; return `<tr><td><b>${esc(r.n)}</b></td>${cols.map(([k])=> `<td class="num">${m((r.v || {})[k], k)}</td>`).join('')}<td class="num b">${m(tot(r), 't')}</td>${FG ? `<td class="num">${m(r.F, 'F')}</td><td class="num">${m(r.G, 'G')}</td>` : ''}${K.offered ? `<td class="num">${m(r.o, 'o')}</td><td class="num b">${m(nbrRound(tot(r) + n0(r.o)), 'a')}</td>` : ''}</tr>`; }).join('')}
+      <tr class="nbr-grand"><td>Grand Total</td>${cols.map(([k])=> `<td class="num">${g(sum(r=> (r.v || {})[k]), k)}</td>`).join('')}<td class="num b">${g(sum(tot), 't')}</td>${FG ? `<td class="num">${g(sum(r=> r.F), 'F')}</td><td class="num">${g(sum(r=> r.G), 'G')}</td>` : ''}${K.offered ? `<td class="num">${g(sum(r=> r.o), 'o')}</td><td class="num b">${g(nbrRound(sum(tot) + sum(r=> r.o)), 'a')}</td>` : ''}</tr></tbody></table></div>
     <div class="ppl-bd-foot ppl-skip-note">${nbrPplSkipList().length ? `Not counted: ${esc(NBR_PPL_SKIP.split(',').map(c=> c.trim()).filter(Boolean).join(', '))}.` : 'Every advisor code is counted.'} <button type="button" class="linkish" data-ppl-skip>Choose codes not to count</button></div>`;
 }
 function nbrPplCellHtml(K=PPL_K.w){
   const c = nbrPplS(K).cell; if(!c) return '';
   const lines = nbrPplCellLines(c.key, c.col, K), AM = nbrAdvMap();
-  const colName = c.col==='t' ? 'Grand Total' : c.col==='F' ? 'Frimley' : c.col==='G' ? 'Gurkha' : c.col==='o' ? 'Offered Pipe' : ((PPL_BD_COLS.find(([k])=> k===c.col) || [])[1] || c.col);
+  const colName = c.col==='a' ? 'Grand Total' : c.col==='t' ? (K.offered ? 'Total exc Offered' : 'Grand Total') : c.col==='F' ? 'Frimley' : c.col==='G' ? 'Gurkha' : c.col==='o' ? 'Offered Pipe' : ((PPL_BD_COLS.find(([k])=> k===c.col) || [])[1] || c.col);
   const who = c.key ? (c.key.startsWith('n:') ? c.key.slice(2) : nbrAdvName(c.key)) : 'Everyone';
   const advOf = l=> l.adv && AM[l.adv] ? nbrAdvName(l.adv) : '';
   return `<div class="ppl-cell-lines"><h3 class="nbr-h2">${esc(who)} · ${esc(colName)} · ${lines.length} line${lines.length===1 ? '' : 's'} <button type="button" class="linkish" id="pplCellClose">Close</button></h3>

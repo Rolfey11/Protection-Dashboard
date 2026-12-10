@@ -2810,7 +2810,10 @@ caption.colf-cap b{color:var(--text);}
 .ppl-np b{font-size:14.5px; font-variant-numeric:tabular-nums; color:var(--text);}
 .ppl-np.ppl-zero b{color:var(--text-faint); font-weight:500;}
 .ppl-now-note{margin:0 0 14px;}
-.ppl-hit:hover line, .ppl-hit:hover circle{opacity:1;}
+.ppl-hit text{opacity:0; pointer-events:none; paint-order:stroke; stroke:var(--surface); stroke-width:4px; stroke-linejoin:round; font-family:var(--fb);}
+.ppl-val{fill:var(--text); font-size:12px; font-weight:700; font-variant-numeric:tabular-nums;}
+.ppl-when{fill:var(--text-muted); font-size:11px; font-weight:600;}
+.ppl-hit:hover line, .ppl-hit:hover circle, .ppl-hit:hover text{opacity:1;}
 /* Year in review: the film, full screen, with its controls underneath. */
 .yr-ov{position:fixed; inset:0; z-index:700; background:#0D0610; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px;}
 .yr-ov.hidden{display:none;}
@@ -8640,6 +8643,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-10f', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline chart</b>: point at a month and the amounts show beside its dots (GRAND TOTAL, Total exc Offers and Offered), with the month underneath.", roles:['management','admin']} ]},
   {id:'2026-12-10e', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline chart</b>: smaller, so it sits in proportion with the boxes and the table.", roles:['management','admin']} ]},
   {id:'2026-12-10d', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline chart</b>: the months are along the bottom (Jan, Feb, Mar…), with the year under each January. Over several years it labels every 3rd or 6th month so they stay readable.", roles:['management','admin']} ]},
   {id:'2026-12-10c', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline</b>: under the three \"right now\" boxes, each product's pipeline right now (Commercial … Val Fee). Like the boxes, it updates as soon as the Bible changes.", roles:['management','admin']} ]},
@@ -19968,7 +19972,16 @@ function nbrPplChart(rows){
       ${ticks2.map((t, i)=>{ const lab = (t.m - 1) % every===0, xx = x(t.d); return `<line x1="${xx}" x2="${xx}" y1="${H-B}" y2="${H-B+(lab ? 5 : 3)}" class="ppl-base"/>${lab ? `<text x="${xx}" y="${H-B+18}" text-anchor="middle" class="ppl-ax">${NBR_MONTHS[t.m-1]}</text>` : ''}${lab && (t.m===1 || i===0) ? `<text x="${xx}" y="${H-B+33}" text-anchor="middle" class="ppl-ax ppl-yr">${t.y}</text>` : ''}`; }).join('')}
       ${S.map(([k, , c])=> `<path d="${line(k)}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).join('')}
       ${ends.map(e=> `<text x="${W-R+8}" y="${e.yy+4}" class="ppl-end">${e.l === 'Total exc Offers' ? 'Exc Offers' : e.l === 'GRAND TOTAL' ? 'Grand total' : e.l} ${short(e.v)}</text>`).join('')}
-      ${pts.map(p=> `<g class="ppl-hit"><line x1="${x(p.d)}" x2="${x(p.d)}" y1="${T}" y2="${H-B}"/>${S.map(([k, , c])=> p[k]==null ? '' : `<circle cx="${x(p.d)}" cy="${y(p[k])}" r="4" fill="${c}"/>`).join('')}<rect x="${x(p.d) - slot/2}" y="${T}" width="${slot}" height="${H-T-B}"><title>${fmtDateSlash(p.d)}&#10;GRAND TOTAL ${nbrMoney(p.g)}&#10;Total exc Offers ${nbrMoney(p.t)}&#10;Offered ${p.o==null ? '–' : nbrMoney(p.o)}</title></rect></g>`).join('')}
+      ${pts.map(p=>{
+        // Hovering a month: its dots, and the amounts beside them (on the left near the right-hand edge), nudged apart
+        // so they don't overlap, with the month above.
+        const xx = x(p.d), left = xx > W - R - 120, fmt = v=> '£' + Math.round(n0(v)).toLocaleString('en-GB');
+        const labs = S.filter(([k])=> p[k]!=null).map(([k, l, c])=> ({l, c, yy: y(p[k]), v: p[k]})).sort((a, b)=> a.yy - b.yy);
+        labs.forEach((q, i)=>{ if(i && q.yy - labs[i-1].yy < 15) q.yy = labs[i-1].yy + 15; });
+        return `<g class="ppl-hit"><line x1="${xx}" x2="${xx}" y1="${T}" y2="${H-B}"/>${S.map(([k, , c])=> p[k]==null ? '' : `<circle cx="${xx}" cy="${y(p[k])}" r="4" fill="${c}"/>`).join('')}
+          ${labs.map(q=> `<text x="${left ? xx - 9 : xx + 9}" y="${q.yy + 4}" text-anchor="${left ? 'end' : 'start'}" class="ppl-val">${fmt(q.v)}</text>`).join('')}
+          <text x="${xx}" y="${H-B-6}" text-anchor="middle" class="ppl-when">${NBR_MONTHS[+p.d.slice(5,7)-1]} ${p.d.slice(0,4)}</text>
+          <rect x="${xx - slot/2}" y="${T}" width="${slot}" height="${H-T-B}"><title>${fmtDateSlash(p.d)}: GRAND TOTAL ${nbrMoney(p.g)}, Total exc Offers ${nbrMoney(p.t)}, Offered ${p.o==null ? '–' : nbrMoney(p.o)}</title></rect></g>`; }).join('')}
     </svg></figure>`;
 }
 function renderNbrPeriodic(el){

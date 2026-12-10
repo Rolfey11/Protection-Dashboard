@@ -8658,6 +8658,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-10i', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline: codes not counted</b>: under any advisor breakdown, press <b>Choose codes not to count</b> to leave an advisor code out of the breakdown altogether (for a second code whose figures shouldn't be counted). The row totals aren't changed.", roles:['management','admin']} ]},
   {id:'2026-12-10h', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline advisor breakdown</b>: advisors are shown by their full names, and each person's Commercial NBR code is added into their own row (so a Commercial code and the advisor's code show as one person). This applies to breakdowns already saved or pasted too.", roles:['management','admin']} ]},
   {id:'2026-12-10g', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline has its own page</b>, in the menu under Bible (no longer a Bible tab). Press <b>+</b> on any row to open its advisor breakdown (ADV, Commercial … Val Fee, Grand Total, Frimley, Gurkha, Offered Pipe). Rows the dashboard adds keep their breakdown automatically; for rows from the Excel, paste the breakdown in from the Excel. <b>View Advisor Breakdown</b> under the product boxes shows it right now.", roles:['management','admin']} ]},
   {id:'2026-12-10f', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline chart</b>: point at a month and the amounts show beside its dots (GRAND TOTAL, Total exc Offers and Offered), with the month underneath. The labels at the end of the lines are gone, so the chart uses the full width.", roles:['management','admin']} ]},
@@ -19835,9 +19836,11 @@ const PPL_COLS = [['comm','Commercial'], ['er','ER'], ['gi','Gen Ins'], ['life',
 // Bible products (as banked by product) into the Excel's columns. Clawbacks, admin fees and Wills aren't in it.
 const PPL_PROD = {'Commercial':'comm', 'ER':'er', 'Gen Ins':'gi', 'Life Ins':'life', 'Mums Fee':'mums', 'Proc Fee':'proc', 'Prod Tfr':'pt', 'BTL PT':'pt',
   'Remo':'remo', 'F/Adv':'remo', 'Sec Loan':'sec', 'Bridging':'sec', 'Sols Fee':'sols', 'Val Fee':'val'};
-let NBR_PPL = null, nbrPplOn = false, nbrPplAutoBusy = false;
+let NBR_PPL = null, nbrPplOn = false, nbrPplAutoBusy = false, NBR_PPL_SKIP = '';
 function nbrPplListen(){
   if(nbrPplOn) return; nbrPplOn = true;
+  // Advisor codes left out of the advisor breakdown (set on the page), e.g. a second code that shouldn't be counted.
+  db.ref('nbr/pipeSkip').on('value', snap=>{ NBR_PPL_SKIP = String(snap.val() || ''); if(nbrPageShown('nbrPpl')) nbrRenderSoon(); }, ()=>{});
   db.ref('nbr/pipeHist').on('value', snap=>{ NBR_PPL = snap.val() || {}; if(nbrPageShown('nbrPpl')) nbrRenderSoon(); nbrPplAuto(); },
     err=>{ nbrPplOn = false; NBR_PPL = {}; toast('Could not load the periodic pipeline: '+err.message, 'error'); });
 }
@@ -20011,6 +20014,8 @@ const PPL_BD_PROD = {...PPL_PROD, 'F/Adv':'fadv'};
 /* Each person once, by their full name: a Commercial NBR (e.g. a "… (Commercial)" advisor with its own code) is added
    into its owner's row. A Bible code or name (from a pasted breakdown, or a line with no advisor) is matched to the
    advisor whose name or Bible codes it is. */
+const nbrPplSkipList = ()=> NBR_PPL_SKIP.split(',').map(c=> c.trim().toLowerCase()).filter(Boolean);
+const nbrPplSkipped = c=>{ const t = String(c || '').trim().toLowerCase(); return !!t && nbrPplSkipList().includes(t); };
 function nbrPplOwner(id){ const AM = nbrAdvMap(), a = AM[id]; return a && a.of && AM[a.of] ? a.of : id; }
 function nbrPplWho(n){
   const t = String(n || '').trim().toLowerCase(); if(!t) return '';
@@ -20026,16 +20031,16 @@ function nbrPplBreak(){
     const a = AM[l.adv]; if(!a) return ''; if(a.office==='F' || a.office==='G') return a.office; const p = a.of && AM[a.of]; return p && (p.office==='F' || p.office==='G') ? p.office : ''; };
   const row = l=>{ const id = ownerOf(l), k = id || 'n:'+(String(l.code || '').trim() || '(no advisor)');
     return by[k] || (by[k] = {id, n: id ? nbrAdvName(id) : k.slice(2), v:{}, F:0, G:0, o:0}); };
-  nbrPivotItems('pipe').forEach(x=>{ const k = PPL_BD_PROD[nbrBankProd(x.product)]; if(!k || nbrIsClawback(x.l)) return;
+  nbrPivotItems('pipe').forEach(x=>{ const k = PPL_BD_PROD[nbrBankProd(x.product)]; if(!k || nbrIsClawback(x.l) || nbrPplSkipped(x.l.code)) return;
     const r = row(x.l), o = office(x.l); r.v[k] = (r.v[k] || 0) + x.value; if(o) r[o] += x.value; });
-  nbrPivotItems('offered').forEach(x=>{ if(!PPL_BD_PROD[nbrBankProd(x.product)] || nbrIsClawback(x.l)) return; row(x.l).o += x.value; });
+  nbrPivotItems('offered').forEach(x=>{ if(!PPL_BD_PROD[nbrBankProd(x.product)] || nbrIsClawback(x.l) || nbrPplSkipped(x.l.code)) return; row(x.l).o += x.value; });
   return Object.values(by).map(r=>{ const v = {}; Object.entries(r.v).forEach(([k, a])=>{ if(nbrRound(a)) v[k] = nbrRound(a); });
     return nbrClean({id:r.id, n:r.n, v, F:nbrRound(r.F) || null, G:nbrRound(r.G) || null, o:nbrRound(r.o) || null}); }).sort((a, b)=> NBR_COLL(a.n, b.n));
 }
 function nbrPplBdHtml(bd, asAt){
   // Shown by full name, one row per person (codes, and a Commercial NBR's code, folded into their owner).
   const AM = nbrAdvMap(), merged = {};
-  (Array.isArray(bd) ? bd : Object.values(bd || {})).filter(r=> r && r.n).forEach(r=>{
+  (Array.isArray(bd) ? bd : Object.values(bd || {})).filter(r=> r && r.n && !nbrPplSkipped(r.n)).forEach(r=>{
     const id = r.id && AM[r.id] ? nbrPplOwner(r.id) : nbrPplWho(r.n), key = id || 'n:'+r.n;
     const m = merged[key] || (merged[key] = {n: id ? nbrAdvName(id) : r.n, v:{}, F:0, G:0, o:0, t:0});
     Object.entries(r.v || {}).forEach(([k, a])=> m.v[k] = nbrRound(n0(m.v[k]) + n0(a)));
@@ -20049,7 +20054,15 @@ function nbrPplBdHtml(bd, asAt){
   return `<div class="nml-table-wrap"><table class="nml-table nbr-table ppl-bd">${asAt ? `<caption class="ppl-bd-cap">Advisor breakdown · as at ${esc(asAt)}</caption>` : ''}
     <thead><tr><th>ADV</th>${cols.map(([, l])=> `<th class="num">${esc(l)}</th>`).join('')}<th class="num">Grand Total</th><th class="num">Frimley</th><th class="num">Gurkha</th><th class="num">Offered Pipe</th></tr></thead>
     <tbody>${rows.map(r=> `<tr><td><b>${esc(r.n)}</b></td>${cols.map(([k])=> `<td class="num">${m((r.v || {})[k])}</td>`).join('')}<td class="num b">${m(tot(r))}</td><td class="num">${m(r.F)}</td><td class="num">${m(r.G)}</td><td class="num">${m(r.o)}</td></tr>`).join('')}
-      <tr class="nbr-grand"><td>Grand Total</td>${cols.map(([k])=> `<td class="num">${nbrMoney(sum(r=> (r.v || {})[k]))}</td>`).join('')}<td class="num b">${nbrMoney(sum(tot))}</td><td class="num">${nbrMoney(sum(r=> r.F))}</td><td class="num">${nbrMoney(sum(r=> r.G))}</td><td class="num">${nbrMoney(sum(r=> r.o))}</td></tr></tbody></table></div>`;
+      <tr class="nbr-grand"><td>Grand Total</td>${cols.map(([k])=> `<td class="num">${nbrMoney(sum(r=> (r.v || {})[k]))}</td>`).join('')}<td class="num b">${nbrMoney(sum(tot))}</td><td class="num">${nbrMoney(sum(r=> r.F))}</td><td class="num">${nbrMoney(sum(r=> r.G))}</td><td class="num">${nbrMoney(sum(r=> r.o))}</td></tr></tbody></table></div>
+    <div class="ppl-bd-foot ppl-skip-note">${nbrPplSkipList().length ? `Not counted: ${esc(NBR_PPL_SKIP.split(',').map(c=> c.trim()).filter(Boolean).join(', '))}.` : 'Every advisor code is counted.'} <button type="button" class="linkish" data-ppl-skip>Choose codes not to count</button></div>`;
+}
+function nbrPplSkipEdit(){
+  openNbrForm({title: 'Codes not counted in the advisor breakdown', saveLabel: 'Save',
+    body: `<p class="field-hint" style="margin-top:0">Advisor codes (as in the Bible's Adv column, or the Excel's ADV column) to leave out of every advisor breakdown, separated by commas. Their figures aren't added to anyone. The totals on each row aren't changed.</p>
+      ${nfText('pplSkip', 'Codes not counted', NBR_PPL_SKIP)}`,
+    onSave: ()=>{ const v = [...new Set(nfv('pplSkip').split(',').map(c=> c.trim()).filter(Boolean))].join(', ');
+      return nbrWrite({pipeSkip: v || null}).then(()=> toast(v ? `Not counted: ${v}.` : 'Every code is counted.', 'success')); }});
 }
 // The Excel's advisor pivot for a date, pasted in: a heading row starting ADV, then one row per advisor (the date row
 // and the Grand Total row are skipped). Its own Grand Total, Frimley and Gurkha figures are kept.
@@ -20122,6 +20135,7 @@ function renderNbrPpl(){
   const xl = document.getElementById('pplXl'); if(xl) xl.addEventListener('click', ()=> nbrPplDownload(rows));
   el.querySelectorAll('[data-ppl-tog]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); const id = b.dataset.pplTog; open.has(id) ? open.delete(id) : open.add(id); renderNbrPpl(); }));
   el.querySelectorAll('[data-ppl-bdpaste]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); nbrPplBdPaste(b.dataset.pplBdpaste); }));
+  el.querySelectorAll('[data-ppl-skip]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); nbrPplSkipEdit(); }));
   el.querySelectorAll('tr[data-ppl]').forEach(tr=> tr.addEventListener('click', ()=> nbrPplEdit(tr.dataset.ppl)));
 }
 

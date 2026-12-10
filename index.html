@@ -2802,6 +2802,12 @@ caption.colf-cap b{color:var(--text);}
 .ppl-hit line{stroke:var(--text-faint); stroke-width:1; stroke-dasharray:3 3; opacity:0;}
 .ppl-hit circle{opacity:0; stroke:var(--surface); stroke-width:2;}
 .ppl-hit rect{fill:transparent; cursor:default;}
+.ppl-now{display:grid; grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:8px; margin:-4px 0 4px;}
+.ppl-np{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 10px; display:flex; flex-direction:column; gap:2px; min-width:0;}
+.ppl-np span{font-size:11px; color:var(--text-muted); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ppl-np b{font-size:14.5px; font-variant-numeric:tabular-nums; color:var(--text);}
+.ppl-np.ppl-zero b{color:var(--text-faint); font-weight:500;}
+.ppl-now-note{margin:0 0 14px;}
 .ppl-hit:hover line, .ppl-hit:hover circle{opacity:1;}
 /* Year in review: the film, full screen, with its controls underneath. */
 .yr-ov{position:fixed; inset:0; z-index:700; background:#0D0610; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px;}
@@ -8632,6 +8638,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-10c', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline</b>: under the three \"right now\" boxes, each product's pipeline right now (Commercial … Val Fee). Like the boxes, it updates as soon as the Bible changes.", roles:['management','admin']} ]},
   {id:'2026-12-10b', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline</b>: the latest update is now at the top, then each earlier one below it (Download to Excel follows the same order).", roles:['management','admin']} ]},
   {id:'2026-12-10a', date:'2026-12-10', items:[ {text:"📈 <b>Bible → Periodic Pipeline</b>: the Excel's periodic pipeline, with the same columns (INFO DATE, CHART DATE, Commercial … Val Fee, Total exc Offers, Offered, GRAND TOTAL). Bring in the Excel's history with <b>Bring in from Excel</b> or <b>Paste from Excel</b>; its figures are kept exactly as they were. From then on a row is added from the Bible automatically on the 1st (as at the month end) and the 15th, and <b>+ Add today's figures</b> adds one whenever you like. There's a chart of the month-end figures, the figures right now, and <b>Download to Excel</b>. Click a row to change or delete it.", roles:['management','admin']} ]},
   {id:'2026-12-09d', date:'2026-12-09', items:[ {text:"↩️ <b>Clawbacks found wherever they're written</b>. A Bible line now counts as a clawback when its product is Clawback <i>or</i> the word clawback (claw back, clawed back) is in any of its columns, e.g. a product of \"Life Ins clawback\", How \"CLAWBACK\", the Excel Bible's NPW? column saying \"Clawback\", or a note in Dept / ref. They're counted in the Scorecard's clawbacks (and not also as protection or mortgage business), recognised by Commission Statements, and kept out of written figures. Searching the Bible for <b>claw</b> lists them all, as the search now also looks in How, When and Mums fee type.", roles:['management','admin','mapa']} ]},
@@ -19980,7 +19987,9 @@ function renderNbrPeriodic(el){
       ${rows.length ? '<button type="button" class="btn btn-secondary btn-sm" id="pplXl">⬇ Download to Excel</button>' : ''}
     </div>
     <p class="field-hint nbr-bib-note">On regular dates, what's been written but not yet completed or paid. Each product is the PIPE (not yet offered, completed or paid; NPWs left out), <b>Total exc Offers</b> adds them up, <b>Offered</b> is what's offered or has terms issued but isn't completed or paid, and <b>GRAND TOTAL</b> is both. New rows are added from the Bible automatically on the 1st (as at the month end) and the 15th, the first time someone in Admin or Management opens the dashboard on or after those days. Newest at the top. Click a row to change or delete it.</p>
-    ${N ? `<div class="stat-grid nbr-paid-cards"><div class="stat-card"><div class="sv">${nbrMoney(N.total)}</div><div class="sl">Total exc Offers right now</div></div><div class="stat-card"><div class="sv">${nbrMoney(N.offered)}</div><div class="sl">Offered right now</div></div><div class="stat-card accent"><div class="sv">${nbrMoney(N.grand)}</div><div class="sl">GRAND TOTAL right now</div></div></div>` : ''}
+    ${N ? `<div class="stat-grid nbr-paid-cards"><div class="stat-card"><div class="sv">${nbrMoney(N.total)}</div><div class="sl">Total exc Offers right now</div></div><div class="stat-card"><div class="sv">${nbrMoney(N.offered)}</div><div class="sl">Offered right now</div></div><div class="stat-card accent"><div class="sv">${nbrMoney(N.grand)}</div><div class="sl">GRAND TOTAL right now</div></div></div>
+      <div class="ppl-now" aria-label="Pipeline by product right now (not yet offered, completed or paid)">${PPL_COLS.map(([k, l])=> `<div class="ppl-np ${N.v[k] ? '' : 'ppl-zero'}"><span>${esc(l)}</span><b>${nbrMoney(N.v[k])}</b></div>`).join('')}</div>
+      <p class="field-hint ppl-now-note">By product right now: written but not yet offered, completed or paid (they add up to Total exc Offers). These and the boxes above update as soon as the Bible changes.</p>` : ''}
     ${nbrPplChart(rows.length >= 2 ? rows : all)}
     ${table}`;
   nbrBindBibViews(el);

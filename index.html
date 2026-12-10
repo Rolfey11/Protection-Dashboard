@@ -2791,8 +2791,8 @@ caption.colf-cap b{color:var(--text);}
 :root[data-theme="dark"]{--ppl-c1:#E0499D; --ppl-c2:#5B9BFF; --ppl-c3:#CC912C;}
 .nbr-grid.nbr-grid-3{grid-template-columns:repeat(3, minmax(0,1fr));} .nbr-grid.nbr-grid-4{grid-template-columns:repeat(4, minmax(0,1fr));}
 @media (max-width:700px){ .nbr-grid.nbr-grid-3, .nbr-grid.nbr-grid-4{grid-template-columns:1fr 1fr;} }
-.ppl-chart{margin:4px 0 16px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px 6px;}
-.ppl-chart figcaption{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; font-size:13px; margin-bottom:6px;}
+.ppl-chart{margin:4px 0 14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:10px 14px 4px;}
+.ppl-chart figcaption{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font-size:13px; margin-bottom:2px;}
 .ppl-legend{display:inline-flex; flex-wrap:wrap; gap:6px 14px; color:var(--text-muted); font-size:12px;}
 .ppl-legend i{display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px;}
 .ppl-chart svg{width:100%; height:auto; display:block; overflow:visible;}
@@ -8640,6 +8640,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-10e', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline chart</b>: smaller, so it sits in proportion with the boxes and the table.", roles:['management','admin']} ]},
   {id:'2026-12-10d', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline chart</b>: the months are along the bottom (Jan, Feb, Mar…), with the year under each January. Over several years it labels every 3rd or 6th month so they stay readable.", roles:['management','admin']} ]},
   {id:'2026-12-10c', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline</b>: under the three \"right now\" boxes, each product's pipeline right now (Commercial … Val Fee). Like the boxes, it updates as soon as the Bible changes.", roles:['management','admin']} ]},
   {id:'2026-12-10b', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline</b>: the latest update is now at the top, then each earlier one below it (Download to Excel follows the same order).", roles:['management','admin']} ]},
@@ -19948,8 +19949,8 @@ function nbrPplChart(rows){
   const pts = rows.filter(r=> r.chart).map(r=> ({d: r.chart, g: r.grand, t: r.total, o: r.offered})).sort((a, b)=> a.d.localeCompare(b.d));
   if(pts.length < 2) return '';
   const S = [['g', 'GRAND TOTAL', 'var(--ppl-c1)'], ['t', 'Total exc Offers', 'var(--ppl-c2)'], ['o', 'Offered', 'var(--ppl-c3)']];
-  const W = 960, H = 270, L = 64, R = 132, T = 14, B = 42, max = Math.max(...pts.flatMap(p=> [p.g, p.t, p.o].map(n0)), 1);
-  const step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step, ticks = [0, .25, .5, .75, 1].map(f=> f * top);
+  const W = 960, H = 180, L = 64, R = 132, T = 12, B = 40, max = Math.max(...pts.flatMap(p=> [p.g, p.t, p.o].map(n0)), 1);
+  const step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step, ticks = [0, .5, 1].map(f=> f * top);
   const t0 = Date.parse(pts[0].d), t1 = Date.parse(pts[pts.length-1].d), x = d=> L + (Date.parse(d) - t0) / Math.max(1, t1 - t0) * (W - L - R), y = v=> T + (1 - n0(v) / top) * (H - T - B);
   const short = v=> v >= 1e6 ? '£' + (v/1e6).toFixed(1) + 'm' : '£' + Math.round(v/1000) + 'k';
   const line = k=>{ let d = '', pen = false; pts.forEach(p=>{ if(p[k]==null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(p.d).toFixed(1) + ' ' + y(p[k]).toFixed(1); pen = true; }); return d; };

@@ -2817,6 +2817,7 @@ tr.ppl-bd-row > td{background:var(--bg); padding:10px 12px 14px !important;}
 .ppl-bd{font-size:12.5px;}
 caption.ppl-bd-cap{caption-side:top; text-align:left; font-weight:700; font-size:13px; padding:0 2px 6px; color:var(--text); text-transform:none; letter-spacing:0;}
 .ppl-bd-foot{font-size:12px; color:var(--text-muted); margin-top:6px;}
+.ppl-cell-lines{margin-top:14px;} .ppl-cell-lines h3{font-size:14px; margin:0 0 8px;} .ppl-bd button.linkish{font:inherit; color:inherit; text-decoration:underline dotted; text-underline-offset:3px;}
 .ppl-bd-none{font-size:13px; color:var(--text-muted); display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
 .ppl-now-bd-btn{margin-left:8px;}
 .ppl-now-bd{margin:0 0 14px;}
@@ -8658,6 +8659,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-10j', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline: see the lines behind a figure</b>: in View Advisor Breakdown, click any figure to list the Bible lines that make it up (with their Adv code, advisor and whether they came from the Bible upload or an advisor's NBR). Codes not counted are now left out completely: from the breakdowns, the right-now boxes and products, and new rows, including lines added from that advisor's NBR.", roles:['management','admin']} ]},
   {id:'2026-12-10i', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline: codes not counted</b>: under any advisor breakdown, press <b>Choose codes not to count</b> to leave an advisor code out of the breakdown altogether (for a second code whose figures shouldn't be counted). The row totals aren't changed.", roles:['management','admin']} ]},
   {id:'2026-12-10h', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline advisor breakdown</b>: advisors are shown by their full names, and each person's Commercial NBR code is added into their own row (so a Commercial code and the advisor's code show as one person). This applies to breakdowns already saved or pasted too.", roles:['management','admin']} ]},
   {id:'2026-12-10g', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline has its own page</b>, in the menu under Bible (no longer a Bible tab). Press <b>+</b> on any row to open its advisor breakdown (ADV, Commercial … Val Fee, Grand Total, Frimley, Gurkha, Offered Pipe). Rows the dashboard adds keep their breakdown automatically; for rows from the Excel, paste the breakdown in from the Excel. <b>View Advisor Breakdown</b> under the product boxes shows it right now.", roles:['management','admin']} ]},
@@ -19848,8 +19850,9 @@ const nbrPplRows = ()=> Object.entries(NBR_PPL || {}).filter(([, r])=> r && r.in
 // What's in the pipeline right now, from the Bible.
 function nbrPplNow(){
   const v = {}; PPL_COLS.forEach(([k])=> v[k] = 0); let offered = 0;
-  nbrPivotItems('pipe').forEach(x=>{ const k = PPL_PROD[nbrBankProd(x.product)]; if(k && !nbrIsClawback(x.l)) v[k] += x.value; });
-  nbrPivotItems('offered').forEach(x=>{ if(PPL_PROD[nbrBankProd(x.product)] && !nbrIsClawback(x.l)) offered += x.value; });
+  // Lines with an advisor code that isn't counted (chosen under the advisor breakdown) are left out of these too.
+  nbrPivotItems('pipe').forEach(x=>{ const k = PPL_PROD[nbrBankProd(x.product)]; if(k && !nbrIsClawback(x.l) && !nbrPplLineSkipped(x.l)) v[k] += x.value; });
+  nbrPivotItems('offered').forEach(x=>{ if(PPL_PROD[nbrBankProd(x.product)] && !nbrIsClawback(x.l) && !nbrPplLineSkipped(x.l)) offered += x.value; });
   Object.keys(v).forEach(k=> v[k] = nbrRound(v[k]));
   const total = nbrRound(Object.values(v).reduce((s, a)=> s + a, 0));
   return {v, total, offered: nbrRound(offered), grand: nbrRound(total + offered)};
@@ -20016,6 +20019,9 @@ const PPL_BD_PROD = {...PPL_PROD, 'F/Adv':'fadv'};
    advisor whose name or Bible codes it is. */
 const nbrPplSkipList = ()=> NBR_PPL_SKIP.split(',').map(c=> c.trim().toLowerCase()).filter(Boolean);
 const nbrPplSkipped = c=>{ const t = String(c || '').trim().toLowerCase(); return !!t && nbrPplSkipList().includes(t); };
+// An advisor all of whose codes aren't counted isn't counted either (a line from their NBR has no Bible code, just the advisor).
+const nbrPplAdvSkipped = id=>{ const cs = nbrAdvCodes(nbrAdvMap()[id]); return cs.length > 0 && cs.every(nbrPplSkipped); };
+const nbrPplLineSkipped = l=> String(l.code || '').trim() ? nbrPplSkipped(l.code) : !!l.adv && nbrPplAdvSkipped(l.adv);
 function nbrPplOwner(id){ const AM = nbrAdvMap(), a = AM[id]; return a && a.of && AM[a.of] ? a.of : id; }
 function nbrPplWho(n){
   const t = String(n || '').trim().toLowerCase(); if(!t) return '';
@@ -20024,25 +20030,37 @@ function nbrPplWho(n){
   // Not one of anyone's codes: the same guess the Bible upload makes (first name, initials, initial and surname…), if it's clear.
   const g = nbrAccess() ? nbrGuessAdvForCode(n) : ''; return g ? nbrPplOwner(g) : '';
 }
-function nbrPplBreak(){
-  const AM = nbrAdvMap(), by = {};
+// Each pipeline figure behind the breakdown: whose row it's in (key), the column (k) or Offered Pipe (off), its office, and its Bible line.
+function nbrPplItems(){
+  const AM = nbrAdvMap(), out = [];
   const ownerOf = l=> l.adv && AM[l.adv] ? nbrPplOwner(l.adv) : nbrPplWho(l.code);
   const office = l=>{ const o = String(l.office || '').toUpperCase(); if(o==='F' || o==='G') return o;
     const a = AM[l.adv]; if(!a) return ''; if(a.office==='F' || a.office==='G') return a.office; const p = a.of && AM[a.of]; return p && (p.office==='F' || p.office==='G') ? p.office : ''; };
-  const row = l=>{ const id = ownerOf(l), k = id || 'n:'+(String(l.code || '').trim() || '(no advisor)');
-    return by[k] || (by[k] = {id, n: id ? nbrAdvName(id) : k.slice(2), v:{}, F:0, G:0, o:0}); };
-  nbrPivotItems('pipe').forEach(x=>{ const k = PPL_BD_PROD[nbrBankProd(x.product)]; if(!k || nbrIsClawback(x.l) || nbrPplSkipped(x.l.code)) return;
-    const r = row(x.l), o = office(x.l); r.v[k] = (r.v[k] || 0) + x.value; if(o) r[o] += x.value; });
-  nbrPivotItems('offered').forEach(x=>{ if(!PPL_BD_PROD[nbrBankProd(x.product)] || nbrIsClawback(x.l) || nbrPplSkipped(x.l.code)) return; row(x.l).o += x.value; });
+  const item = (x, k, off)=>{ const id = ownerOf(x.l); out.push({key: id || 'n:'+(String(x.l.code || '').trim() || '(no advisor)'), id, k, off, o: off ? '' : office(x.l), value: x.value, lid: x.id, l: x.l, product: x.product}); };
+  nbrPivotItems('pipe').forEach(x=>{ const k = PPL_BD_PROD[nbrBankProd(x.product)]; if(!k || nbrIsClawback(x.l) || nbrPplLineSkipped(x.l)) return; item(x, k, false); });
+  nbrPivotItems('offered').forEach(x=>{ if(!PPL_BD_PROD[nbrBankProd(x.product)] || nbrIsClawback(x.l) || nbrPplLineSkipped(x.l)) return; item(x, '', true); });
+  return out;
+}
+function nbrPplBreak(){
+  const by = {};
+  nbrPplItems().forEach(x=>{ const r = by[x.key] || (by[x.key] = {id: x.id, n: x.id ? nbrAdvName(x.id) : x.key.slice(2), v:{}, F:0, G:0, o:0});
+    if(x.off){ r.o += x.value; return; } r.v[x.k] = (r.v[x.k] || 0) + x.value; if(x.o) r[x.o] += x.value; });
   return Object.values(by).map(r=>{ const v = {}; Object.entries(r.v).forEach(([k, a])=>{ if(nbrRound(a)) v[k] = nbrRound(a); });
     return nbrClean({id:r.id, n:r.n, v, F:nbrRound(r.F) || null, G:nbrRound(r.G) || null, o:nbrRound(r.o) || null}); }).sort((a, b)=> NBR_COLL(a.n, b.n));
 }
-function nbrPplBdHtml(bd, asAt){
+// The Bible lines behind a figure in the right-now breakdown (a person's row, or the Grand Total row when key is '').
+function nbrPplCellLines(key, col){
+  const list = nbrPplItems().filter(x=>{ if(key && x.key!==key) return false;
+    if(col==='o') return x.off; if(x.off) return false; return col==='t' || (col==='F' || col==='G' ? x.o===col : x.k===col); });
+  return list.sort((a, b)=> NBR_COLL(a.key, b.key) || String(a.l.client || '').localeCompare(String(b.l.client || '')));
+}
+function nbrPplBdHtml(bd, asAt, live){
   // Shown by full name, one row per person (codes, and a Commercial NBR's code, folded into their owner).
+  // live: the right-now breakdown, where each figure can be clicked to see the Bible lines behind it.
   const AM = nbrAdvMap(), merged = {};
   (Array.isArray(bd) ? bd : Object.values(bd || {})).filter(r=> r && r.n && !nbrPplSkipped(r.n)).forEach(r=>{
     const id = r.id && AM[r.id] ? nbrPplOwner(r.id) : nbrPplWho(r.n), key = id || 'n:'+r.n;
-    const m = merged[key] || (merged[key] = {n: id ? nbrAdvName(id) : r.n, v:{}, F:0, G:0, o:0, t:0});
+    const m = merged[key] || (merged[key] = {key, n: id ? nbrAdvName(id) : r.n, v:{}, F:0, G:0, o:0, t:0});
     Object.entries(r.v || {}).forEach(([k, a])=> m.v[k] = nbrRound(n0(m.v[k]) + n0(a)));
     m.F += n0(r.F); m.G += n0(r.G); m.o += n0(r.o); m.t += r.t!=null ? n0(r.t) : Object.values(r.v || {}).reduce((s, a)=> s + n0(a), 0);
   });
@@ -20050,16 +20068,31 @@ function nbrPplBdHtml(bd, asAt){
   if(!rows.length) return '<div class="nml-empty">No advisor figures.</div>';
   const cols = PPL_BD_COLS.filter(([k])=> k!=='gi' || rows.some(r=> n0((r.v || {}).gi)));
   const tot = r=> r.t!=null ? n0(r.t) : Object.values(r.v || {}).reduce((s, a)=> s + n0(a), 0);
-  const m = v=> n0(v) ? nbrMoney(v) : '', sum = f=> rows.reduce((s, r)=> s + n0(f(r)), 0);
+  const m0 = v=> n0(v) ? nbrMoney(v) : '', sum = f=> rows.reduce((s, r)=> s + n0(f(r)), 0);
+  // A figure in the right-now breakdown is a button that lists its lines; key '' is the Grand Total row.
+  const btn = (txt, key, col)=> live && txt && txt!==nbrMoney(0) ? `<button type="button" class="linkish" data-ppl-cell="${esc(key)}" data-ppl-col="${col}" title="See the Bible lines behind this figure">${txt}</button>` : txt;
+  let cur = null; const m = (v, col)=> btn(m0(v), cur, col), g = (v, col)=> btn(nbrMoney(v), '', col);
   return `<div class="nml-table-wrap"><table class="nml-table nbr-table ppl-bd">${asAt ? `<caption class="ppl-bd-cap">Advisor breakdown · as at ${esc(asAt)}</caption>` : ''}
     <thead><tr><th>ADV</th>${cols.map(([, l])=> `<th class="num">${esc(l)}</th>`).join('')}<th class="num">Grand Total</th><th class="num">Frimley</th><th class="num">Gurkha</th><th class="num">Offered Pipe</th></tr></thead>
-    <tbody>${rows.map(r=> `<tr><td><b>${esc(r.n)}</b></td>${cols.map(([k])=> `<td class="num">${m((r.v || {})[k])}</td>`).join('')}<td class="num b">${m(tot(r))}</td><td class="num">${m(r.F)}</td><td class="num">${m(r.G)}</td><td class="num">${m(r.o)}</td></tr>`).join('')}
-      <tr class="nbr-grand"><td>Grand Total</td>${cols.map(([k])=> `<td class="num">${nbrMoney(sum(r=> (r.v || {})[k]))}</td>`).join('')}<td class="num b">${nbrMoney(sum(tot))}</td><td class="num">${nbrMoney(sum(r=> r.F))}</td><td class="num">${nbrMoney(sum(r=> r.G))}</td><td class="num">${nbrMoney(sum(r=> r.o))}</td></tr></tbody></table></div>
+    <tbody>${rows.map(r=>{ cur = r.key; return `<tr><td><b>${esc(r.n)}</b></td>${cols.map(([k])=> `<td class="num">${m((r.v || {})[k], k)}</td>`).join('')}<td class="num b">${m(tot(r), 't')}</td><td class="num">${m(r.F, 'F')}</td><td class="num">${m(r.G, 'G')}</td><td class="num">${m(r.o, 'o')}</td></tr>`; }).join('')}
+      <tr class="nbr-grand"><td>Grand Total</td>${cols.map(([k])=> `<td class="num">${g(sum(r=> (r.v || {})[k]), k)}</td>`).join('')}<td class="num b">${g(sum(tot), 't')}</td><td class="num">${g(sum(r=> r.F), 'F')}</td><td class="num">${g(sum(r=> r.G), 'G')}</td><td class="num">${g(sum(r=> r.o), 'o')}</td></tr></tbody></table></div>
     <div class="ppl-bd-foot ppl-skip-note">${nbrPplSkipList().length ? `Not counted: ${esc(NBR_PPL_SKIP.split(',').map(c=> c.trim()).filter(Boolean).join(', '))}.` : 'Every advisor code is counted.'} <button type="button" class="linkish" data-ppl-skip>Choose codes not to count</button></div>`;
+}
+function nbrPplCellHtml(){
+  const c = nbrUI.pplCell; if(!c) return '';
+  const lines = nbrPplCellLines(c.key, c.col), AM = nbrAdvMap();
+  const colName = c.col==='t' ? 'Grand Total' : c.col==='F' ? 'Frimley' : c.col==='G' ? 'Gurkha' : c.col==='o' ? 'Offered Pipe' : ((PPL_BD_COLS.find(([k])=> k===c.col) || [])[1] || c.col);
+  const who = c.key ? (c.key.startsWith('n:') ? c.key.slice(2) : nbrAdvName(c.key)) : 'Everyone';
+  const advOf = l=> l.adv && AM[l.adv] ? nbrAdvName(l.adv) : '';
+  return `<div class="ppl-cell-lines"><h3 class="nbr-h2">${esc(who)} · ${esc(colName)} · ${lines.length} line${lines.length===1 ? '' : 's'} <button type="button" class="linkish" id="pplCellClose">Close</button></h3>
+    ${lines.length ? `<div class="nml-table-wrap"><table class="nml-table nbr-table no-colf"><thead><tr><th>Bible Adv code</th><th>Advisor</th><th>Client</th><th>Provider</th><th>Product</th><th>App date</th><th>Offer / terms</th><th>Came from</th><th class="num">Amount</th></tr></thead><tbody>
+      ${lines.map(x=> `<tr class="nbr-click" data-nbr-line="${esc(x.lid)}" title="Open this Bible line"><td>${esc(x.l.code || '')}</td><td>${esc(advOf(x.l))}</td><td><b>${esc(x.l.client || '')}</b></td><td>${esc(x.l.provider || '')}</td><td>${esc(x.product)}</td><td>${nbrShortDate(x.l.appDate)}</td><td>${nbrShortDate(x.l.offerDate)}</td><td>${x.l.entry ? "An advisor's NBR" : 'The Bible upload'}</td><td class="num b">${nbrMoney(x.value)}</td></tr>`).join('')}
+      <tr class="nbr-grand"><td colspan="8">Total</td><td class="num b">${nbrMoney(lines.reduce((t, x)=> t + x.value, 0))}</td></tr></tbody></table></div>` : '<div class="nml-empty">No lines.</div>'}
+    <p class="field-hint">Click a line to open it in the Bible. A line that shouldn't count can be changed or deleted there, or its Adv code added to the codes not counted.</p></div>`;
 }
 function nbrPplSkipEdit(){
   openNbrForm({title: 'Codes not counted in the advisor breakdown', saveLabel: 'Save',
-    body: `<p class="field-hint" style="margin-top:0">Advisor codes (as in the Bible's Adv column, or the Excel's ADV column) to leave out of every advisor breakdown, separated by commas. Their figures aren't added to anyone. The totals on each row aren't changed.</p>
+    body: `<p class="field-hint" style="margin-top:0">Advisor codes (as in the Bible's Adv column, or the Excel's ADV column) to leave out completely, separated by commas. Their figures aren't added to anyone, and nor are the lines of an advisor all of whose codes are here (e.g. lines added from their NBR). They're left out of every advisor breakdown, the right-now figures and the rows added from now on; rows already saved keep their totals.</p>
       ${nfText('pplSkip', 'Codes not counted', NBR_PPL_SKIP)}`,
     onSave: ()=>{ const v = [...new Set(nfv('pplSkip').split(',').map(c=> c.trim()).filter(Boolean))].join(', ');
       return nbrWrite({pipeSkip: v || null}).then(()=> toast(v ? `Not counted: ${v}.` : 'Every code is counted.', 'success')); }});
@@ -20124,7 +20157,7 @@ function renderNbrPpl(){
       <div class="ppl-now" aria-label="Pipeline by product right now (not yet offered, completed or paid)">${PPL_COLS.map(([k, l])=> `<div class="ppl-np ${N.v[k] ? '' : 'ppl-zero'}"><span>${esc(l)}</span><b>${nbrMoney(N.v[k])}</b></div>`).join('')}</div>
       <p class="field-hint ppl-now-note">By product right now: written but not yet offered, completed or paid (they add up to Total exc Offers). These and the boxes above update as soon as the Bible changes.
         <button type="button" class="btn btn-secondary btn-sm ppl-now-bd-btn" id="pplNowBd" aria-expanded="${!!nbrUI.pplNowBd}">${nbrUI.pplNowBd ? 'Hide the advisor breakdown' : 'View Advisor Breakdown'}</button></p>
-      ${nbrUI.pplNowBd ? `<div class="ppl-now-bd">${nbrPplBdHtml(nbrPplBreak(), 'right now')}</div>` : ''}` : ''}
+      ${nbrUI.pplNowBd ? `<div class="ppl-now-bd">${nbrPplBdHtml(nbrPplBreak(), 'right now', true)}${nbrPplCellHtml()}</div>` : ''}` : ''}
     ${nbrPplChart(rows.length >= 2 ? rows : all)}
     ${table}`;
   document.getElementById('pplYear').addEventListener('change', e=>{ nbrUI.pplYear = e.target.value; renderNbrPpl(); });
@@ -20135,6 +20168,9 @@ function renderNbrPpl(){
   const xl = document.getElementById('pplXl'); if(xl) xl.addEventListener('click', ()=> nbrPplDownload(rows));
   el.querySelectorAll('[data-ppl-tog]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); const id = b.dataset.pplTog; open.has(id) ? open.delete(id) : open.add(id); renderNbrPpl(); }));
   el.querySelectorAll('[data-ppl-bdpaste]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); nbrPplBdPaste(b.dataset.pplBdpaste); }));
+  el.querySelectorAll('[data-ppl-cell]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); const c = {key: b.dataset.pplCell, col: b.dataset.pplCol};
+    const s = nbrUI.pplCell; nbrUI.pplCell = s && s.key===c.key && s.col===c.col ? null : c; renderNbrPpl(); }));
+  const pc = document.getElementById('pplCellClose'); if(pc) pc.addEventListener('click', ()=>{ nbrUI.pplCell = null; renderNbrPpl(); });
   el.querySelectorAll('[data-ppl-skip]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); nbrPplSkipEdit(); }));
   el.querySelectorAll('tr[data-ppl]').forEach(tr=> tr.addEventListener('click', ()=> nbrPplEdit(tr.dataset.ppl)));
 }

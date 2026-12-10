@@ -8658,6 +8658,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-10h', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline advisor breakdown</b>: advisors are shown by their full names, and each person's Commercial NBR code is added into their own row (so a Commercial code and the advisor's code show as one person). This applies to breakdowns already saved or pasted too.", roles:['management','admin']} ]},
   {id:'2026-12-10g', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline has its own page</b>, in the menu under Bible (no longer a Bible tab). Press <b>+</b> on any row to open its advisor breakdown (ADV, Commercial … Val Fee, Grand Total, Frimley, Gurkha, Offered Pipe). Rows the dashboard adds keep their breakdown automatically; for rows from the Excel, paste the breakdown in from the Excel. <b>View Advisor Breakdown</b> under the product boxes shows it right now.", roles:['management','admin']} ]},
   {id:'2026-12-10f', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline chart</b>: point at a month and the amounts show beside its dots (GRAND TOTAL, Total exc Offers and Offered), with the month underneath. The labels at the end of the lines are gone, so the chart uses the full width.", roles:['management','admin']} ]},
   {id:'2026-12-10e', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline chart</b>: smaller, so it sits in proportion with the boxes and the table.", roles:['management','admin']} ]},
@@ -20007,20 +20008,40 @@ function nbrPplChart(rows){
 const PPL_BD_COLS = [['comm','Commercial'], ['er','ER'], ['gi','Gen Ins'], ['fadv','F/Adv'], ['life','Life Ins'], ['mums','Mums Fee'], ['proc','Proc Fee'],
   ['pt','Prod Tfr'], ['remo','Remo'], ['sec','Sec Loan / Bridging'], ['sols','Sols Fee'], ['val','Val Fee']];
 const PPL_BD_PROD = {...PPL_PROD, 'F/Adv':'fadv'};
+/* Each person once, by their full name: a Commercial NBR (e.g. a "… (Commercial)" advisor with its own code) is added
+   into its owner's row. A Bible code or name (from a pasted breakdown, or a line with no advisor) is matched to the
+   advisor whose name or Bible codes it is. */
+function nbrPplOwner(id){ const AM = nbrAdvMap(), a = AM[id]; return a && a.of && AM[a.of] ? a.of : id; }
+function nbrPplWho(n){
+  const t = String(n || '').trim().toLowerCase(); if(!t) return '';
+  const hit = Object.entries(nbrAdvMap()).find(([, a])=> a && (String(a.name || '').trim().toLowerCase()===t || nbrAdvCodes(a).some(c=> c.toLowerCase()===t)));
+  if(hit) return nbrPplOwner(hit[0]);
+  // Not one of anyone's codes: the same guess the Bible upload makes (first name, initials, initial and surname…), if it's clear.
+  const g = nbrAccess() ? nbrGuessAdvForCode(n) : ''; return g ? nbrPplOwner(g) : '';
+}
 function nbrPplBreak(){
   const AM = nbrAdvMap(), by = {};
-  const who = l=>{ const c = String(l.code || '').trim(), a = AM[l.adv]; return c || (a ? (nbrAdvCodes(a)[0] || a.name) : '') || '(no advisor)'; };
+  const ownerOf = l=> l.adv && AM[l.adv] ? nbrPplOwner(l.adv) : nbrPplWho(l.code);
   const office = l=>{ const o = String(l.office || '').toUpperCase(); if(o==='F' || o==='G') return o;
     const a = AM[l.adv]; if(!a) return ''; if(a.office==='F' || a.office==='G') return a.office; const p = a.of && AM[a.of]; return p && (p.office==='F' || p.office==='G') ? p.office : ''; };
-  const row = l=>{ const k = who(l); return by[k] || (by[k] = {n:k, v:{}, F:0, G:0, o:0}); };
+  const row = l=>{ const id = ownerOf(l), k = id || 'n:'+(String(l.code || '').trim() || '(no advisor)');
+    return by[k] || (by[k] = {id, n: id ? nbrAdvName(id) : k.slice(2), v:{}, F:0, G:0, o:0}); };
   nbrPivotItems('pipe').forEach(x=>{ const k = PPL_BD_PROD[nbrBankProd(x.product)]; if(!k || nbrIsClawback(x.l)) return;
     const r = row(x.l), o = office(x.l); r.v[k] = (r.v[k] || 0) + x.value; if(o) r[o] += x.value; });
   nbrPivotItems('offered').forEach(x=>{ if(!PPL_BD_PROD[nbrBankProd(x.product)] || nbrIsClawback(x.l)) return; row(x.l).o += x.value; });
   return Object.values(by).map(r=>{ const v = {}; Object.entries(r.v).forEach(([k, a])=>{ if(nbrRound(a)) v[k] = nbrRound(a); });
-    return nbrClean({n:r.n, v, F:nbrRound(r.F) || null, G:nbrRound(r.G) || null, o:nbrRound(r.o) || null}); }).sort((a, b)=> NBR_COLL(a.n, b.n));
+    return nbrClean({id:r.id, n:r.n, v, F:nbrRound(r.F) || null, G:nbrRound(r.G) || null, o:nbrRound(r.o) || null}); }).sort((a, b)=> NBR_COLL(a.n, b.n));
 }
 function nbrPplBdHtml(bd, asAt){
-  const rows = (Array.isArray(bd) ? bd : Object.values(bd || {})).filter(r=> r && r.n).slice().sort((a, b)=> NBR_COLL(a.n, b.n));
+  // Shown by full name, one row per person (codes, and a Commercial NBR's code, folded into their owner).
+  const AM = nbrAdvMap(), merged = {};
+  (Array.isArray(bd) ? bd : Object.values(bd || {})).filter(r=> r && r.n).forEach(r=>{
+    const id = r.id && AM[r.id] ? nbrPplOwner(r.id) : nbrPplWho(r.n), key = id || 'n:'+r.n;
+    const m = merged[key] || (merged[key] = {n: id ? nbrAdvName(id) : r.n, v:{}, F:0, G:0, o:0, t:0});
+    Object.entries(r.v || {}).forEach(([k, a])=> m.v[k] = nbrRound(n0(m.v[k]) + n0(a)));
+    m.F += n0(r.F); m.G += n0(r.G); m.o += n0(r.o); m.t += r.t!=null ? n0(r.t) : Object.values(r.v || {}).reduce((s, a)=> s + n0(a), 0);
+  });
+  const rows = Object.values(merged).map(m=> ({...m, t: nbrRound(m.t)})).sort((a, b)=> NBR_COLL(a.n, b.n));
   if(!rows.length) return '<div class="nml-empty">No advisor figures.</div>';
   const cols = PPL_BD_COLS.filter(([k])=> k!=='gi' || rows.some(r=> n0((r.v || {}).gi)));
   const tot = r=> r.t!=null ? n0(r.t) : Object.values(r.v || {}).reduce((s, a)=> s + n0(a), 0);

@@ -2785,6 +2785,24 @@ caption.colf-cap b{color:var(--text);}
 .colf-foot button{border:1px solid var(--border-2); background:var(--surface); color:var(--text); border-radius:8px; padding:5px 9px; font-size:12px; cursor:pointer;}
 .colf-only{background:var(--brand) !important; border-color:var(--brand) !important; color:#fff !important;}
 @media print{ .colf-btn, caption.colf-cap{display:none;} }
+/* Periodic Pipeline (Bible tab): its chart and table. */
+:root{--ppl-c1:#A6297A; --ppl-c2:#2B6FE9; --ppl-c3:#C4790A;}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--ppl-c1:#E0499D; --ppl-c2:#5B9BFF; --ppl-c3:#CC912C;} }
+:root[data-theme="dark"]{--ppl-c1:#E0499D; --ppl-c2:#5B9BFF; --ppl-c3:#CC912C;}
+.nbr-grid.nbr-grid-3{grid-template-columns:repeat(3, minmax(0,1fr));} .nbr-grid.nbr-grid-4{grid-template-columns:repeat(4, minmax(0,1fr));}
+@media (max-width:700px){ .nbr-grid.nbr-grid-3, .nbr-grid.nbr-grid-4{grid-template-columns:1fr 1fr;} }
+.ppl-chart{margin:4px 0 16px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:12px 14px 6px;}
+.ppl-chart figcaption{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; font-size:13px; margin-bottom:6px;}
+.ppl-legend{display:inline-flex; flex-wrap:wrap; gap:6px 14px; color:var(--text-muted); font-size:12px;}
+.ppl-legend i{display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px;}
+.ppl-chart svg{width:100%; height:auto; display:block; overflow:visible;}
+.ppl-grid{stroke:var(--border); stroke-width:1;}
+.ppl-ax{fill:var(--text-faint); font-size:11px; font-family:var(--fb);}
+.ppl-end{fill:var(--text-muted); font-size:12px; font-weight:600; font-family:var(--fb);}
+.ppl-hit line{stroke:var(--text-faint); stroke-width:1; stroke-dasharray:3 3; opacity:0;}
+.ppl-hit circle{opacity:0; stroke:var(--surface); stroke-width:2;}
+.ppl-hit rect{fill:transparent; cursor:default;}
+.ppl-hit:hover line, .ppl-hit:hover circle{opacity:1;}
 /* Year in review: the film, full screen, with its controls underneath. */
 .yr-ov{position:fixed; inset:0; z-index:700; background:#0D0610; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px;}
 .yr-ov.hidden{display:none;}
@@ -8614,7 +8632,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
-  {id:'2026-12-09d', date:'2026-12-09', items:[ {text:"↩️ <b>Clawbacks found wherever they're written</b>. A Bible line now counts as a clawback when its product is Clawback <i>or</i> the word clawback (claw back, clawed back) is in any of its columns, e.g. a product of \"Life Ins clawback\", How \"CLAWBACK\" or a note in Dept / ref. They're counted in the Scorecard's clawbacks (and not also as protection or mortgage business), recognised by Commission Statements, and kept out of written figures. Searching the Bible for <b>claw</b> lists them all, as the search now also looks in How, When and Mums fee type.", roles:['management','admin','mapa']} ]},
+  {id:'2026-12-10a', date:'2026-12-10', items:[ {text:"📈 <b>Bible → Periodic Pipeline</b>: the Excel's periodic pipeline, with the same columns (INFO DATE, CHART DATE, Commercial … Val Fee, Total exc Offers, Offered, GRAND TOTAL). Bring in the Excel's history with <b>Bring in from Excel</b> or <b>Paste from Excel</b>; its figures are kept exactly as they were. From then on a row is added from the Bible automatically on the 1st (as at the month end) and the 15th, and <b>+ Add today's figures</b> adds one whenever you like. There's a chart of the month-end figures, the figures right now, and <b>Download to Excel</b>. Click a row to change or delete it.", roles:['management','admin']} ]},
+  {id:'2026-12-09d', date:'2026-12-09', items:[ {text:"↩️ <b>Clawbacks found wherever they're written</b>. A Bible line now counts as a clawback when its product is Clawback <i>or</i> the word clawback (claw back, clawed back) is in any of its columns, e.g. a product of \"Life Ins clawback\", How \"CLAWBACK\", the Excel Bible's NPW? column saying \"Clawback\", or a note in Dept / ref. They're counted in the Scorecard's clawbacks (and not also as protection or mortgage business), recognised by Commission Statements, and kept out of written figures. Searching the Bible for <b>claw</b> lists them all, as the search now also looks in How, When and Mums fee type.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-09c', date:'2026-12-09', items:[ {text:"🎬 <b>Year in review</b>: on the Salesboard, <b>▶ 2026 in review</b> plays a short film of the year (about 1¾ minutes, with music), made from the figures as they are now. It covers the total written and banked against last year and target, the month by month, the product mix, the top-writer podium, spotlights (banking and protection champions, busiest adviser, rising star), record breakers, each adviser against target, the offices and a few facts. Click the film or press space to pause, use the bar to jump to a part, and <b>Save video</b> to download it to share with the team (keep the tab open while it saves). <b>♫ Change music</b> plays your own track instead (an MP3 under 7 MB): it's saved privately with the New Business figures, for everyone, and <b>Built-in music</b> goes back. It shows advisers' names and figures, never a client's name.", roles:['management','admin']} ]},
   {id:'2026-12-09b', date:'2026-12-09', items:[ {text:"🔽 <b>Filter and sort any table</b>. Every table now has a small ▾ beside each column heading, like Excel: sort (largest or smallest first, A → Z, newest first…), tick the values to show, search them, or for amounts show a range (e.g. Banked from £1,500). A line above the table says how many rows are showing, with <b>Clear</b> to put it back. Your choices stay while the figures update. Total rows stay at the bottom and still add up every row. The Bible keeps its own filters."} ]},
   {id:'2026-12-09a', date:'2026-12-09', items:[ {text:"👤 <b>Advisor NBR uploads find the right advisor</b>. When the name in an NBR's title isn't exactly an advisor's name (e.g. a surname added, \"Tara Bloom Rana\" for Tara Bloom), the upload now puts it with that advisor instead of setting up a new one, and says so under \"Whose NBR is this?\". It also recognises a name kept from merging two advisors. If two advisors could match (e.g. a title saying just \"Sam\"), it still asks.", roles:['management','admin']} ]},
@@ -17100,10 +17119,11 @@ const nbrBankSlug = p=> String(p).replace(/[^A-Za-z0-9]/g,'_');
 // "Clawback", "claw back", "claw-back" or "clawed back", in any case.
 const NBR_CLAW_RE = /claw[\s-]*(?:ed[\s-]*)?back/i;
 /* A clawback line: its product is Clawback, or the clawback wording is in any of its columns (e.g. a product of
-   "Life Ins clawback", How "CLAWBACK", a note in Dept / ref or the client column). */
+   "Life Ins clawback", How "CLAWBACK", the Excel Bible's NPW? column saying "Clawback", a note in Dept / ref or the
+   client column). */
 function nbrIsClawback(l){
   if(!l) return false;
-  return [l.product, l.provider, l.dept, l.source, l.how, l.when, l.mumsType, l.client, l.notes, l.status].some(v=> NBR_CLAW_RE.test(String(v==null ? '' : v)));
+  return [l.product, l.provider, l.dept, l.source, l.how, l.when, l.mumsType, l.npwNote, l.client, l.notes, l.status].some(v=> NBR_CLAW_RE.test(String(v==null ? '' : v)));
 }
 function nbrBankProd(prod){
   const t = String(prod||'').trim().toLowerCase(); if(!t) return 'Other';
@@ -17234,6 +17254,8 @@ function startNbrListener(){
       nbrLoaded[k] = true; nbrVer++; nbrRenderSoon(); nbrPublishSoon();
       if(nbrFullReady() && SPEED.marks['New Business loaded']==null){ speedMark('New Business loaded'); speedSizeLater('New Business (NBRs, Bible, B&C, Wills)', ()=> ({a:NBR_ADV, e:NBR_ENT, n:NBR_NPW, b:NBR_BIB_ALL, c:NBR_BC, w:NBR_WILLS, t:NBR_TGT})); }
       if(nbrFullReady() && nbrSumListening) stopNbrSummary();
+      // The periodic pipeline's rows (small): loaded once everything is in, so its 1st / 15th figures are added on time.
+      if(nbrFullReady()){ nbrPplListen(); nbrPplAuto(); }
     }, ()=>{
       nbrError = 'Could not load New Business. Publish the updated Firebase rules, then refresh.';
       stopNbrListener(); nbrRenderSoon();
@@ -19156,7 +19178,7 @@ function nbrBibBase(){
     if(!q && f.bibMonth && !ms.includes(f.bibMonth)) return false;
     if(f.bibAdv && (l.adv||'')!==(f.bibAdv==='none' ? '' : f.bibAdv)) return false;
     if(f.bibProduct && (l.product||'')!==f.bibProduct) return false;
-    if(q && ![l.client, l.provider, l.source, l.address, l.dept, l.product, l.how, l.when, l.mumsType, l.notes].some(v=> String(v||'').toLowerCase().includes(q))) return false;
+    if(q && ![l.client, l.provider, l.source, l.address, l.dept, l.product, l.how, l.when, l.mumsType, l.npwNote, l.notes].some(v=> String(v||'').toLowerCase().includes(q))) return false;
     return true;
   }).map(([id,l])=> ({id, ...l}));
 }
@@ -19171,7 +19193,7 @@ function nbrPaidMonths(){
   return [...s].filter(ym=> /^\d{4}-\d{2}$/.test(ym)).sort().reverse();
 }
 function nbrBibViewSwitch(){
-  return `<div class="cond-seg nbr-bib-views" role="group" aria-label="Bible view">${[['lines','All lines'], ['paid','Paid by month'], ['upfront','Fees owed'], ['pipe','PIPE'], ['offered','Offered / Pipe'], ['completed','Completed'], ['banked','Banked'], ['switch','PT Switch Dates'], ['stmts','Commission Statements']].map(([k, l])=> `<button type="button" data-bib-view="${k}" aria-pressed="${nbrUI.bibView===k}">${l}</button>`).join('')}</div>`;
+  return `<div class="cond-seg nbr-bib-views" role="group" aria-label="Bible view">${[['lines','All lines'], ['paid','Paid by month'], ['upfront','Fees owed'], ['pipe','PIPE'], ['offered','Offered / Pipe'], ['ppl','Periodic Pipeline'], ['completed','Completed'], ['banked','Banked'], ['switch','PT Switch Dates'], ['stmts','Commission Statements']].map(([k, l])=> `<button type="button" data-bib-view="${k}" aria-pressed="${nbrUI.bibView===k}">${l}</button>`).join('')}</div>`;
 }
 function renderNbrBiblePaid(el){
   const months = nbrPaidMonths(), thisYm = nbrThisYm();
@@ -19765,6 +19787,209 @@ function renderNbrStmts(el){
     nbrWrite({['stmts/'+b.dataset.stmtDel]: null}).then(()=> toast('Statement removed.', 'success')).catch(e=> toast('Could not remove: '+e.message, 'error')); }));
   nbrBindBibViews(el);
 }
+/* ============================== PERIODIC PIPELINE (BIBLE TAB) ==============================
+   The Excel "Periodic pipeline": on regular dates (mid-month, and early each month "as at" the month end), what's been
+   written but not yet completed or paid, by product. Each product column is the PIPE for that product (not offered,
+   completed or paid; not NPW), Total exc Offers adds them up, Offered is everything offered or with terms issued but not
+   completed or paid, and GRAND TOTAL is both. Kept in nbr/pipeHist/<id> = {info:'YYYY-MM-DD', infoText, chart, v:{…},
+   total, offered, grand, src:'excel'|'auto'|'manual', at, byName}. Rows brought in from the Excel keep its figures
+   exactly as they were (its own totals included). New rows are worked out from the Bible: automatically on the 1st
+   (as at the last day of the month before) and the 15th, the first time Admin or Management open the dashboard on or
+   after those days, or by hand with "Add today's figures". */
+const PPL_COLS = [['comm','Commercial'], ['er','ER'], ['gi','Gen Ins'], ['life','Life Ins'], ['mums','Mums Fee'], ['proc','Proc Fee'], ['pt','Prod trf'],
+  ['remo','Remo & F/Adv'], ['sec','Sec Loan / Bridging'], ['sols','Sols Fee'], ['val','Val Fee']];
+// Bible products (as banked by product) into the Excel's columns. Clawbacks, admin fees and Wills aren't in it.
+const PPL_PROD = {'Commercial':'comm', 'ER':'er', 'Gen Ins':'gi', 'Life Ins':'life', 'Mums Fee':'mums', 'Proc Fee':'proc', 'Prod Tfr':'pt', 'BTL PT':'pt',
+  'Remo':'remo', 'F/Adv':'remo', 'Sec Loan':'sec', 'Bridging':'sec', 'Sols Fee':'sols', 'Val Fee':'val'};
+let NBR_PPL = null, nbrPplOn = false, nbrPplAutoBusy = false;
+function nbrPplListen(){
+  if(nbrPplOn) return; nbrPplOn = true;
+  db.ref('nbr/pipeHist').on('value', snap=>{ NBR_PPL = snap.val() || {}; if(nbrUI.bibView==='ppl') nbrRenderSoon(); nbrPplAuto(); },
+    err=>{ nbrPplOn = false; NBR_PPL = {}; toast('Could not load the periodic pipeline: '+err.message, 'error'); });
+}
+const nbrPplRows = ()=> Object.entries(NBR_PPL || {}).filter(([, r])=> r && r.info && !r.deleted).map(([id, r])=> ({id, ...r})).sort((a, b)=> a.info.localeCompare(b.info) || String(a.at||0).localeCompare(String(b.at||0)));
+// What's in the pipeline right now, from the Bible.
+function nbrPplNow(){
+  const v = {}; PPL_COLS.forEach(([k])=> v[k] = 0); let offered = 0;
+  nbrPivotItems('pipe').forEach(x=>{ const k = PPL_PROD[nbrBankProd(x.product)]; if(k && !nbrIsClawback(x.l)) v[k] += x.value; });
+  nbrPivotItems('offered').forEach(x=>{ if(PPL_PROD[nbrBankProd(x.product)] && !nbrIsClawback(x.l)) offered += x.value; });
+  Object.keys(v).forEach(k=> v[k] = nbrRound(v[k]));
+  const total = nbrRound(Object.values(v).reduce((s, a)=> s + a, 0));
+  return {v, total, offered: nbrRound(offered), grand: nbrRound(total + offered)};
+}
+const nbrPplDot = iso=> `${iso.slice(8,10)}.${iso.slice(5,7)}.${iso.slice(2,4)}`;
+const nbrPplLastOfPrev = iso=>{ const d = new Date(+iso.slice(0,4), +iso.slice(5,7) - 1, 0, 12); return aiqDate(d.getTime()); };
+/* On or after the 1st: a row "as at" the last day of the month before; on or after the 15th: a mid-month row. Once
+   each, by whoever in Admin or Management opens the dashboard first, with the Bible fully loaded. Each has a fixed key
+   (a<YYYY-MM>e / a<YYYY-MM>m), so two people at once write the same row, and a deleted one isn't added again. Only once
+   there's a row already (the Excel's history brought in, or one added by hand), and never before the latest row. */
+function nbrPplAuto(){
+  if(nbrPplAutoBusy || !nbrAccess() || !nbrFullReady() || NBR_PPL==null) return;
+  const rows = nbrPplRows(); if(!rows.length) return;
+  const today = nbrToday(), ym = today.slice(0,7), mid = +today.slice(8,10) >= 15, key = 'a'+ym+(mid ? 'm' : 'e');
+  if(NBR_PPL[key]) return;
+  const inHalf = r=> r.info.slice(0,7)===ym && (+r.info.slice(8,10) >= 15)===mid;
+  if(rows.some(inHalf) || rows[rows.length-1].info > today) return;
+  const N = nbrPplNow(), chart = mid ? '' : nbrPplLastOfPrev(today);
+  nbrPplAutoBusy = true;
+  nbrWrite({['pipeHist/'+key]: nbrClean({info: today, infoText: fmtDateSlash(today) + (mid ? '' : ` (as at ${nbrPplDot(chart)})`), chart, v: N.v, total: N.total, offered: N.offered, grand: N.grand,
+    src: 'auto', at: Date.now(), byName: currentUser.name})}).catch(e=> console.warn('Periodic pipeline:', e)).finally(()=>{ nbrPplAutoBusy = false; });
+}
+// Reading the Excel sheet (from a file or pasted): a header row with INFO DATE starts each block (the headers change over
+// the years: "Gen Insurance", "Remo", "Sols Fee / Val Fee", unlabelled columns), so a column is matched by its heading,
+// and an unlabelled one by where it sits (the newest layout). Rows keep the sheet's own figures and totals.
+function nbrPplParse(aoa){
+  const norm = s=> String(s==null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim();
+  const NAMES = {'commercial':'comm', 'er':'er', 'gen ins':'gi', 'gen insurance':'gi', 'life ins':'life', 'mums fee':'mums', 'proc fee':'proc', 'prod trf':'pt', 'prod tfr':'pt',
+    'remo & f/adv':'remo', 'remo':'remo', 'sec loan / bridging':'sec', 'sols fee':'sols', 'sols fee / val fee':'sols', 'val fee':'val',
+    'total exc offers':'total', 'offered':'offered', 'grand total':'grand', 'info date':'info', 'chart date':'chart'};
+  const POS = ['info', 'chart', ...PPL_COLS.map(c=> c[0]), 'total', 'offered', 'grand'];
+  const date = v=>{
+    if(typeof v==='number') return nbrXlDate(v) || '';
+    const m = String(v==null ? '' : v).match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{2,4})/); if(!m) return '';
+    const y = m[3].length===2 ? 2000 + +m[3] : +m[3], mo = +m[2], d = +m[1];
+    return mo>=1 && mo<=12 && d>=1 && d<=31 ? `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}` : '';
+  };
+  const money = v=>{
+    if(typeof v==='number') return nbrRound(v);
+    const s = String(v==null ? '' : v).replace(/[£,\s ]/g, ''); if(!s || /^[-–—]+$/.test(s)) return null;
+    const x = parseFloat(s.replace(/^\((.*)\)$/, '-$1')); return isFinite(x) ? nbrRound(x) : null;
+  };
+  let map = POS; const out = [];
+  aoa.forEach(r=>{
+    const cells = r || [];
+    if(cells.some(c=> norm(c)==='info date')){ map = cells.map((c, i)=> norm(c) ? (NAMES[norm(c)] || null) : (POS[i] || null)); return; }
+    const at = k=>{ const i = map.indexOf(k); return i<0 ? undefined : cells[i]; };
+    const infoRaw = at('info'), info = date(infoRaw); if(!info) return;
+    const v = {}; PPL_COLS.forEach(([k])=>{ const x = money(at(k)); if(x!=null) v[k] = x; });
+    const sum = nbrRound(Object.values(v).reduce((s, a)=> s + a, 0));
+    const total = money(at('total')), offered = money(at('offered')), grand = money(at('grand'));
+    out.push({info, infoText: typeof infoRaw==='number' ? fmtDateSlash(info) : String(infoRaw).replace(/\s+/g, ' ').trim(), chart: date(at('chart')),
+      v, total: total!=null ? total : sum, offered, grand: grand!=null ? grand : (offered!=null ? nbrRound((total!=null ? total : sum) + offered) : null)});
+  });
+  return out;
+}
+function nbrPplImport(rows, from){
+  if(!rows.length){ toast(`No rows found${from ? ' in '+from : ''}: it needs the INFO DATE column and the figures.`, 'error'); return; }
+  const have = nbrPplRows(), dates = new Set(rows.map(r=> r.info)), clash = have.filter(r=> dates.has(r.info));
+  const span = `${fmtDateSlash(rows[0].info)} to ${fmtDateSlash(rows[rows.length-1].info)}`;
+  if(!confirm(`Bring in ${rows.length} row${rows.length===1 ? '' : 's'} (${span})?${clash.length ? `\n\n${clash.length} date${clash.length===1 ? ' is' : 's are'} already here and will be replaced with the Excel's figures.` : ''}`)) return;
+  const up = {}, now = Date.now();
+  clash.forEach(r=> up['pipeHist/'+r.id] = null);
+  rows.forEach(r=> up['pipeHist/x'+r.info] = nbrClean({...r, offered: r.offered, grand: r.grand, src: 'excel', at: now, byName: currentUser.name}));
+  nbrWrite(up).then(()=> toast(`Periodic pipeline: ${rows.length} row${rows.length===1 ? '' : 's'} brought in.`, 'success')).catch(e=> toast('Could not save: '+e.message, 'error'));
+}
+function nbrPplFile(file){
+  if(!file) return;
+  const csv = /\.csv$/i.test(file.name);
+  Promise.all([loadXlsx(), csv ? file.text() : file.arrayBuffer()]).then(([X, data])=>{
+    const wb = csv ? X.read(String(data).replace(/^﻿/, ''), {type:'string', raw:true}) : X.read(data, {type:'array'});
+    // The sheet called "Periodic pipeline" (or the first one with an INFO DATE heading).
+    const has = sn=> X.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:true, defval:''}).some(r=> (r||[]).some(c=> /^\s*info date\s*$/i.test(String(c))));
+    const sn = wb.SheetNames.find(s=> /periodic|pipeline/i.test(s) && has(s)) || wb.SheetNames.find(has) || wb.SheetNames[0];
+    nbrPplImport(nbrPplParse(X.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:true, defval:''})), file.name);
+  }).catch(e=> toast('Could not read the file: '+e.message, 'error'));
+}
+function nbrPplPaste(){
+  openNbrForm({title: 'Paste the periodic pipeline', saveLabel: 'Bring in', wide: true,
+    body: `<p class="field-hint" style="margin-top:0">In the Excel, select the rows (headings included) and copy them, then paste here.</p>
+      <div class="field"><textarea id="pplPaste" rows="12" style="width:100%; font-family:monospace; font-size:12px;" placeholder="INFO DATE&#9;CHART DATE&#9;Commercial&#9;ER&#9;…"></textarea></div>`,
+    onSave: ()=>{ const t = document.getElementById('pplPaste').value; const rows = nbrPplParse(t.split(/\r?\n/).map(l=> l.split('\t')));
+      if(!rows.length){ toast('No rows found: copy the INFO DATE column and the figures.', 'error'); return false; }
+      setTimeout(()=> nbrPplImport(rows, ''), 50); return true; }});
+}
+// Add or change a row by hand (a new one starts with today's figures from the Bible).
+function nbrPplEdit(id){
+  const r = id ? (NBR_PPL[id] || {}) : (()=>{ const N = nbrPplNow(), t = nbrToday(), early = +t.slice(8,10) <= 7, chart = early ? nbrPplLastOfPrev(t) : '';
+    return {info: t, infoText: fmtDateSlash(t) + (early ? ` (as at ${nbrPplDot(chart)})` : ''), chart, v: N.v, total: N.total, offered: N.offered, grand: N.grand}; })();
+  const v = r.v || {};
+  const body = `${id ? '' : `<p class="field-hint" style="margin-top:0">Today's figures from the Bible: what's written but not yet offered, completed or paid, by product, and what's offered but not completed or paid. Change anything before saving.</p>`}
+    <div class="nbr-grid nbr-grid-3">${nfDate('pplInfo', 'Info date', r.info)}${nfText('pplInfoText', 'As shown (e.g. "03/11/2026 (as at 31.10.26)")', r.infoText)}${nfDate('pplChart', 'Chart date (month-end figures only)', r.chart)}</div>
+    <div class="nbr-grid nbr-grid-4">${PPL_COLS.map(([k, l])=> nfMoney('ppl_'+k, esc(l), v[k])).join('')}</div>
+    <div class="nbr-grid nbr-grid-3">${nfMoney('pplTotal', 'Total exc Offers', r.total)}${nfMoney('pplOffered', 'Offered', r.offered)}${nfMoney('pplGrand', 'GRAND TOTAL', r.grand)}</div>
+    <p class="field-hint">Leave Total exc Offers or GRAND TOTAL empty to have them added up.</p>`;
+  openNbrForm({title: id ? `Periodic pipeline: ${r.infoText || fmtDateSlash(r.info)}` : "Add today's figures", saveLabel: 'Save', body,
+    onSave: ()=>{
+      const info = nfv('pplInfo'); if(!/^\d{4}-\d{2}-\d{2}$/.test(info)){ toast('Choose the info date.', 'error'); return false; }
+      const num = idv=>{ const s = nfv(idv); return s==='' ? null : nbrRound(s); };
+      const nv = {}; PPL_COLS.forEach(([k])=>{ const x = num('ppl_'+k); if(x!=null) nv[k] = x; });
+      const sum = nbrRound(Object.values(nv).reduce((s, a)=> s + a, 0)), total = num('pplTotal')!=null ? num('pplTotal') : sum, offered = num('pplOffered');
+      const grand = num('pplGrand')!=null ? num('pplGrand') : nbrRound(total + (offered || 0));
+      const row = nbrClean({...(id ? NBR_PPL[id] : {src: 'manual', at: Date.now(), byName: currentUser.name}), info, infoText: nfv('pplInfoText') || fmtDateSlash(info), chart: nfv('pplChart'),
+        v: nv, total, offered, grand, editedBy: id ? currentUser.name : null, editedAt: id ? Date.now() : null});
+      return nbrWrite({['pipeHist/'+(id || 'm'+Date.now())]: row}).then(()=> toast('Saved.', 'success'));
+    },
+    // An automatic row is kept as deleted, so it isn't added again the next time the dashboard opens.
+    onDelete: id ? ()=> nbrWrite({['pipeHist/'+id]: /^a/.test(id) ? {deleted: true, info: r.info} : null}).then(()=> toast('Row deleted.', 'success')) : null});
+}
+function nbrPplDownload(rows){
+  loadXlsx().then(X=>{
+    const head = ['INFO DATE', 'CHART DATE', ...PPL_COLS.map(c=> c[1]), 'Total exc Offers', 'Offered', 'GRAND TOTAL'];
+    const n = v=> v==null || v==='' ? '' : n0(v);
+    const aoa = [head, ...rows.map(r=> [r.infoText || fmtDateSlash(r.info), r.chart ? fmtDateSlash(r.chart) : '', ...PPL_COLS.map(([k])=> n((r.v || {})[k])), n(r.total), n(r.offered), n(r.grand)])];
+    const ws = X.utils.aoa_to_sheet(aoa); ws['!cols'] = head.map((h, i)=> ({wch: i===0 ? 30 : i===1 ? 12 : 14}));
+    for(let i = 1; i < aoa.length; i++) for(let c = 2; c < head.length; c++){ const a = X.utils.encode_cell({r:i, c}); if(ws[a] && typeof ws[a].v==='number') ws[a].z = '"£"#,##0.00'; }
+    const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Periodic pipeline'); X.writeFile(wb, `Periodic pipeline ${nbrToday()}.xlsx`);
+  }).catch(e=> toast('Could not make the file: '+e.message, 'error'));
+}
+// The month-end figures over time (rows with a chart date): GRAND TOTAL, Total exc Offers and Offered, one y axis.
+function nbrPplChart(rows){
+  const pts = rows.filter(r=> r.chart).map(r=> ({d: r.chart, g: r.grand, t: r.total, o: r.offered})).sort((a, b)=> a.d.localeCompare(b.d));
+  if(pts.length < 2) return '';
+  const S = [['g', 'GRAND TOTAL', 'var(--ppl-c1)'], ['t', 'Total exc Offers', 'var(--ppl-c2)'], ['o', 'Offered', 'var(--ppl-c3)']];
+  const W = 960, H = 260, L = 64, R = 132, T = 14, B = 30, max = Math.max(...pts.flatMap(p=> [p.g, p.t, p.o].map(n0)), 1);
+  const step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step, ticks = [0, .25, .5, .75, 1].map(f=> f * top);
+  const t0 = Date.parse(pts[0].d), t1 = Date.parse(pts[pts.length-1].d), x = d=> L + (Date.parse(d) - t0) / Math.max(1, t1 - t0) * (W - L - R), y = v=> T + (1 - n0(v) / top) * (H - T - B);
+  const short = v=> v >= 1e6 ? '£' + (v/1e6).toFixed(1) + 'm' : '£' + Math.round(v/1000) + 'k';
+  const line = k=>{ let d = '', pen = false; pts.forEach(p=>{ if(p[k]==null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(p.d).toFixed(1) + ' ' + y(p[k]).toFixed(1); pen = true; }); return d; };
+  const years = [...new Set(pts.map(p=> p.d.slice(0,4)))];
+  const ends = S.map(([k, l, c])=>{ const p = [...pts].reverse().find(q=> q[k]!=null); return p ? {k, l, c, yy: y(p[k]), v: p[k]} : null; }).filter(Boolean).sort((a, b)=> a.yy - b.yy);
+  ends.forEach((e, i)=>{ if(i && e.yy - ends[i-1].yy < 16) e.yy = ends[i-1].yy + 16; });
+  const slot = (W - L - R) / Math.max(1, pts.length - 1);
+  return `<figure class="ppl-chart"><figcaption><b>Month-end pipeline</b> <span class="ppl-legend">${S.map(([, l, c])=> `<span><i style="background:${c}"></i>${l}</span>`).join('')}</span></figcaption>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Month-end pipeline: GRAND TOTAL, Total exc Offers and Offered by chart date">
+      ${ticks.map(v=> `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" class="ppl-grid"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" class="ppl-ax">${v ? short(v) : '£0'}</text>`).join('')}
+      ${years.map(yr=>{ const d = pts.find(p=> p.d.slice(0,4)===yr).d; return `<text x="${x(d)}" y="${H-8}" text-anchor="middle" class="ppl-ax">${yr}</text>`; }).join('')}
+      ${S.map(([k, , c])=> `<path d="${line(k)}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).join('')}
+      ${ends.map(e=> `<text x="${W-R+8}" y="${e.yy+4}" class="ppl-end">${e.l === 'Total exc Offers' ? 'Exc Offers' : e.l === 'GRAND TOTAL' ? 'Grand total' : e.l} ${short(e.v)}</text>`).join('')}
+      ${pts.map(p=> `<g class="ppl-hit"><line x1="${x(p.d)}" x2="${x(p.d)}" y1="${T}" y2="${H-B}"/>${S.map(([k, , c])=> p[k]==null ? '' : `<circle cx="${x(p.d)}" cy="${y(p[k])}" r="4" fill="${c}"/>`).join('')}<rect x="${x(p.d) - slot/2}" y="${T}" width="${slot}" height="${H-T-B}"><title>${fmtDateSlash(p.d)}&#10;GRAND TOTAL ${nbrMoney(p.g)}&#10;Total exc Offers ${nbrMoney(p.t)}&#10;Offered ${p.o==null ? '–' : nbrMoney(p.o)}</title></rect></g>`).join('')}
+    </svg></figure>`;
+}
+function renderNbrPeriodic(el){
+  nbrPplListen();
+  const head = nbrBibViewSwitch();
+  if(NBR_PPL==null){ el.innerHTML = head + '<div class="nml-empty">Loading the periodic pipeline…</div>'; nbrBindBibViews(el); return; }
+  const all = nbrPplRows(), years = [...new Set(all.map(r=> r.info.slice(0,4)))].sort().reverse();
+  // Opens on this year (or the latest with rows); until there are rows, it hasn't chosen one.
+  if(nbrUI.pplYear==null && years.length) nbrUI.pplYear = years.includes(nbrYrOf(nbrThisYm())) ? nbrYrOf(nbrThisYm()) : years[0];
+  if(nbrUI.pplYear && !years.includes(nbrUI.pplYear)) nbrUI.pplYear = '';
+  const rows = all.filter(r=> !nbrUI.pplYear || r.info.slice(0,4)===nbrUI.pplYear), N = nbrFullReady() ? nbrPplNow() : null;
+  const money = v=> v==null || v==='' ? '' : nbrMoney(v), dash = v=> v==null || v==='' ? '–' : nbrMoney(v);
+  const table = rows.length ? `<div class="nml-table-wrap"><table class="nml-table nbr-table ppl-table"><thead><tr><th>INFO DATE</th><th>CHART DATE</th>${PPL_COLS.map(([, l])=> `<th class="num">${esc(l)}</th>`).join('')}<th class="num">Total exc Offers</th><th class="num">Offered</th><th class="num">GRAND TOTAL</th></tr></thead>
+      <tbody>${rows.map(r=> `<tr class="nbr-click ${r.src==='auto' ? 'ppl-auto' : ''}" data-ppl="${esc(r.id)}" title="${esc(r.src==='auto' ? `Worked out from the Bible automatically on ${fmtDateSlash(r.info)}` : r.src==='excel' ? 'From the Excel' : `Added by ${r.byName || 'hand'}`)}${r.editedBy ? esc(` · changed by ${r.editedBy}`) : ''}. Click to change it."><td>${esc(r.infoText || fmtDateSlash(r.info))}</td><td>${r.chart ? esc(fmtDateSlash(r.chart)) : ''}</td>${PPL_COLS.map(([k])=> `<td class="num">${money((r.v || {})[k])}</td>`).join('')}<td class="num b">${money(r.total)}</td><td class="num">${dash(r.offered)}</td><td class="num b">${money(r.grand)}</td></tr>`).join('')}</tbody></table></div>`
+    : `<div class="nml-empty">No rows${nbrUI.pplYear ? ' for '+esc(nbrUI.pplYear) : ''} yet. Bring in the Excel's periodic pipeline (or paste it), or add today's figures from the Bible.</div>`;
+  el.innerHTML = `${head}
+    <div class="nbr-toolbar nbr-filters">
+      <label>Year <select id="pplYear"><option value="" ${!nbrUI.pplYear ? 'selected' : ''}>All years</option>${years.map(y=> `<option value="${y}" ${y===nbrUI.pplYear ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
+      <span class="nbr-spacer"></span>
+      <button type="button" class="btn btn-primary btn-sm" id="pplAdd" ${N ? '' : 'disabled title="The Bible is still loading"'}>+ Add today's figures</button>
+      <label class="btn btn-secondary btn-sm"><input type="file" id="pplFile" accept=".xlsx,.xls,.csv" class="hidden">Bring in from Excel</label>
+      <button type="button" class="btn btn-secondary btn-sm" id="pplPasteBtn">Paste from Excel</button>
+      ${rows.length ? '<button type="button" class="btn btn-secondary btn-sm" id="pplXl">⬇ Download to Excel</button>' : ''}
+    </div>
+    <p class="field-hint nbr-bib-note">On regular dates, what's been written but not yet completed or paid. Each product is the PIPE (not yet offered, completed or paid; NPWs left out), <b>Total exc Offers</b> adds them up, <b>Offered</b> is what's offered or has terms issued but isn't completed or paid, and <b>GRAND TOTAL</b> is both. New rows are added from the Bible automatically on the 1st (as at the month end) and the 15th, the first time someone in Admin or Management opens the dashboard on or after those days. Click a row to change or delete it.</p>
+    ${N ? `<div class="stat-grid nbr-paid-cards"><div class="stat-card"><div class="sv">${nbrMoney(N.total)}</div><div class="sl">Total exc Offers right now</div></div><div class="stat-card"><div class="sv">${nbrMoney(N.offered)}</div><div class="sl">Offered right now</div></div><div class="stat-card accent"><div class="sv">${nbrMoney(N.grand)}</div><div class="sl">GRAND TOTAL right now</div></div></div>` : ''}
+    ${nbrPplChart(rows.length >= 2 ? rows : all)}
+    ${table}`;
+  nbrBindBibViews(el);
+  document.getElementById('pplYear').addEventListener('change', e=>{ nbrUI.pplYear = e.target.value; renderNbrBible(); });
+  document.getElementById('pplAdd').addEventListener('click', ()=> nbrPplEdit(null));
+  document.getElementById('pplFile').addEventListener('change', e=>{ const f = e.target.files[0]; e.target.value = ''; nbrPplFile(f); });
+  document.getElementById('pplPasteBtn').addEventListener('click', nbrPplPaste);
+  const xl = document.getElementById('pplXl'); if(xl) xl.addEventListener('click', ()=> nbrPplDownload(rows));
+  el.querySelectorAll('[data-ppl]').forEach(tr=> tr.addEventListener('click', ()=> nbrPplEdit(tr.dataset.ppl)));
+}
+
 /* The Excel Bible's pivot sheets, from the same rows as All lines: advisors down, products across.
    PIPE: not offered, completed or paid (the white lines). Offered / Pipe: offered or terms issued, not completed or paid.
    Completed: completed or on risk, not paid (the pink lines). NPWs are left out, as in the Excel's filters.
@@ -19865,6 +20090,7 @@ function renderNbrBible(){
   if(nbrUI.bibView==='switch'){ renderNbrBibleSwitch(el); return; }
   if(nbrUI.bibView==='upfront'){ renderNbrBibleUpfront(el); return; }
   if(nbrUI.bibView==='stmts'){ renderNbrStmts(el); return; }
+  if(nbrUI.bibView==='ppl'){ renderNbrPeriodic(el); return; }
   if(NBR_PIVOTS[nbrUI.bibView]){ renderNbrBiblePivot(el, nbrUI.bibView); return; }
   const fys = nbrBibFys();
   if(!nbrUI.bibFY || (nbrUI.bibFY!=='none' && !fys.includes(nbrUI.bibFY))) nbrUI.bibFY = nbrYrOf(nbrThisYm());

@@ -1429,6 +1429,24 @@ body:not(.mode-com) .com-only{display:none !important;}
 .nur-wk-main b{font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .nur-wk-main small{color:var(--text-faint); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .nur-wk-empty{font-size:12px; color:var(--text-faint); padding:6px 2px;}
+.nur-tpls{display:flex; flex-direction:column; gap:10px;}
+.nur-tpl{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 14px;}
+.nur-tpl-head{display:flex; align-items:center; gap:8px;}
+.nur-tpl-subj{font-size:13px; color:var(--text-muted); margin:6px 0;}
+.nur-tpl-body{font-size:13px; max-height:180px; overflow:auto; border-top:1px solid var(--border); padding-top:8px; margin-top:6px;}
+.nur-mail{line-height:1.45; overflow-wrap:anywhere;}
+.nur-mail p{margin:0 0 8px;} .nur-mail ul, .nur-mail ol{margin:4px 0 8px 22px; padding:0;} .nur-mail a{color:var(--brand);}
+.nur-mail table{border-collapse:collapse;} .nur-mail td, .nur-mail th{border:1px solid var(--border); padding:3px 6px;}
+.nur-rte{border:1.5px solid var(--border-2); border-radius:10px; background:var(--surface); overflow:hidden;}
+.nur-rte-bar{display:flex; flex-wrap:wrap; gap:4px; padding:6px; border-bottom:1px solid var(--border); background:var(--bg);}
+.nur-rte-bar button{font:inherit; font-size:12.5px; border:1px solid var(--border); background:var(--surface); border-radius:7px; padding:3px 9px; cursor:pointer; color:var(--text);}
+.nur-rte-bar button:hover{border-color:var(--brand);}
+.nur-rte-body{min-height:160px; max-height:420px; overflow:auto; padding:10px 12px; font-size:13.5px; outline:none;}
+.nur-rte-body:focus{box-shadow:inset 0 0 0 2px var(--brand-tint);}
+.nur-tpl-form{margin:8px 0;}
+.nbr-grid.nur-compose-top{grid-template-columns:minmax(0,3fr) minmax(0,2fr);}
+@media (max-width:700px){ .nbr-grid.nur-compose-top{grid-template-columns:1fr;} }
+.nur-conn{display:flex; gap:8px; flex-wrap:wrap;} .nur-conn input{flex:1 1 320px; min-width:0;}
 .nur-pots{grid-template-columns:repeat(3, minmax(0,1fr));}
 @media (max-width:700px){ .nur-pots{grid-template-columns:1fr;} }
 .nur-pots .pot-head-title small{font-size:11px; color:var(--text-faint); font-weight:500;}
@@ -3074,6 +3092,7 @@ body.yr-open{overflow:hidden;}
         <button class="nav-tab sib-only hidden" data-page="nur" id="nurTab">Nurture</button>
         <button class="nav-tab sib-only" data-page="sib" id="sibTab">Retention</button>
         <button class="nav-tab sib-only hidden" data-page="sibInsights" id="sibInsightsTab">Insights</button>
+        <button class="nav-tab sib-only hidden" data-page="nurSettings" id="nurSetTab">Settings</button>
         <button class="nav-tab com-only" data-page="com" id="comTab">Cases</button>
         <button class="nav-tab com-only" data-page="calendar" id="comCalTab">Calendar</button>
         <button class="nav-tab nbr-only" data-page="nbrBoard">Salesboard</button>
@@ -3649,7 +3668,7 @@ body.yr-open{overflow:hidden;}
     <div id="page-nur" class="hidden">
       <div class="page-head">
         <div><h1>Nurture</h1><p class="sub">New enquiries through to submission. Click a case to update it.</p></div>
-        <div style="display:flex; gap:8px;"><button class="btn btn-secondary hidden" id="nurSetupBtn">Set up</button><button class="btn btn-primary" id="nurNewBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New enquiry</button></div>
+        <div style="display:flex; gap:8px;"><button class="btn btn-primary" id="nurNewBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New enquiry</button></div>
       </div>
       <div class="stat-grid" id="nurStats"></div>
       <div class="com-toolbar">
@@ -3662,6 +3681,11 @@ body.yr-open{overflow:hidden;}
         <button type="button" class="btn btn-secondary btn-sm" id="nurLostToggle" data-nur-list="lost">Not proceeding (0)</button>
       </div>
       <div class="com-pots nur-pots" id="nurPots"></div>
+    </div>
+
+    <div id="page-nurSettings" class="hidden">
+      <div class="page-head"><div><h1>Settings</h1><p class="sub">Email and text templates for Nurture &amp; Retention, and the website and texting connections.</p></div></div>
+      <div id="nurSettingsBody"></div>
     </div>
 
     <div id="page-sib" class="hidden">
@@ -5755,7 +5779,7 @@ const RAIL_ICONS = {
   upload:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   palette:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
-const RAIL_PAGE_ICON = {dashboard:'home', calendar:'cal', insights:'chart', useful:'info', commission:'pound', nurToday:'list', nur:'target', sib:'cases', sibInsights:'chart', com:'cases',
+const RAIL_PAGE_ICON = {dashboard:'home', calendar:'cal', insights:'chart', useful:'info', commission:'pound', nurToday:'list', nur:'target', nurSettings:'gear', sib:'cases', sibInsights:'chart', com:'cases',
   nbrBoard:'trophy', nbrReg:'list', nbrBible:'book', nbrPpl:'trendUp', nbrBC:'shield', nbrWills:'scroll', nbrTargets:'target', nbrSetup:'upload', holiday:'sun', logins:'clock', themes:'palette', settings:'gear'};
 // Change a page button's name without losing its icon.
 function navLabel(el, text){ const s = el.querySelector('.rl'); if(s) s.textContent = text; else el.textContent = text; el.title = text; }
@@ -5786,7 +5810,7 @@ function goPage(page){
   if(isWillsUser() && !WILLS_PAGES.includes(page)) page = 'nbrWills';
   if(/^nbr/.test(page) && page!=='nbrBoard' && currentUser && !nbrAccess() && !(isWillsUser() && page==='nbrWills')) page = 'nbrBoard';
   if(page==='commission' && !commAccess()) page = 'dashboard';
-  if((page==='nurToday' || page==='nur') && !nurAccess()) page = 'sib';
+  if((page==='nurToday' || page==='nur' || page==='nurSettings') && !nurAccess()) page = 'sib';
   document.querySelectorAll('.nav-tab').forEach(t=> t.classList.toggle('active', t.dataset.page===page));
   document.getElementById('page-dashboard').classList.toggle('hidden', page!=='dashboard');
   document.getElementById('page-insights').classList.toggle('hidden', page!=='insights');
@@ -5796,6 +5820,8 @@ function goPage(page){
   document.getElementById('page-nur').classList.toggle('hidden', page!=='nur');
   if(page==='nurToday') renderNurToday();
   if(page==='nur') renderNur();
+  document.getElementById('page-nurSettings').classList.toggle('hidden', page!=='nurSettings');
+  if(page==='nurSettings'){ nurTplEdit = null; renderNurSettings(); }
   document.getElementById('page-sib').classList.toggle('hidden', page!=='sib');
   document.getElementById('page-sibInsights').classList.toggle('hidden', page!=='sibInsights');
   document.getElementById('page-com').classList.toggle('hidden', page!=='com');
@@ -8792,6 +8818,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-11e', date:'2026-12-11', items:[ {text:"✉️ <b>Nurture &amp; Retention → Settings</b>: your own email and text templates. Paste an email in from Word or Outlook and it keeps its formatting. On an enquiry, <b>Email</b> and <b>Send text</b> have a drop-down of your templates, or <b>Free format</b> to write your own; signed in with Google, emails go from your Gmail with their formatting.", roles:['management','admin']},
+    {text:"🌱 <b>Nurture</b>: FLG is no longer a source, and <b>Update case</b> no longer has <b>Nothing to log</b>.", roles:['management','admin']} ]},
   {id:'2026-12-11d', date:'2026-12-11', items:[ {text:"🌱 <b>Nurture: AIP dates</b>. An AIP that's about to expire now says <b>Expires in … days</b>, and one that has expired says <b>Expired … days ago</b> (counted from the expiry date). Saving AIP dates now checks for a mistyped year: an expiry before the AIP, a future AIP date, or dates already long past.", roles:['management','admin']} ]},
   {id:'2026-12-11c', date:'2026-12-11', items:[ {text:"🌱 <b>Nurture pots</b>: the board is now New Enquiries, Appointments and Nurture. <b>With Adviser</b> and <b>Submitted</b> are buttons above it (next to Not proceeding) that list those cases.", roles:['management','admin']},
     {text:"🌱 <b>Today</b> and its <b>Week</b> view now show Nurture work only. Retention calls are worked in <b>Retention</b>.", roles:['management','admin']} ]},
@@ -9282,7 +9310,7 @@ document.getElementById('whatsNewBtn').addEventListener('click', ()=>{ document.
    Times are from when this page was opened (the browser's own clock). Sizes are how much data each section holds. */
 function speedMark(k){ if(SPEED.marks[k]==null) SPEED.marks[k] = Math.round(performance.now()); }
 function speedSizeLater(k, get){ setTimeout(()=>{ if(SPEED.sizes[k]!=null) return; try{ SPEED.sizes[k] = JSON.stringify(get() || {}).length; }catch(e){} }, 8000); }
-const SPEED_PAGE_NAMES = {dashboard:'Protection board', calendar:'Calendar', insights:'Insights', useful:'Useful Info', settings:'Settings', logins:'Logins', themes:'Themes', sib:'Retention (Send in Blue)', sibInsights:'Retention Insights', nurToday:'Nurture: Today', nur:'Nurture',
+const SPEED_PAGE_NAMES = {dashboard:'Protection board', calendar:'Calendar', insights:'Insights', useful:'Useful Info', settings:'Settings', logins:'Logins', themes:'Themes', sib:'Retention (Send in Blue)', sibInsights:'Retention Insights', nurToday:'Nurture: Today', nur:'Nurture', nurSettings:'Nurture & Retention settings',
   com:'Commercial', nbrBoard:'Salesboard', nbrReg:'Advisor NBR', nbrBible:'Bible', nbrPpl:'Periodic Pipeline', nbrBC:'B&C', nbrWills:'Wills', nbrTargets:'Targets', nbrSetup:'New Business uploads'};
 function speedPage(page, ms){ SPEED.pages.push({page, ms:Math.round(ms)}); if(SPEED.pages.length > 200) SPEED.pages.shift(); }
 function speedText(){
@@ -13337,16 +13365,17 @@ function htmlToText(html){
   return (d.body.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
 }
 const mimeB64 = str=> b64(str).replace(/.{76}/g, '$&\r\n');
-async function gmailSend(tok, {to, subject, body}){
+async function gmailSend(tok, {to, subject, body, html: bodyHtml}){
   const sig = MYSIG || await gSignature(tok);
   const head = [`To: ${to.join(', ')}`, `Subject: =?UTF-8?B?${b64(subject)}?=`, 'MIME-Version: 1.0'];
   let mime;
-  if(sig){
+  // bodyHtml: a formatted email (e.g. a Nurture template pasted in with its formatting), sent as it is.
+  if(sig || bodyHtml){
     // With their signature: an HTML version (logo, links) and a plain-text one.
     const bd = 'plt' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    const html = `<div dir="ltr">${esc(body).replace(/\n/g, '<br>')}</div><br><div class="gmail_signature" data-smartmail="gmail_signature">${sig}</div>`;
+    const html = `<div dir="ltr">${bodyHtml || esc(body).replace(/\n/g, '<br>')}</div>${sig ? `<br><div class="gmail_signature" data-smartmail="gmail_signature">${sig}</div>` : ''}`;
     mime = [...head, `Content-Type: multipart/alternative; boundary="${bd}"`, '',
-      `--${bd}`, 'Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64', '', mimeB64(body + '\n\n-- \n' + htmlToText(sig)),
+      `--${bd}`, 'Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64', '', mimeB64(body + (sig ? '\n\n-- \n' + htmlToText(sig) : '')),
       `--${bd}`, 'Content-Type: text/html; charset="UTF-8"', 'Content-Transfer-Encoding: base64', '', mimeB64(html),
       `--${bd}--`, ''].join('\r\n');
   } else {
@@ -17255,7 +17284,7 @@ document.getElementById('comDeleteBtn').addEventListener('click', ()=>{
    posted in from outside with the inbox key; the dashboard files them); nurture/keys/inbox
    (that key); config/nurture (templates, the texting Worker's address).
    ============================================================================ */
-const NUR_SOURCES = ['Website','FLG','Phone in','Walk in','Email','Referral','Existing client','Other'];
+const NUR_SOURCES = ['Website','Phone in','Walk in','Email','Referral','Existing client','Other'];
 const NUR_TYPES = ['Purchase · first-time buyer','Purchase · home mover','Remortgage','Product transfer','Buy to let purchase','Buy to let remortgage','Further advance','Protection only','Equity release','Other'];
 const NUR_STAGES = [['new','New Enquiries','var(--blue)'],['appt','Appointments','var(--amber)'],['nurture','Nurture','var(--violet)'],['advisor','With Adviser','var(--indigo)'],['submitted','Submitted','var(--green)']];
 // The unanswered enquiry contact schedule (working days).
@@ -17275,8 +17304,8 @@ const nurState = {who:null, search:'', type:'', adv:'', list:'', view:(()=>{ try
 function nurAccess(){ return !!currentUser && (currentUser.role==='admin' || currentUser.role==='management'); }
 function nurSyncAccess(){
   const ok = nurAccess();
-  ['nurTodayTab','nurTab'].forEach(id=> document.getElementById(id).classList.toggle('hidden', !ok));
-  if(!ok){ closeModal('nurOverlay', true); if(['nurToday','nur'].some(p=> !document.getElementById('page-'+p).classList.contains('hidden'))) goPage('sib'); }
+  ['nurTodayTab','nurTab','nurSetTab'].forEach(id=> document.getElementById(id).classList.toggle('hidden', !ok));
+  if(!ok){ closeModal('nurOverlay', true); if(['nurToday','nur','nurSettings'].some(p=> !document.getElementById('page-'+p).classList.contains('hidden'))) goPage('sib'); }
 }
 function startNurListener(){
   if(nurListening || !nurAccess()) return;
@@ -17288,7 +17317,8 @@ function startNurListener(){
     if(nurOpenId && document.getElementById('nurOverlay').classList.contains('open')) renderNurCase();
   }, fail);
   db.ref('nurture/inbox').on('value', snap=>{ NUR_INBOX = snap.val() || {}; nurFileTexts(); nurRenderVisible(); }, ()=>{});
-  db.ref('nurture/keys/inbox').on('value', snap=>{ NUR_KEY = String(snap.val() || ''); }, ()=>{});
+  db.ref('nurture/keys/inbox').on('value', snap=>{ NUR_KEY = String(snap.val() || ''); if(!document.getElementById('page-nurSettings').classList.contains('hidden')) renderNurSettings(); }, ()=>{});
+  db.ref('nurture/templates').on('value', snap=>{ NUR_TPLS = snap.val() || null; if(!document.getElementById('page-nurSettings').classList.contains('hidden')) renderNurSettings(); }, ()=>{});
 }
 function nurRenderVisible(){
   if(!document.getElementById('page-nurToday').classList.contains('hidden')) renderNurToday();
@@ -17371,12 +17401,75 @@ const NUR_TPL = {
     docs: {name:'Documents chaser', subject:'Documents for your mortgage', body:"Hi {first},\n\nTo keep things moving, we still need the following from you:\n\n{docs}\n\nYou can reply to this email with them attached.\n\nKind regards,\n{myname}\nMichael Usher Mortgage Services"},
   },
 };
-function nurTemplates(kind){ const own = ((CONFIG.nurture || {}).templates || {})[kind] || {}; const out = {}; Object.entries(NUR_TPL[kind]).forEach(([k, t])=> out[k] = {...t, ...(own[k] || {})}); return out; }
-function nurFill(text, c){
-  const me = currentUser ? currentUser.name || '' : '', adv = c.advisorName || c.apptWithName || 'your adviser';
-  return String(text || '').replace(/\{first\}/g, nurFirst(c)).replace(/\{client\}/g, nurName(c)).replace(/\{me\}/g, me.split(' ')[0]).replace(/\{myname\}/g, me)
-    .replace(/\{adviser\}/g, adv).replace(/\{when\}/g, c.followUpDate && fuKind(c)==='appointment' ? bookingWhen(c) : 'the date we agreed')
-    .replace(/\{docs\}/g, nurDocsOut(c).filter(([k])=> !['idd','links','cfa'].includes(k)).map(([, l])=> '- '+l).join('\n') || '- (nothing outstanding)');
+/* Templates live under Nurture & Retention → Settings (nurture/templates/email|sms/<id>: name, subject
+   and html for an email, name and body for a text). Until the first one is saved there, the built-in
+   ones above are used (with any wording changed under the old Set up). */
+let NUR_TPLS = null;
+const nurTextHtml = t=> esc(String(t || '')).replace(/\n/g, '<br>');
+function nurTplDefaults(kind){
+  const own = ((CONFIG.nurture || {}).templates || {})[kind] || {}, out = {};
+  Object.entries(NUR_TPL[kind]).forEach(([k, t], i)=>{ const x = {...t, ...(own[k] || {})}; out[k] = kind==='email' ? {name:x.name, subject:x.subject, html:nurTextHtml(x.body), order:i} : {name:x.name, body:x.body, order:i}; });
+  return out;
+}
+function nurTemplates(kind){
+  const src = NUR_TPLS && NUR_TPLS.saved ? (NUR_TPLS[kind] || {}) : nurTplDefaults(kind);
+  return Object.fromEntries(Object.entries(src).filter(([, t])=> t && t.name).sort((a, b)=> n0(a[1].order) - n0(b[1].order) || String(a[1].name).localeCompare(String(b[1].name))));
+}
+function nurVars(c){
+  const me = currentUser ? currentUser.name || '' : '';
+  return {first:nurFirst(c), client:nurName(c), me:me.split(' ')[0], myname:me, adviser: c.advisorName || c.apptWithName || 'your adviser',
+    when: c.followUpDate && fuKind(c)==='appointment' ? bookingWhen(c) : 'the date we agreed', docs: nurDocsOut(c).filter(([k])=> !['idd','links','cfa'].includes(k)).map(([, l])=> l)};
+}
+const NUR_VAR_RE = /\{(first|client|me|myname|adviser|when|docs)\}/g;
+function nurFill(text, c){ const v = nurVars(c); return String(text || '').replace(NUR_VAR_RE, (m, k)=> k==='docs' ? (v.docs.map(l=> '- '+l).join('\n') || '- (nothing outstanding)') : v[k]); }
+function nurFillHtml(html, c){ const v = nurVars(c); return String(html || '').replace(NUR_VAR_RE, (m, k)=> k==='docs' ? (v.docs.length ? '<ul>'+v.docs.map(l=> `<li>${esc(l)}</li>`).join('')+'</ul>' : '(nothing outstanding)') : esc(v[k])); }
+/* Pasted or typed email formatting, kept safe: bold, italic, underline, colours, sizes, lists, links,
+   headings, line breaks and simple tables stay; scripts, images, Word's hidden markup and anything
+   else are taken out. */
+const NUR_TAGS = new Set(['B','STRONG','I','EM','U','S','BR','P','DIV','UL','OL','LI','A','SPAN','H1','H2','H3','H4','BLOCKQUOTE','TABLE','TBODY','THEAD','TR','TD','TH','FONT','SUB','SUP','HR']);
+const NUR_STYLES = ['color','background-color','font-weight','font-style','text-decoration','text-decoration-line','font-size','text-align','font-family','margin-left'];
+function nurCleanHtml(html){
+  const doc = new DOMParser().parseFromString(`<div>${String(html || '')}</div>`, 'text/html'), root = doc.body.firstChild;
+  if(!root) return '';
+  const walk = el=> Array.from(el.childNodes).forEach(n=>{
+    if(n.nodeType===8){ n.remove(); return; }
+    if(n.nodeType!==1) return;
+    const tag = n.tagName.toUpperCase();
+    if(tag.includes(':') || ['SCRIPT','STYLE','META','LINK','TITLE','XML','IFRAME','OBJECT','EMBED','IMG','SVG','FORM','INPUT','BUTTON','TEXTAREA','SELECT','VIDEO','AUDIO','CANVAS','NOSCRIPT','TEMPLATE','BASE','HEAD'].includes(tag)){ n.remove(); return; }
+    walk(n);
+    if(!NUR_TAGS.has(tag)){ n.replaceWith(...Array.from(n.childNodes)); return; }
+    Array.from(n.attributes).forEach(a=>{
+      const k = a.name.toLowerCase(), v = a.value.trim();
+      if(tag==='A' && k==='href' && /^(https?:|mailto:|tel:)/i.test(v)) return;
+      if(k==='style'){ const keep = v.split(';').map(x=> x.trim()).filter(x=>{ const i = x.indexOf(':'); return i > 0 && NUR_STYLES.includes(x.slice(0, i).trim().toLowerCase()) && !/expression|url\(|javascript:|@import/i.test(x); });
+        if(keep.length){ n.setAttribute('style', keep.join('; ')); return; } }
+      if(tag==='FONT' && ['color','size','face'].includes(k)) return;
+      if((tag==='TD' || tag==='TH') && ['colspan','rowspan'].includes(k)) return;
+      n.removeAttribute(a.name);
+    });
+    if(tag==='A'){ n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); }
+  });
+  walk(root);
+  return root.innerHTML.trim();
+}
+// A small formatting editor: pastes keep their formatting (made safe as above).
+const NUR_RTE_BTNS = [['bold','<b>B</b>','Bold'],['italic','<i>I</i>','Italic'],['underline','<u>U</u>','Underline'],['insertUnorderedList','• List','Bullets'],['insertOrderedList','1. List','Numbered list'],['createLink','Link','Link'],['removeFormat','Clear','Clear formatting']];
+function nurEditorHtml(id, html, label){
+  return `<div class="nur-rte"><div class="nur-rte-bar" role="toolbar" aria-label="Formatting">${NUR_RTE_BTNS.map(([c, l, t])=> `<button type="button" data-rte="${c}" title="${t}" aria-label="${t}">${l}</button>`).join('')}</div>
+    <div class="nur-rte-body nur-mail" id="${id}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(label || 'Message')}">${nurCleanHtml(html)}</div></div>`;
+}
+function nurEditorWire(root){
+  root.querySelectorAll('.nur-rte').forEach(w=>{
+    const ed = w.querySelector('.nur-rte-body');
+    w.querySelectorAll('[data-rte]').forEach(b=>{
+      b.addEventListener('mousedown', e=> e.preventDefault()); // keeps the text selected
+      b.addEventListener('click', ()=>{ ed.focus(); const cmd = b.dataset.rte;
+        if(cmd==='createLink'){ const u = prompt('Link address (https://…)'); if(u && /^(https?:|mailto:)/i.test(u.trim())) document.execCommand('createLink', false, u.trim()); }
+        else document.execCommand(cmd, false, null); });
+    });
+    ed.addEventListener('paste', e=>{ const cd = e.clipboardData; if(!cd) return; e.preventDefault();
+      const h = cd.getData('text/html'); document.execCommand('insertHTML', false, h ? nurCleanHtml(h) : nurTextHtml(cd.getData('text/plain'))); });
+  });
 }
 // Texting goes through the texting Worker (nurture-worker.js) once its address is set; until then a text opens on your phone or computer.
 function nurSmsUrl(){ return String((CONFIG.nurture || {}).smsUrl || '').trim().replace(/\/+$/, ''); }
@@ -17612,7 +17705,6 @@ function renderNur(){
   who.innerHTML = [['mine', 'Mine (and not allocated)'], ['all', 'Everyone'], ...nurAdmins().map(([id, u])=> [id, u.name])].map(([v, t])=> `<option value="${esc(v)}" ${v===nurWho() ? 'selected' : ''}>${esc(t)}</option>`).join('');
   typ.innerHTML = '<option value="">All enquiry types</option>' + NUR_TYPES.map(t=> `<option ${t===nurState.type ? 'selected' : ''}>${esc(t)}</option>`).join('');
   adv.innerHTML = '<option value="">All advisers</option>' + nurMapas().map(([id, u])=> `<option value="${esc(id)}" ${id===nurState.adv ? 'selected' : ''}>${esc(u.name)}</option>`).join('');
-  document.getElementById('nurSetupBtn').classList.toggle('hidden', currentUser.role!=='management');
   if(!nurLoaded){ pots.innerHTML = '<div class="nml-empty">Loading…</div>'; return; }
   const q = nurState.search.trim().toLowerCase();
   const list = nurCases().filter(c=> nurWhoOk(c) && (!nurState.type || c.type===nurState.type) && (!nurState.adv || c.advisorId===nurState.adv)
@@ -17643,38 +17735,101 @@ document.getElementById('nurTypeSel').addEventListener('change', function(){ nur
 document.getElementById('nurAdvSel').addEventListener('change', function(){ nurState.adv = this.value; renderNur(); });
 document.querySelectorAll('[data-nur-list]').forEach(b=> b.addEventListener('click', ()=>{ nurState.list = nurState.list===b.dataset.nurList ? '' : b.dataset.nurList; renderNur(); }));
 ['nurNewBtn','nurNewBtn2'].forEach(id=> document.getElementById(id).addEventListener('click', ()=> openNurNew()));
-document.getElementById('nurSetupBtn').addEventListener('click', ()=> openNurSetup());
 
-/* ---- Set up (Management): the inbox key and address for website enquiries, the texting
-   Worker's address, and the templates. */
+/* ---- Nurture & Retention → Settings: the email and text templates (Admin and Management), and for
+   Management the website enquiry address and the texting Worker. */
 function nurInboxUrl(){ return NUR_KEY ? `${firebaseConfig.databaseURL}/nurture/inbox/${NUR_KEY}.json` : ''; }
-function openNurSetup(){
-  const sms = nurTemplates('sms'), em = nurTemplates('email');
-  const body = `
-    <h3 class="nur-setup-h">Website enquiries</h3>
-    <p class="field-hint" style="margin-top:0">Your website (or its form service) sends each enquiry to this address as JSON with a <b>POST</b>. Any field names work: name (or first and last name), email, phone, postcode, enquiry type and message are picked out. They land on <b>Today</b> to be allocated. Keep the address private: anyone with it can post an enquiry in.</p>
-    <div class="field"><label for="nsUrl">Enquiry address</label><input type="text" id="nsUrl" readonly value="${esc(nurInboxUrl() || 'Make a key first')}"></div>
-    <label class="nbr-check"><input type="checkbox" id="nsNewKey"> ${NUR_KEY ? 'Make a new key (the old address stops working)' : 'Make the key now'}</label>
-    <h3 class="nur-setup-h">Texting</h3>
-    <p class="field-hint" style="margin-top:0">The address of the texting Worker (<b>nurture-worker.js</b>, set up with your text provider's account). Until it's set, <b>Send text</b> opens the text on your phone or computer and records it on the case.</p>
-    <div class="field"><label for="nsSms">Texting Worker address</label><input type="url" id="nsSms" value="${esc(nurSmsUrl())}" placeholder="https://nurture-texts.yourname.workers.dev"></div>
-    <h3 class="nur-setup-h">Text templates</h3>
-    <p class="field-hint" style="margin-top:0">{first} client's first name · {client} full name · {me} your first name · {myname} your full name · {adviser} · {when} the appointment</p>
-    ${Object.entries(sms).map(([k, t])=> `<div class="field"><label for="nsT_${k}">${esc(t.name)}</label><textarea id="nsT_${k}" rows="2" maxlength="640">${esc(t.body)}</textarea></div>`).join('')}
-    <h3 class="nur-setup-h">Email templates</h3>
-    <p class="field-hint" style="margin-top:0">As above, plus {docs}: the documents still outstanding.</p>
-    ${Object.entries(em).map(([k, t])=> `<div class="field"><label for="nsES_${k}">${esc(t.name)}: subject</label><input type="text" id="nsES_${k}" maxlength="200" value="${esc(t.subject)}"><textarea id="nsEB_${k}" rows="5" maxlength="4000" style="margin-top:6px">${esc(t.body)}</textarea></div>`).join('')}`;
-  openNbrForm({title:'Nurture: set up', body, saveLabel:'Save', onSave: ()=>{
-    const url = nfv('nsSms');
-    if(url && !/^https:\/\/[^\s/]+/.test(url)){ document.getElementById('nsSms').classList.add('missing'); toast('The texting Worker address should start with https://', 'error'); return false; }
-    const templates = {sms:{}, email:{}};
-    Object.keys(sms).forEach(k=>{ const v = nfv('nsT_'+k); if(v && v!==NUR_TPL.sms[k].body) templates.sms[k] = {body:v}; });
-    Object.keys(em).forEach(k=>{ const s = nfv('nsES_'+k), b = document.getElementById('nsEB_'+k).value.trim(); const o = {}; if(s && s!==NUR_TPL.email[k].subject) o.subject = s; if(b && b!==NUR_TPL.email[k].body) o.body = b; if(Object.keys(o).length) templates.email[k] = o; });
-    const u = {'config/nurture': {smsUrl: url || null, templates}};
-    const newKey = nfv('nsNewKey');
-    if(newKey){ const a = new Uint8Array(18); crypto.getRandomValues(a); u['nurture/keys/inbox'] = Array.from(a, b=> 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join('') + 'nr'; }
-    return db.ref().update(u).then(()=>{ toast(newKey ? 'Saved. Copy the new enquiry address from Set up.' : 'Saved.', 'success'); if(newKey) setTimeout(openNurSetup, 400); });
-  }});
+let nurTplEdit = null; // {kind:'email'|'sms', id} being edited (id null: a new one)
+function nurTplFormHtml(kind, id, t){
+  t = t || {};
+  return `<div class="inline-form nur-tpl-form">
+    <div class="op-title" style="font-weight:700; margin-bottom:10px;">${id ? 'Edit' : 'New'} ${kind==='email' ? 'email' : 'text'} template</div>
+    <div class="field"><label for="tplName">Title (shown in the drop-down)</label><input type="text" id="tplName" maxlength="80" value="${esc(t.name || '')}" placeholder="${kind==='email' ? 'e.g. Welcome and next steps' : 'e.g. Missed you today'}"></div>
+    ${kind==='email' ? `<div class="field"><label for="tplSubj">Subject</label><input type="text" id="tplSubj" maxlength="200" value="${esc(t.subject || '')}"></div>
+      <div class="field"><label>Message <span class="label-opt">(paste it in: the formatting stays)</span></label>${nurEditorHtml('tplBody', t.html || '', 'Template message')}</div>`
+      : `<div class="field"><label for="tplSms">Message</label><textarea id="tplSms" rows="4" maxlength="640">${esc(t.body || '')}</textarea><div class="field-hint" id="tplSmsLen"></div></div>`}
+    <div style="display:flex; gap:8px;"><button type="button" class="btn btn-primary btn-sm" id="tplSave">Save template</button><button type="button" class="btn btn-ghost btn-sm" id="tplCancel">Cancel</button></div>
+  </div>`;
+}
+// Saving the first template puts the built-in ones there too, so they can be edited or deleted like any other.
+function nurTplWrite(changes){
+  const u = {};
+  if(!(NUR_TPLS && NUR_TPLS.saved)){ u['nurture/templates/saved'] = true; ['email','sms'].forEach(k=> Object.entries(nurTplDefaults(k)).forEach(([id, t])=> u[`nurture/templates/${k}/${id}`] = t)); }
+  Object.assign(u, changes);
+  return db.ref().update(u);
+}
+function renderNurSettings(){
+  const el = document.getElementById('nurSettingsBody'); if(!el || !currentUser) return;
+  if(!nurAccess()){ el.innerHTML = ''; return; }
+  startNurListener();
+  const sec = kind=>{
+    const T = nurTemplates(kind), list = Object.entries(T), ed = nurTplEdit && nurTplEdit.kind===kind ? nurTplEdit : null;
+    return `<section class="nur-sec" data-tpl-kind="${kind}"><div class="nur-wk-nav"><h2 class="nur-h" style="margin:0">${ico(kind==='email' ? 'mail' : 'message')} ${kind==='email' ? 'Email templates' : 'Text templates'} <span class="nur-count">${list.length}</span></h2><span class="nur-spacer"></span>
+      ${ed ? '' : `<button type="button" class="btn btn-primary btn-sm" data-tpl-new="${kind}">+ New ${kind==='email' ? 'email' : 'text'} template</button>`}</div>
+      ${ed && !ed.id ? nurTplFormHtml(kind, null, null) : ''}
+      <div class="nur-tpls">${list.length ? list.map(([id, t])=> ed && ed.id===id ? nurTplFormHtml(kind, id, t) : `<div class="nur-tpl">
+        <div class="nur-tpl-head"><b>${esc(t.name)}</b><span class="nur-spacer"></span>${ed ? '' : `<button type="button" class="btn btn-secondary btn-sm" data-tpl-edit="${esc(id)}">Edit</button><button type="button" class="btn btn-ghost btn-sm" data-tpl-del="${esc(id)}">Delete</button>`}</div>
+        ${kind==='email' ? `<div class="nur-tpl-subj">Subject: <b>${esc(t.subject || '')}</b></div><div class="nur-tpl-body nur-mail">${nurCleanHtml(t.html || '')}</div>` : `<div class="nur-tpl-body">${nurTextHtml(t.body)}</div>`}
+      </div>`).join('') : '<div class="nml-empty">No templates yet. Free format is always there.</div>'}</div></section>`;
+  };
+  const mg = currentUser.role==='management';
+  el.innerHTML = `<p class="nml-note" style="margin-top:0">These are the templates in the <b>Email</b> and <b>Send text</b> drop-downs on each enquiry (with <b>Free format</b> to write your own). Paste an email in from Word or Outlook and it keeps its formatting. Words in curly brackets fill themselves in: {first} the client's first name · {client} their full name · {me} your first name · {myname} your full name · {adviser} · {when} the appointment · {docs} the documents still outstanding. Anything in [square brackets] must be filled in before sending.</p>
+    ${sec('email')}${sec('sms')}
+    ${mg ? `<section class="nur-sec"><h2 class="nur-h">${ico('inbox')} Website enquiries</h2>
+      <p class="nml-note" style="margin-top:0">Your website (or its form service) sends each enquiry to this address as JSON with a <b>POST</b>. Any field names work: name (or first and last name), email, phone, postcode, enquiry type and message are picked out. They land on <b>Today</b> to be allocated. Keep the address private: anyone with it can post an enquiry in.</p>
+      <div class="nur-conn"><input type="text" id="nsUrl" readonly value="${esc(nurInboxUrl() || 'Make a key first')}" aria-label="Enquiry address"><button type="button" class="btn btn-secondary btn-sm" id="nsNewKey">${NUR_KEY ? 'Make a new key' : 'Make the key'}</button></div>
+    </section>
+    <section class="nur-sec"><h2 class="nur-h">${ico('message')} Texting</h2>
+      <p class="nml-note" style="margin-top:0">The address of the texting Worker (<b>nurture-worker.js</b>, set up with your text provider's account). Until it's set, <b>Send text</b> opens the text on your phone or computer and records it on the case.</p>
+      <div class="nur-conn"><input type="url" id="nsSms" value="${esc(nurSmsUrl())}" placeholder="https://nurture-texts.yourname.workers.dev" aria-label="Texting Worker address"><button type="button" class="btn btn-secondary btn-sm" id="nsSmsSave">Save</button></div>
+    </section>` : ''}`;
+  nurEditorWire(el);
+  const on = (id, fn)=>{ const b = document.getElementById(id); if(b) b.addEventListener('click', fn); };
+  const fail = btn=> err=>{ toast(/permission/i.test(err.code || err.message) ? "Couldn't save: Management need to publish the latest Firebase rules (database.rules.json), then refresh." : 'Could not save: '+err.message, 'error'); if(btn) btn.disabled = false; };
+  el.querySelectorAll('[data-tpl-new]').forEach(b=> b.addEventListener('click', ()=>{ nurTplEdit = {kind:b.dataset.tplNew, id:null}; renderNurSettings(); const n = document.getElementById('tplName'); if(n) n.focus(); }));
+  el.querySelectorAll('[data-tpl-edit]').forEach(b=> b.addEventListener('click', ()=>{ nurTplEdit = {kind:b.closest('[data-tpl-kind]').dataset.tplKind, id:b.dataset.tplEdit}; renderNurSettings(); }));
+  el.querySelectorAll('[data-tpl-del]').forEach(b=> b.addEventListener('click', ()=>{
+    const kind = b.closest('[data-tpl-kind]').dataset.tplKind, id = b.dataset.tplDel, t = nurTemplates(kind)[id] || {};
+    if(!confirm(`Delete the "${t.name}" template?`)) return;
+    b.disabled = true;
+    nurTplWrite({[`nurture/templates/${kind}/${id}`]: null}).then(()=> toast('Template deleted.', 'success')).catch(fail(b));
+  }));
+  on('tplCancel', ()=>{ nurTplEdit = null; renderNurSettings(); });
+  const sms = document.getElementById('tplSms'), len = document.getElementById('tplSmsLen');
+  if(sms && len){ const upd = ()=>{ const n = sms.value.length, parts = n <= 160 ? 1 : Math.ceil(n / 153); len.textContent = `${n} characters · ${parts} text${parts===1 ? '' : 's'} (before the curly-bracket words are filled in)`; }; sms.addEventListener('input', upd); upd(); }
+  on('tplSave', function(){
+    const {kind, id} = nurTplEdit, name = document.getElementById('tplName').value.trim();
+    if(!name){ document.getElementById('tplName').classList.add('missing'); toast('Give the template a title.', 'error'); return; }
+    const all = nurTemplates(kind), key = id || db.ref().push().key;
+    const order = id && all[id] ? n0(all[id].order) : Math.max(-1, ...Object.values(all).map(t=> n0(t.order))) + 1;
+    let t;
+    if(kind==='email'){
+      const subject = document.getElementById('tplSubj').value.trim(), html = nurCleanHtml(document.getElementById('tplBody').innerHTML);
+      if(!subject){ document.getElementById('tplSubj').classList.add('missing'); toast('Add the subject.', 'error'); return; }
+      if(!htmlToText(html).trim()){ toast('Write or paste the message.', 'error'); return; }
+      t = {name, subject, html, order};
+    } else {
+      const body = document.getElementById('tplSms').value.trim();
+      if(!body){ document.getElementById('tplSms').classList.add('missing'); toast('Write the message.', 'error'); return; }
+      t = {name, body, order};
+    }
+    this.disabled = true;
+    nurTplWrite({[`nurture/templates/${kind}/${key}`]: {...t, updatedAt:Date.now(), updatedBy:currentUser.name}})
+      .then(()=>{ nurTplEdit = null; renderNurSettings(); toast('Template saved. It\'s in the drop-down on every enquiry.', 'success'); }).catch(fail(this));
+  });
+  on('nsNewKey', function(){
+    if(NUR_KEY && !confirm('Make a new key? The current enquiry address stops working, so the website will need the new one.')) return;
+    const a = new Uint8Array(18); crypto.getRandomValues(a);
+    this.disabled = true;
+    db.ref('nurture/keys/inbox').set(Array.from(a, x=> 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x % 56]).join('') + 'nr')
+      .then(()=> toast('New key made. Copy the enquiry address for your website.', 'success')).catch(fail(this));
+  });
+  on('nsSmsSave', function(){
+    const url = document.getElementById('nsSms').value.trim();
+    if(url && !/^https:\/\/[^\s/]+/.test(url)){ document.getElementById('nsSms').classList.add('missing'); toast('The texting Worker address should start with https://', 'error'); return; }
+    this.disabled = true;
+    db.ref('config/nurture/smsUrl').set(url || null).then(()=>{ this.disabled = false; toast(url ? 'Saved: texts now go through the Worker.' : 'Cleared: texts open on your device.', 'success'); }).catch(fail(this));
+  });
 }
 
 /* ---- The case window */
@@ -17697,7 +17852,6 @@ function nurWhatOpts(c, due){
     ['inbound', 'Client got in touch', 'They called, emailed or texted us'],
     ['msg', 'Text or email sent', 'Choose which below'],
     ...(aip && aip.date <= todayISO() ? [['aip', `AIP check-in ${aip.n+1} of 3`, 'Checked in with the client']] : []),
-    ['book', 'Nothing to log', 'Just book the next step or move it'],
   ];
 }
 function nurWhereOpts(c, w){
@@ -17770,18 +17924,22 @@ function nurChaseHtml(c){
     return `<div class="nur-chase-step ${done ? 'done' : now ? (d < today ? 'over' : d===today ? 'now' : '') : ''}"><b>Day ${s.day}</b><span>${esc(fmtDate(d))}</span><small>${esc(s.what)}</small></div>`; }).join('')}</div>`;
 }
 function nurComposeHtml(c){
-  const kind = nurAct.kind, T = nurTemplates(kind==='sms' ? 'sms' : 'email'), key = nurAct.tpl && T[nurAct.tpl] ? nurAct.tpl : Object.keys(T)[0];
+  const kind = nurAct.kind, T = nurTemplates(kind==='sms' ? 'sms' : 'email'), keys = Object.keys(T);
+  // A template (the one asked for, or the first), or Free format to write your own.
+  const key = nurAct.tpl==='__free' ? '__free' : nurAct.tpl && T[nurAct.tpl] ? nurAct.tpl : keys[0] || '__free';
   const to = kind==='sms' ? nurPhones(c) : nurEmails(c);
   if(!to.length) return `<div class="inline-form" style="margin-top:12px;"><p class="mt-sub" style="margin:0">No ${kind==='sms' ? 'phone number' : 'email'} on this case. Add one with <b>✎ Edit</b> below.</p><button type="button" class="btn btn-ghost btn-sm" data-nur-cancel="1">Close</button></div>`;
-  const t = T[key];
+  const t = key==='__free' ? {} : T[key], gOn = gApiOn();
   return `<div class="inline-form" style="margin-top:12px;">
-    <div class="op-title" style="font-weight:700; margin-bottom:10px;">${kind==='sms' ? 'Send a text' : 'Send an email'}</div>
-    <div class="nbr-grid"><div class="field"><label for="nurTo">To</label><select id="nurTo">${to.map(x=> `<option>${esc(x)}</option>`).join('')}</select></div>
-      <div class="field"><label for="nurTpl">Template</label><select id="nurTpl">${Object.entries(T).map(([k, x])=> `<option value="${esc(k)}" ${k===key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div></div>
-    ${kind==='email' ? `<div class="field"><label for="nurSubj">Subject</label><input type="text" id="nurSubj" maxlength="200" value="${esc(nurFill(t.subject, c))}"></div>` : ''}
-    <div class="field"><label for="nurMsg">Message</label><textarea id="nurMsg" rows="${kind==='sms' ? 4 : 9}" maxlength="${kind==='sms' ? 640 : 6000}">${esc(nurFill(t.body, c))}</textarea>${kind==='sms' ? '<div class="field-hint" id="nurSmsLen"></div>' : ''}</div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn btn-primary btn-sm" id="nurSendGo">${kind==='sms' ? (nurSmsUrl() ? 'Send text' : 'Open text on this device') : 'Open in my email'}</button><button type="button" class="btn btn-ghost btn-sm" data-nur-cancel="1">Cancel</button></div>
-    <p class="field-hint">${kind==='sms' ? (nurSmsUrl() ? 'Sent from the business number; replies come back onto this case and Today.' : 'Texting isn\'t connected yet, so it opens on your phone or computer. It\'s recorded on the case when you press it.') : 'Opens your email with it written. It\'s recorded on the case when you press it.'}</p>
+    <div class="op-title" style="font-weight:700; margin-bottom:10px;">${kind==='sms' ? 'Send a text' : 'Email the client'}</div>
+    <div class="nbr-grid nur-compose-top"><div class="field"><label for="nurTpl">Template</label><select id="nurTpl">${keys.map(k=> `<option value="${esc(k)}" ${k===key ? 'selected' : ''}>${esc(T[k].name)}</option>`).join('')}<option value="__free" ${key==='__free' ? 'selected' : ''}>Free format (write your own)</option></select></div>
+      <div class="field"><label for="nurTo">To</label><select id="nurTo">${to.map(x=> `<option>${esc(x)}</option>`).join('')}</select></div></div>
+    ${kind==='email' ? `<div class="field"><label for="nurSubj">Subject</label><input type="text" id="nurSubj" maxlength="200" value="${esc(nurFill(t.subject || '', c))}"></div>
+      <div class="field"><label>Message</label>${nurEditorHtml('nurMsgHtml', nurFillHtml(t.html || '', c), 'Email message')}</div>`
+      : `<div class="field"><label for="nurMsg">Message</label><textarea id="nurMsg" rows="4" maxlength="640">${esc(nurFill(t.body || '', c))}</textarea><div class="field-hint" id="nurSmsLen"></div></div>`}
+    <div style="display:flex; gap:8px; flex-wrap:wrap;"><button type="button" class="btn btn-primary btn-sm" id="nurSendGo">${kind==='sms' ? (nurSmsUrl() ? 'Send text' : 'Open text on this device') : gOn ? 'Send email' : 'Open in Gmail'}</button><button type="button" class="btn btn-ghost btn-sm" data-nur-cancel="1">Cancel</button></div>
+    <p class="field-hint">${kind==='sms' ? (nurSmsUrl() ? 'Sent from the business number; replies come back onto this case and Today.' : 'Texting isn\'t connected yet, so it opens on your phone or computer. It\'s recorded on the case when you press it.')
+      : gOn ? `Sends from your Gmail (${esc(gEmail())}) with its formatting and your Gmail signature. A copy goes in the history.` : 'Opens Gmail with the message in it, and copies the formatted version: in Gmail, select the message and paste to keep the formatting. A copy goes in the history.'}</p>
   </div>`;
 }
 function nurScheduleHtml(c){
@@ -17857,6 +18015,7 @@ function renderNurCase(){
   else if(due && (!nurAct || !['wiz1','wiz2','schedule','assign','lost','sms','email'].includes(nurAct.stage))) nurAct = {stage:'wiz1', w:{}, auto:true};
   const keep = {};
   document.querySelectorAll('#nurLeft input:not([type=radio]):not([type=checkbox]), #nurLeft textarea, #nurLeft select').forEach(el=>{ if(el.id) keep[el.id] = el.value; });
+  const keepHtml = document.getElementById('nurMsgHtml') ? document.getElementById('nurMsgHtml').innerHTML : null;
   document.getElementById('nurCaseName').textContent = nurName(c) + (c.clientName2 ? ' & ' + c.clientName2 : '');
   document.getElementById('nurCaseSum').innerHTML = [`<span class="com-cat">${esc(c.type || '')}</span>`, esc(c.source || ''), c.clientType==='existing' ? 'Existing client' : 'New client', c.adminName ? 'Admin: '+esc(c.adminName) : '<b style="color:var(--red)">Not allocated</b>', c.advisorName ? 'Adviser: '+esc(c.advisorName) : '', `Came in <b>${esc(fmtDate(c.createdAt))}</b>${nurChasing(c) ? ` · Day ${nurDayNo(c)}` : ''}`].filter(Boolean).join(' · ');
   const tasks = nurTasks(c);
@@ -17904,6 +18063,7 @@ function renderNurCase(){
         ${kv('Postcode', esc(c.postcode || '—'))}${kv('Enquiry', esc(c.type || '—'))}${kv('Source', esc(c.source || '—'))}${kv('Client', c.clientType==='existing' ? 'Existing' : 'New')}
         ${kv('Admin', esc(c.adminName || 'Not allocated'))}${kv('Adviser', esc(c.advisorName || '—'))}${kv('Created by', esc(c.createdByName || '—'))}${c.nextDealYm ? kv('Next deal ends', esc(sibMonthLong(c.nextDealYm))) : ''}</div></div>`;
   Object.entries(keep).forEach(([k, v])=>{ const el = document.getElementById(k); if(el && el.closest('#nurLeft') && !el.readOnly) el.value = v; });
+  if(keepHtml!=null && document.getElementById('nurMsgHtml')) document.getElementById('nurMsgHtml').innerHTML = keepHtml;
   const entries = Object.values(c.audit || {}).filter(Boolean).sort((x, y)=> n0(y.at) - n0(x.at));
   document.getElementById('nurAudit').innerHTML = entries.length ? entries.map(e=> `<div class="audit-item"><div class="audit-icon t-${esc(e.type)}">${auditIcon(e.type)}</div><div class="audit-line"></div><div class="audit-content"><div class="audit-text">${esc(e.text || '')}</div><div class="audit-meta">${esc(e.byName || '')} · ${esc(fmtDate(e.at))} ${esc(new Date(n0(e.at)).toTimeString().slice(0,5))}</div></div></div>`).join('') : '<div class="nml-empty">No history yet.</div>';
   nurWire(c);
@@ -17954,18 +18114,35 @@ function nurWire(c){
     rerender();
   });
   // Compose a text or email
-  const tplSel = document.getElementById('nurTpl'); if(tplSel) tplSel.addEventListener('change', ()=>{ nurAct.tpl = tplSel.value; rerender(); });
+  nurEditorWire(left);
+  const tplSel = document.getElementById('nurTpl'); if(tplSel) tplSel.addEventListener('change', ()=>{ nurAct.tpl = tplSel.value; ['nurTpl','nurSubj','nurMsg','nurMsgHtml'].forEach(x=>{ const e = document.getElementById(x); if(e) e.remove(); }); rerender(); });
   const msg = document.getElementById('nurMsg'), lenEl = document.getElementById('nurSmsLen');
   if(msg && lenEl){ const upd = ()=>{ const n = msg.value.length, parts = n <= 160 ? 1 : Math.ceil(n / 153); lenEl.textContent = `${n} characters · ${parts} text${parts===1 ? '' : 's'}`; }; msg.addEventListener('input', upd); upd(); }
   on('nurSendGo', function(){
-    const to = document.getElementById('nurTo').value, body = document.getElementById('nurMsg').value.trim(); if(!body){ toast('Write the message first.', 'error'); return; }
-    const kind = nurAct.kind, tick = nurAct.tick, back = nurAct.back;
-    this.disabled = true;
+    const to = document.getElementById('nurTo').value, kind = nurAct.kind, tick = nurAct.tick, back = nurAct.back;
+    const tplName = nurAct.tpl==='__free' ? '' : ((nurTemplates(kind==='sms' ? 'sms' : 'email')[document.getElementById('nurTpl').value] || {}).name || '');
+    const done = msg=>{ if(back && back.w && tick){ back.w.acts = back.w.acts || {}; back.w.acts[tick] = true; } nurAct = back || null; rerender(); toast(msg, 'success'); };
     if(kind==='email'){
-      const subj = document.getElementById('nurSubj').value.trim();
-      location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
-      return nurUpdate(id, {}, [{type:'email', text:`Email sent to ${to}: ${subj}`}]).then(()=>{ if(back && back.w && tick){ back.w.acts = back.w.acts || {}; back.w.acts[tick] = true; } nurAct = back || null; rerender(); toast('Email recorded on the case.', 'success'); }).catch(fail(this));
+      const subj = document.getElementById('nurSubj').value.trim(), html = nurCleanHtml(document.getElementById('nurMsgHtml').innerHTML), text = htmlToText(html).trim();
+      if(!subj){ document.getElementById('nurSubj').classList.add('missing'); toast('Add a subject.', 'error'); return; }
+      if(!text){ toast('Write the message first.', 'error'); return; }
+      const leftover = (subj+'\n'+text).match(/\[[^\]\n]{1,300}\]/); if(leftover){ toast(`Please fill in or remove "${leftover[0]}" before sending.`, 'error'); return; }
+      const log = via=> nurUpdate(id, {}, [{type:'email', text:`Email ${via==='gmail' ? 'sent' : 'opened in Gmail'} to ${to}: ${subj}`, emailVia:via, emailTo:to, emailSubject:subj, emailBody:text, ...(tplName ? {emailTemplate:tplName} : {})}]);
+      if(gApiOn()){
+        this.disabled = true; this.textContent = 'Sending…';
+        return gToken(G_MAIL, [G_SET]).then(tok=> gmailSend(tok, {to:[to], subject:subj, body:text, html}))
+          .then(()=> log('gmail')).then(()=> done(`Email sent from your Gmail to ${to}.`))
+          .catch(err=>{ toast('Could not send through Gmail: '+err.message, 'error'); this.disabled = false; this.textContent = 'Send email'; });
+      }
+      // Not signed in to Google here: open Gmail with it written, and copy the formatted version to paste over it.
+      const w = window.open('https://mail.google.com/mail/?' + new URLSearchParams({view:'cm', fs:'1', to, su:subj, body:text}).toString(), 'pltGmail', 'popup,width=980,height=760');
+      if(!w){ toast('Your browser blocked the Gmail window. Allow pop-ups for this site, then try again.', 'error'); return; }
+      try{ navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([text], {type:'text/plain'})})]).catch(()=>{}); }catch(e){}
+      this.disabled = true;
+      return log('gmail-window').then(()=> done('Gmail opened. The formatted version is copied: select the message in Gmail and paste to keep the formatting.')).catch(fail(this));
     }
+    const body = document.getElementById('nurMsg').value.trim(); if(!body){ toast('Write the message first.', 'error'); return; }
+    this.disabled = true;
     nurSendSms(c, to, body).then(r=> nurUpdate(id, {}, [{type:'text', sms:true, out:true, to, via:r.via, text:`Text sent${r.via==='device' ? ' (from my phone)' : ''}: ${body}`}]))
       .then(()=>{ if(back && back.w && tick){ back.w.acts = back.w.acts || {}; back.w.acts[tick] = true; } nurAct = back || null; rerender(); toast(nurSmsUrl() ? 'Text sent.' : 'Text recorded on the case.', 'success'); }).catch(fail(this));
   });

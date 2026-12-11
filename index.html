@@ -1444,6 +1444,21 @@ body:not(.mode-com) .com-only{display:none !important;}
 .nur-rte-body{min-height:160px; max-height:420px; overflow:auto; padding:10px 12px; font-size:13.5px; outline:none;}
 .nur-rte-body:focus{box-shadow:inset 0 0 0 2px var(--brand-tint);}
 .nur-tpl-form{margin:8px 0;}
+.nml-table.nbr-reg-table tbody tr.nbr-checked > td{background:var(--green-bg) !important;}
+.nml-table.nbr-reg-table tbody tr.nbr-checked:hover > td{background:color-mix(in srgb, var(--green) 22%, var(--surface)) !important;}
+.nbr-reg-table tr.nbr-checked > td:first-child{box-shadow:inset 3px 0 0 var(--green);}
+.nbr-reg-table td.nbr-chk, .nbr-reg-table th.nbr-chk-h{text-align:center;}
+.nbr-reg-table td.nbr-chk input{width:18px; height:18px; accent-color:var(--green); cursor:pointer;}
+.nbr-reg-table td.nbr-chk input:disabled{cursor:not-allowed;}
+.nbr-audit{border-top:1px solid var(--border); margin-top:14px; padding-top:12px;}
+.nbr-audit-chk{display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:8px 10px; border-radius:10px; border:1px solid var(--border); font-size:13px; color:var(--text-muted);}
+.nbr-audit-chk.on{background:var(--green-bg); border-color:var(--green);}
+.nbr-audit-chk input{accent-color:var(--green);}
+.nbr-audit-h{font-weight:700; font-size:13px; margin:12px 0 6px;}
+.nbr-audit-log{display:flex; flex-direction:column; gap:8px; max-height:260px; overflow:auto;}
+.nbr-audit-item{font-size:12.5px; border-left:3px solid var(--border-2); padding:2px 0 2px 10px;}
+.nbr-audit-item ul{margin:3px 0 0 16px; padding:0;}
+.nbr-audit-when{color:var(--text-muted);}
 .nbr-grid.nur-compose-top{grid-template-columns:minmax(0,3fr) minmax(0,2fr);}
 @media (max-width:700px){ .nbr-grid.nur-compose-top{grid-template-columns:1fr;} }
 .nur-conn{display:flex; gap:8px; flex-wrap:wrap;} .nur-conn input{flex:1 1 320px; min-width:0;}
@@ -8818,6 +8833,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-11f', date:'2026-12-11', items:[ {text:"✅ <b>Advisor NBR: accounts check</b>. Each case has a <b>Checked</b> box; Management tick it once Accounts have checked everything is right, and the row goes green. Click into a case to see who checked it and every <b>amendment</b> since it was made: when, who, and what it changed from and to. If Admin change anything (by hand or an NBR upload), the tick comes off so it's checked again.", roles:['management','admin']} ]},
   {id:'2026-12-11e', date:'2026-12-11', items:[ {text:"✉️ <b>Nurture &amp; Retention → Settings</b>: your own email and text templates. Paste an email in from Word or Outlook and it keeps its formatting. On an enquiry, <b>Email</b> and <b>Send text</b> have a drop-down of your templates, or <b>Free format</b> to write your own; signed in with Google, emails go from your Gmail with their formatting.", roles:['management','admin']},
     {text:"🌱 <b>Nurture</b>: FLG is no longer a source, and <b>Update case</b> no longer has <b>Nothing to log</b>.", roles:['management','admin']} ]},
   {id:'2026-12-11d', date:'2026-12-11', items:[ {text:"🌱 <b>Nurture: AIP dates</b>. An AIP that's about to expire now says <b>Expires in … days</b>, and one that has expired says <b>Expired … days ago</b> (counted from the expiry date). Saving AIP dates now checks for a mistyped year: an expiry before the AIP, a future AIP date, or dates already long past.", roles:['management','admin']} ]},
@@ -18359,7 +18375,41 @@ const NBR_HOW = ['LINK','EPDQ','BACS','VIRTUAL','CASH','HLP'];
 const BIB_STATUS = {pipe:['Written','Written, not yet offered'], offer:['Offered','Offered / terms issued, not completed'], comp:['Completed','Completed or on risk, not yet paid'], part:['Part-Paid','Part paid: some of the fee still to come'], paid:['Paid','Paid in full'], npw:['NPW','Not proceeding (NPW)']};
 const NBR_PAGE = 150;
 
-let NBR_ADV = {}, NBR_ENT = {}, NBR_NPW = {}, NBR_BIB = {}, NBR_CFG = {}, NBR_BC = {}, NBR_WILLS = {}, NBR_TGT = {};
+let NBR_ADV = {}, NBR_ENT = {}, NBR_NPW = {}, NBR_BIB = {}, NBR_CFG = {}, NBR_BC = {}, NBR_WILLS = {}, NBR_TGT = {}, NBR_CHECKS = {};
+/* Accounts check and amendments on an NBR case. Management tick a case once Accounts have checked it
+   (nbrChecks/<id> = {at, byId, byName}; the rules let only Management tick, anyone in Admin untick).
+   Every change to a case after it's made goes in nbr/entryLog/<id>/<key> = {at, byId, byName, src, changes:[{l, from, to}]},
+   shown at the bottom of the case. A change by Admin unticks the check so it's checked again. */
+const NBR_ENT_LOG_FIELDS = [['adv','Advisor'],['month','Register month'],['week','Week ending'],['client','Client'],['lender','Lender / insurer'],['saleType','Type of sale'],
+  ['proc','Proc fee'],['mums','Mums fee'],['prot','Protection'],['sols','Sols amount'],['solsName','Sols name'],['noFee','No fee to be charged'],['val','Val amount'],['valName','Val name'],
+  ['appSub','Date app submitted'],['switchDate','Switch date'],['leadProvider','Lead provider'],['notes','Notes'],['linkToSend','£ link: to send'],['linkSent','Accounts: date sent'],['linkPaid','Accounts: date paid']];
+const NBR_ENT_MONEY = new Set(['proc','mums','prot','sols','val','linkToSend']), NBR_ENT_DATES = new Set(['week','appSub','switchDate','linkSent','linkPaid']);
+function nbrEntShow(k, v){
+  if(v==null || v==='' || v===false) return k==='noFee' ? 'No' : '(blank)';
+  if(k==='noFee') return 'Yes';
+  if(k==='adv') return (NBR_ADV[v] || {}).name || String(v);
+  if(k==='month') return nbrYmLabel(v, true);
+  if(NBR_ENT_MONEY.has(k)) return nbrMoney(v);
+  if(NBR_ENT_DATES.has(k)) return fmtDateSlash(v);
+  return String(v);
+}
+function nbrEntDiff(old, neu){
+  // Money: blank and £0 are the same (the form saves an empty amount as 0).
+  const same = (k, a, b)=> NBR_ENT_MONEY.has(k) ? nbrRound(n0(a))===nbrRound(n0(b)) : String(a==null || a===false ? '' : a).trim()===String(b==null || b===false ? '' : b).trim();
+  return NBR_ENT_LOG_FIELDS.filter(([k])=> !same(k, (old || {})[k], (neu || {})[k])).map(([k, l])=> ({k, l, from: nbrEntShow(k, (old || {})[k]), to: nbrEntShow(k, (neu || {})[k])}));
+}
+// The log entry for a change (nbr/ paths, for nbrWrite), and whether it unticks the check.
+function nbrEntLogPatch(id, changes, src){
+  if(!changes.length) return {};
+  return {[`entryLog/${id}/${nbrKey()}`]: {at:Date.now(), byId:currentUser.id, byName:currentUser.name, src: src || 'edit', changes: changes.map(({l, from, to})=> ({l, from, to}))}};
+}
+function nbrEntUnticks(id, changes){ return changes.length > 0 && !!NBR_CHECKS[id] && currentUser.role!=='management'; }
+function nbrUncheck(ids){ ids = [...new Set(ids || [])].filter(id=> NBR_CHECKS[id]); if(!ids.length) return Promise.resolve(); const u = {}; ids.forEach(id=> u['nbrChecks/'+id] = null); return db.ref().update(u).catch(()=>{}); }
+function nbrSetCheck(id, on){
+  if(currentUser.role!=='management'){ toast('Only Management can tick the accounts check.', 'error'); return Promise.resolve(false); }
+  return db.ref('nbrChecks/'+id).set(on ? {at:Date.now(), byId:currentUser.id, byName:currentUser.name} : null)
+    .catch(err=> toast(/permission/i.test(err.code || err.message) ? "Couldn't save: Management need to publish the latest Firebase rules (database.rules.json)." : 'Could not save: '+err.message, 'error'));
+}
 /* Combined lines: where an NBR has one fee as two or more lines (e.g. a change of lender adds a second, small proc fee)
    and the Bible has one line for the lot, the Bible upload makes them one line, as the Bible: the main line carries the
    Bible's amount and lender and lists the others in "covers"; each other line keeps its link to its NBR case but has
@@ -18468,6 +18518,8 @@ function startNbrListener(){
   if(bootedFromCacheUid) return;
   nbrListening = true; nbrError = '';
   watchNbrSumVersion(true);
+  // Accounts' checks on NBR cases (ticked by Management; kept apart from nbr/ so the rules can say who may tick).
+  db.ref('nbrChecks').on('value', snap=>{ NBR_CHECKS = snap.val() || {}; if(!document.getElementById('page-nbrReg').classList.contains('hidden')) nbrRenderSoon(); }, ()=>{});
   Object.keys(nbrLoaded).forEach(k=>{
     db.ref('nbr/'+k).on('value', snap=>{
       const v = snap.val() || {};
@@ -19118,7 +19170,7 @@ function nbrUncoverPatches(lid, already={}){
   return out;
 }
 function nbrEntryDeletePatches(entryId){
-  const out = {['entries/'+entryId]: null};
+  const out = {['entries/'+entryId]: null, ['entryLog/'+entryId]: null};
   Object.entries(NBR_BIB_ALL).forEach(([lid,l])=>{
     if(!l || l.entry!==entryId) return;
     if(!nbrLineAnyPaid(l)){ out['bible/'+lid] = null; Object.assign(out, nbrUncoverPatches(lid, out)); }
@@ -19128,6 +19180,29 @@ function nbrEntryDeletePatches(entryId){
 }
 
 /* ---- Add / edit a case on an advisor's NBR ---- */
+// The bottom of an NBR case: the accounts check, and every amendment since it was made (loaded when it opens).
+function nbrEntAuditHtml(id, e){
+  const ck = NBR_CHECKS[id], mgr = currentUser.role==='management';
+  return `<div class="nbr-audit">
+    <div class="nbr-audit-chk ${ck ? 'on' : ''}"><label class="nbr-check"><input type="checkbox" id="nfChecked" ${ck ? 'checked' : ''} ${mgr ? '' : 'disabled'}> <b>Checked by Accounts</b></label>
+      <span id="nfCheckedBy">${ck ? `${esc(ck.byName || '')} · ${esc(fmtDateSlash(ck.at))} ${esc(new Date(n0(ck.at)).toTimeString().slice(0,5))}` : mgr ? 'Tick once Accounts have checked everything is right.' : 'Not checked yet. Only Management can tick this.'}</span></div>
+    <div class="nbr-audit-h">Amendments</div>
+    <div id="nfLog" class="nbr-audit-log"><div class="field-hint">Loading…</div></div>
+    <p class="field-hint" style="margin:6px 0 0">Created${e.createdBy ? ' by '+esc(e.createdBy) : ''}${e.createdAt ? ' on '+esc(fmtDateSlash(e.createdAt))+' '+esc(new Date(n0(e.createdAt)).toTimeString().slice(0,5)) : ''}${e.src==='upload' ? ' (from an NBR upload)' : ''}.${ck ? '' : ''} A change by Admin unticks the check so it's checked again.</p>
+  </div>`;
+}
+function nbrEntAuditWire(id){
+  const cb = document.getElementById('nfChecked');
+  if(cb) cb.addEventListener('change', ()=>{ const on = cb.checked; nbrSetCheck(id, on).then(ok=>{ if(ok===false){ cb.checked = !on; return; }
+    const by = document.getElementById('nfCheckedBy'); if(by) by.textContent = on ? `${currentUser.name} · ${fmtDateSlash(Date.now())} ${new Date().toTimeString().slice(0,5)}` : 'Tick once Accounts have checked everything is right.';
+    cb.closest('.nbr-audit-chk').classList.toggle('on', on); }); });
+  db.ref('nbr/entryLog/'+id).once('value').then(snap=>{
+    const el = document.getElementById('nfLog'); if(!el) return;
+    const list = Object.values(snap.val() || {}).filter(x=> x && Array.isArray(x.changes)).sort((a, b)=> n0(b.at) - n0(a.at));
+    el.innerHTML = list.length ? list.map(x=> `<div class="nbr-audit-item"><div class="nbr-audit-when"><b>${esc(fmtDateSlash(x.at))} ${esc(new Date(n0(x.at)).toTimeString().slice(0,5))}</b> · ${esc(x.byName || '')}${x.src==='upload' ? ' · NBR upload' : ''}</div>
+      <ul>${x.changes.map(ch=> `<li><b>${esc(ch.l)}</b>: ${esc(ch.from)} → ${esc(ch.to)}</li>`).join('')}</ul></div>`).join('') : '<div class="field-hint">No amendments since it was made.</div>';
+  }).catch(()=>{ const el = document.getElementById('nfLog'); if(el) el.innerHTML = '<div class="field-hint">Could not load the amendments.</div>'; });
+}
 function openNbrEntry(id, preset={}, after=null){
   const e = id ? (NBR_ENT[id] || {}) : {adv: nbrUI.regAdv || '', month: nbrUI.regMonth || nbrThisYm(), ...preset};
   if(id && !NBR_ENT[id]) return;
@@ -19161,7 +19236,8 @@ function openNbrEntry(id, preset={}, after=null){
       ${nfDate('nfLinkPaid','Accounts: date paid', e.linkPaid)}
     </div>
     ${id ? `<p class="field-hint">${linked ? `This case has ${linked} line${linked===1?'':'s'} in the Bible; changing the amounts here updates them (paid details stay as they are).` : 'This case isn\'t in the Bible.'}</p>
-      ${linked ? '' : `<label class="nbr-check"><input type="checkbox" id="nfToBible"> Add it to the Bible now</label>`}`
+      ${linked ? '' : `<label class="nbr-check"><input type="checkbox" id="nfToBible"> Add it to the Bible now</label>`}
+      ${nbrEntAuditHtml(id, e)}`
     : `<label class="nbr-check"><input type="checkbox" id="nfToBible" checked> Add it to the Bible too (one line for each fee)</label>`}`;
   openNbrForm({title: id ? 'Edit case' : 'Add a case to the NBR', body, saveLabel: id ? 'Save' : 'Add case',
     onSave: ()=>{
@@ -19184,10 +19260,14 @@ function openNbrEntry(id, preset={}, after=null){
       // A new case is linked to a line the Bible already has for it (e.g. from a Bible upload), as an NBR upload does, not added twice.
       const reuse = toBible && !linked ? nbrBibleReuser(data.adv)(data) : null;
       const updates = {['entries/'+key]: data, ...(toBible ? nbrLinePatches(key, data, reuse ? {reuse} : {}) : {})};
+      // Changes to a case: in its amendments log, and a change by Admin unticks the accounts check.
+      const changes = old ? nbrEntDiff(old, data) : [], untick = id && nbrEntUnticks(id, changes);
+      if(id) Object.assign(updates, nbrEntLogPatch(id, changes, 'edit'));
       nbrUI.regAdv = data.adv; nbrUI.regMonth = data.month; nbrUI.regYear = +data.month.slice(0,4);
-      return nbrWrite(updates).then(()=>{ toast(id ? 'Case saved.' : 'Case added'+(toBible ? ' (and to the Bible).' : '.'), 'success'); if(after) return after(key, data); });
+      return nbrWrite(updates).then(()=> untick ? nbrUncheck([id]) : null).then(()=>{ toast(id ? (untick ? 'Case saved. It was checked by Accounts, so it needs checking again.' : 'Case saved.') : 'Case added'+(toBible ? ' (and to the Bible).' : '.'), 'success'); if(after) return after(key, data); });
     },
     onDelete: id ? ()=> nbrWrite(nbrEntryDeletePatches(id)).then(()=> toast('Case deleted. Any Bible lines already paid were kept.', 'success')) : null});
+  if(id) nbrEntAuditWire(id);
   // Ticking "No fee" clears the mums fee and greys it out.
   const nf = document.getElementById('nfNoFee'), mf = document.getElementById('nfMums');
   if(nf && mf){ const sync = ()=>{ mf.disabled = nf.checked; if(nf.checked) mf.value = ''; mf.closest('.field') && mf.closest('.field').classList.toggle('nbr-off', nf.checked); }; nf.addEventListener('change', sync); sync(); }
@@ -20236,11 +20316,13 @@ function renderNbrReg(){
   // Newest week first, so the current week is at the top (weeks keep their numbers).
   const thisWeek = ym===nbrThisYm() ? nbrWeekFor(nbrToday(), ym) : '';
   const inBible = new Set(Object.values(NBR_BIB_ALL).filter(l=> l && l.entry).map(l=> l.entry));
-  const head = `<tr><th>Client - new business</th><th>Lender / insurer</th>${NBR_CATS.map(([,l])=> `<th class="num">${l.replace(' refs','')}</th>`).join('')}<th class="num">Total</th><th>Sols name</th><th>Val name</th><th>App sub</th><th>Switch date</th><th>Lead provider</th><th>Type of sale</th><th>Notes</th><th class="num">£ link</th><th>Sent</th><th>Paid</th></tr>`;
-  const rowHtml = e=> `<tr class="nbr-click" data-nbr-ent="${esc(e.id)}"><td><b>${esc(e.client||'')}</b>${e.noFee ? ' <span class="nbr-tag nbr-tag-nofee" title="No fee to be charged for client">No fee</span>' : ''}${inBible.has(e.id) ? ' <span class="nbr-tag" title="In the Bible">Bible</span>' : ''}</td><td>${esc(e.lender||'')}</td>${NBR_CATS.map(([k])=> `<td class="num">${nbrMoneyCell(e[k])}</td>`).join('')}<td class="num b">${nbrMoneyCell(nbrEntTotal(e))}</td><td>${esc(e.solsName||'')}</td><td>${esc(e.valName||'')}</td><td>${e.appSub ? fmtDateSlash(e.appSub) : ''}</td><td>${e.switchDate ? fmtDateSlash(e.switchDate) : ''}</td><td>${esc(e.leadProvider||'')}</td><td>${esc(e.saleType||'')}</td><td class="nbr-notes">${esc(e.notes||'')}</td><td class="num">${nbrMoneyCell(e.linkToSend)}</td><td>${e.linkSent ? fmtDateSlash(e.linkSent) : ''}</td><td>${e.linkPaid ? fmtDateSlash(e.linkPaid) : ''}</td></tr>`;
-  const totRow = (label, rows, cls)=>{ const t = nbrSum(rows.map(e=> ({...e, total: nbrEntTotal(e)}))); return `<tr class="${cls}"><td>${label}</td><td></td>${NBR_CATS.map(([k])=> `<td class="num">${nbrMoneyCell(t[k])}</td>`).join('')}<td class="num b">${nbrMoneyCell(t.total)}</td><td colspan="11"></td></tr>`; };
+  const head = `<tr><th>Client - new business</th><th>Lender / insurer</th>${NBR_CATS.map(([,l])=> `<th class="num">${l.replace(' refs','')}</th>`).join('')}<th class="num">Total</th><th>Sols name</th><th>Val name</th><th>App sub</th><th>Switch date</th><th>Lead provider</th><th>Type of sale</th><th>Notes</th><th class="num">£ link</th><th>Sent</th><th>Paid</th><th class="nbr-chk-h" title="Checked by Accounts (Management tick it)">Checked</th></tr>`;
+  const mgr = currentUser.role==='management';
+  const chkCell = e=>{ const ck = NBR_CHECKS[e.id]; return `<td class="nbr-chk"><input type="checkbox" data-nbr-chk="${esc(e.id)}" ${ck ? 'checked' : ''} ${mgr ? '' : 'disabled'} aria-label="Checked by Accounts" title="${ck ? esc(`Checked by ${ck.byName || ''} on ${fmtDateSlash(ck.at)}`) : mgr ? 'Tick once Accounts have checked this case' : 'Only Management can tick this'}"></td>`; };
+  const rowHtml = e=> `<tr class="nbr-click ${NBR_CHECKS[e.id] ? 'nbr-checked' : ''}" data-nbr-ent="${esc(e.id)}"><td><b>${esc(e.client||'')}</b>${e.noFee ? ' <span class="nbr-tag nbr-tag-nofee" title="No fee to be charged for client">No fee</span>' : ''}${inBible.has(e.id) ? ' <span class="nbr-tag" title="In the Bible">Bible</span>' : ''}</td><td>${esc(e.lender||'')}</td>${NBR_CATS.map(([k])=> `<td class="num">${nbrMoneyCell(e[k])}</td>`).join('')}<td class="num b">${nbrMoneyCell(nbrEntTotal(e))}</td><td>${esc(e.solsName||'')}</td><td>${esc(e.valName||'')}</td><td>${e.appSub ? fmtDateSlash(e.appSub) : ''}</td><td>${e.switchDate ? fmtDateSlash(e.switchDate) : ''}</td><td>${esc(e.leadProvider||'')}</td><td>${esc(e.saleType||'')}</td><td class="nbr-notes">${esc(e.notes||'')}</td><td class="num">${nbrMoneyCell(e.linkToSend)}</td><td>${e.linkSent ? fmtDateSlash(e.linkSent) : ''}</td><td>${e.linkPaid ? fmtDateSlash(e.linkPaid) : ''}</td>${chkCell(e)}</tr>`;
+  const totRow = (label, rows, cls)=>{ const t = nbrSum(rows.map(e=> ({...e, total: nbrEntTotal(e)}))); return `<tr class="${cls}"><td>${label}</td><td></td>${NBR_CATS.map(([k])=> `<td class="num">${nbrMoneyCell(t[k])}</td>`).join('')}<td class="num b">${nbrMoneyCell(t.total)}</td><td colspan="12"></td></tr>`; };
   const monthHtml = ents.length ? `<div class="nml-table-wrap"><table class="nml-table nbr-table nbr-reg-table"><thead>${head}</thead><tbody>
-      ${weeks.map((g,i)=> ({g, n:i+1})).reverse().map(({g,n})=> `<tr class="nbr-group nbr-wk ${a && a.office==='C' ? 'nbr-com' : ''} ${g.week===thisWeek ? 'nbr-this-week' : ''}"><td colspan="19">Week ${n}${g.week ? ' · w/e '+esc(fmtDate(g.week)) : ''}${g.week===thisWeek ? ' <span class="nbr-tag">This week</span>' : ''}</td></tr>${g.rows.map(rowHtml).join('')}${totRow(`Week ${n} totals`, g.rows, 'nbr-tot')}`).join('')}
+      ${weeks.map((g,i)=> ({g, n:i+1})).reverse().map(({g,n})=> `<tr class="nbr-group nbr-wk ${a && a.office==='C' ? 'nbr-com' : ''} ${g.week===thisWeek ? 'nbr-this-week' : ''}"><td colspan="20">Week ${n}${g.week ? ' · w/e '+esc(fmtDate(g.week)) : ''}${g.week===thisWeek ? ' <span class="nbr-tag">This week</span>' : ''}</td></tr>${g.rows.map(rowHtml).join('')}${totRow(`Week ${n} totals`, g.rows, 'nbr-tot')}`).join('')}
       ${totRow(`${NBR_MONTHS_LONG[+ym.slice(5,7)-1]} total`, ents, 'nbr-grand')}
     </tbody></table></div>` : `<div class="nml-empty">No cases in ${esc(nbrYmLabel(ym, true))} yet.</div>`;
   // No NBR for this advisor and year: show the month from the Bible, one row per client, laid out like the NBR.
@@ -20305,6 +20387,10 @@ function renderNbrReg(){
   document.getElementById('nbrAddNpw').addEventListener('click', ()=> openNbrNpw(null));
   // The month's column headings stay in view while scrolling down the cases.
   el.querySelectorAll('.nbr-reg-table').forEach(t=> stickyHead(t.parentElement));
+  // The accounts check: Management tick it once Accounts have checked the case (the row goes green).
+  el.querySelectorAll('[data-nbr-chk]').forEach(cb=> cb.addEventListener('click', e=>{ e.stopPropagation();
+    const id = cb.dataset.nbrChk, on = cb.checked;
+    nbrSetCheck(id, on).then(ok=>{ if(ok===false) cb.checked = !on; else { const tr = cb.closest('tr'); if(tr) tr.classList.toggle('nbr-checked', on); } }); }));
 }
 
 /* ============================== BIBLE ============================== */
@@ -22302,10 +22388,12 @@ function nbrNbrUploadPatches(it, toBible, made){
     updates['entries/'+id] = data;
     if(toBible) nbrMergePatch(updates, withAdv(()=> nbrLinePatches(id, data, {reuse: reuser(data)})));
   });
-  let updated = 0;
+  let updated = 0; const uncheck = [];
   if(addOnly && (sync || it.updChanged)) D.changed.forEach(({i, id})=>{
     const cur = NBR_ENT[id] || {}, data = {...cur, ...p.entries[i], adv, updatedAt:now, updatedBy:by};
     updates['entries/'+id] = data; updated++;
+    // In the case's amendments log; Admin's upload unticks the accounts check.
+    const changes = nbrEntDiff(cur, data); Object.assign(updates, nbrEntLogPatch(id, changes, 'upload')); if(nbrEntUnticks(id, changes)) uncheck.push(id);
     if(toBible) nbrMergePatch(updates, withAdv(()=> nbrLinePatches(id, data, {reuse: reuser(data)})));
   });
   // A product transfer's fee line follows the NBR's Type of sale: BTL PT or Prod Tfr (a Bible upload can't tell them apart).
@@ -22330,7 +22418,7 @@ function nbrNbrUploadPatches(it, toBible, made){
     : addOnly
     ? `added ${pl(toAdd.length, 'new case')}${npwAdd.length ? ` and ${pl(npwAdd.length, 'NPW')}` : ''} for ${who}${toBible && toAdd.length ? ' (and to the Bible)' : ''}${updated ? `; updated ${pl(updated, 'case')}` : ''}${D.same.length ? `; ${D.same.length} already here, left as they are` : ''}${D.changed.length && !updated ? `; ${D.changed.length} with different figures left as they are` : ''}.`
     : `imported ${pl(p.entries.length, 'case')} and ${pl(p.npw.length, 'NPW')} for ${who}.`;
-  return {updates, msg, adv, months};
+  return {updates, msg, adv, months, uncheck};
 }
 // Which advisor a Bible "Adv" code most likely is, from the names: the first name ("Tara", "SAM"), the initials
 // ("SJ" = Sam Jones), the start of the first name and the surname's initial ("TaB"), or an initial and the surname ("TBloom").
@@ -22899,7 +22987,7 @@ function nbrRunUpload(){
       const r = up.kind==='nbr' ? nbrNbrUploadPatches(it, up.toBible, made) : up.kind==='bc' ? nbrBcUploadPatches(it, up.toBible) : up.kind==='wills' ? nbrWillsUploadPatches(it)
         : it.mode==='fill' ? nbrBibleFillPatches(it) : nbrBibleUploadPatches(it);
       if(up.kind==='bc'){ nbrUI.bcOffice = r.office; nbrUI.bcYear = r.year; nbrUI.bcMonth = null; }
-      return nbrWriteChunks(r.updates, it)
+      return nbrWriteChunks(r.updates, it).then(()=> r.uncheck ? nbrUncheck(r.uncheck) : null)
         .then(()=>{ it.state = 'done'; it.msg = r.msg.charAt(0).toUpperCase() + r.msg.slice(1); ok++; if(r.adv) last = r; })
         .catch(err=>{ it.state = 'error'; it.error = 'Stopped part-way: '+err.message+'. Upload this file again to finish'+(it.mode==='fill' ? ' (keep "Match to the Excel Bible" selected).' : ' (tick "Replace").'); });
     });

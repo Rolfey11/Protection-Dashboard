@@ -137,6 +137,13 @@
       }
     },
 
+    "nbrChecks": {
+      ".read": "auth != null && root.child('members').child(auth.uid).exists() && (root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management' || root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'admin')",
+      "$entryId": {
+        ".write": "(auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management') || (auth != null && root.child('members').child(auth.uid).exists() && (root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management' || root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'admin') && !newData.exists())",
+        ".validate": "newData.hasChildren(['at', 'byId'])"
+      }
+    },
     "nbrBoard": {
       ".read": "auth != null && root.child('members').child(auth.uid).exists() && root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() !== 'wills'",
       ".write": "auth != null && root.child('members').child(auth.uid).exists() && (root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'management' || root.child('users').child(root.child('members').child(auth.uid).val()).child('role').val() === 'admin')"

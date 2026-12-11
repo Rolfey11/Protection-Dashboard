@@ -8792,6 +8792,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-11d', date:'2026-12-11', items:[ {text:"🌱 <b>Nurture: AIP dates</b>. An AIP that's about to expire now says <b>Expires in … days</b>, and one that has expired says <b>Expired … days ago</b> (counted from the expiry date). Saving AIP dates now checks for a mistyped year: an expiry before the AIP, a future AIP date, or dates already long past.", roles:['management','admin']} ]},
   {id:'2026-12-11c', date:'2026-12-11', items:[ {text:"🌱 <b>Nurture pots</b>: the board is now New Enquiries, Appointments and Nurture. <b>With Adviser</b> and <b>Submitted</b> are buttons above it (next to Not proceeding) that list those cases.", roles:['management','admin']},
     {text:"🌱 <b>Today</b> and its <b>Week</b> view now show Nurture work only. Retention calls are worked in <b>Retention</b>.", roles:['management','admin']} ]},
   {id:'2026-12-11b', date:'2026-12-11', items:[ {text:"📅 <b>Nurture & Retention: Week view</b>. On <b>Today</b>, switch to <b>Week</b> to see the next 5 working days, day by day: appointments, reminders, the next chase on each new enquiry, AIP check-ins and actions. Use ‹ › to look further ahead.", roles:['management','admin']} ]},
@@ -17341,10 +17342,14 @@ function nurTasks(c){
   } else if(nurNeedsBooking(c)) out.push({k:'book', icon:'alert', label:'Nothing booked: agree the next step and book it', due:today});
   const aip = nurAipNext(c);
   if(aip && aip.date <= today) out.push({k:'aip', icon:'check', label:`AIP check-in ${aip.n+1} of 3 (day ${NUR_AIP_DAYS[aip.n]} after the AIP)`, due:aip.date});
-  if(c.aipExpiry && !c.aipExpiryDone){ const warn = nurAddDays(c.aipExpiry, -14); if(warn <= today) out.push({k:'aipexp', icon:'alert', label:`AIP ${c.aipExpiry < today ? 'expired' : 'expires'} ${fmtDateSlash(c.aipExpiry)}: agree the next action with the adviser`, due:warn}); }
+  // AIP expiry: comes up 14 days before; it's only overdue once the expiry date itself has passed, counted from that date.
+  if(c.aipExpiry && !c.aipExpiryDone){ const x = c.aipExpiry, warn = nurAddDays(x, -14);
+    if(warn <= today){ const n = Math.round((toDate(x+'T12:00:00') - toDate(today+'T12:00:00')) / 864e5);
+      out.push({k:'aipexp', icon:'alert', label:`AIP ${x < today ? 'expired' : 'expires'} ${fmtDateSlash(x)}: agree the next action with the adviser`, due: x < today ? x : today, overFixed: x < today,
+        whenText: n < 0 ? `Expired ${-n} day${n===-1 ? '' : 's'} ago` : n===0 ? 'Expires today' : `Expires in ${n} day${n===1 ? '' : 's'}`}); } }
   Object.entries(c.actions||{}).forEach(([aid, a])=>{ if(a && !a.done && a.owner!=='adviser' && a.due && a.due <= today) out.push({k:'action', aid, icon:'note', label:`Action: ${a.text}`, due:a.due}); });
   if(c.smsUnread) out.push({k:'sms', icon:'message', label:'Text reply from the client', due:today});
-  out.forEach(t=> t.over = t.due < today || (t.k==='appointment' || t.k==='reminder' ? callDueAt(c.followUpDate, c.followUpTime).getTime() <= Date.now() : false));
+  out.forEach(t=> t.over = t.overFixed!=null ? t.overFixed : t.due < today || (t.k==='appointment' || t.k==='reminder' ? callDueAt(c.followUpDate, c.followUpTime).getTime() <= Date.now() : false));
   return out;
 }
 
@@ -17479,7 +17484,7 @@ function nurTaskRow(c, t){
     <div class="nur-task-main"><div class="nur-task-top"><b>${esc(nurName(c))}</b><span class="nur-chip">${esc(nurStage(c)[1])}</span>${c.type ? `<span class="nur-chip soft">${esc(c.type)}</span>` : ''}</div>
       <div class="nur-task-what">${esc(t.label)}</div>
       <div class="nur-task-meta">${[c.adminName ? 'Admin: '+esc(c.adminName) : 'Not allocated', c.advisorName ? 'Adviser: '+esc(c.advisorName) : '', nurChasing(c) ? `${n0(c.chaseN)} of 5 chases done` : ''].filter(Boolean).join(' · ')}</div></div>
-    <div class="nur-task-side"><span class="nur-when ${t.over ? 'bad' : ''}">${esc(t.over && t.due < todayISO() ? overdueText(t.due, t.time || '') : when)}</span>
+    <div class="nur-task-side"><span class="nur-when ${t.over ? 'bad' : ''}">${esc(t.whenText || (t.over && t.due < todayISO() ? overdueText(t.due, t.time || '') : when))}</span>
       ${ph ? `<a class="btn btn-secondary btn-sm" href="${esc(telHref(ph))}" data-stop="1">${ico('phone')} Call</a>` : ''}</div>
   </div>`;
 }
@@ -17495,7 +17500,7 @@ function nurAhead(c, from, to){
   if(c.followUpDate){ const rem = fuKind(c)==='reminder', passed = callDueAt(c.followUpDate, c.followUpTime).getTime() <= Date.now();
     add(isoDay(c.followUpDate), {k:fuKind(c), icon: rem ? 'clock' : 'calendar', time:c.followUpTime, label: rem ? 'Reminder' : (APPT_TYPES[c.apptType] || 'Appointment') + (c.apptWithName ? ' with '+c.apptWithName : ''), sub: rem ? (c.followUpNote || '') : '', passed}); }
   const aip = nurAipNext(c); if(aip) add(aip.date, {k:'aip', icon:'check', label:`AIP check-in ${aip.n+1} of 3`});
-  if(c.aipExpiry && !c.aipExpiryDone) add(c.aipExpiry, {k:'aipexp', icon:'alert', label:'AIP expires', keepDate:true});
+  if(c.aipExpiry && !c.aipExpiryDone) add(c.aipExpiry, {k:'aipexp', icon:'alert', label: c.aipExpiry < today ? 'AIP expired '+fmtDateSlash(c.aipExpiry) : 'AIP expires'});
   Object.values(c.actions || {}).forEach(a=>{ if(a && !a.done && a.owner!=='adviser' && a.due) add(a.due, {k:'action', icon:'note', label:'Action', sub:a.text}); });
   return out;
 }
@@ -18029,7 +18034,15 @@ function nurWire(c){
     nurUpdate(id, {[`docs/${k}`]: b.checked ? {at:Date.now(), byName:currentUser.name} : null}, [{type:'other', text:`${l}: ${b.checked ? 'done' : 'not done after all'}`}]).catch(fail());
   }));
   on('nurAipSave', function(){
-    const d = document.getElementById('nurAipDate').value, x = document.getElementById('nurAipExp').value;
+    const d = document.getElementById('nurAipDate').value, x = document.getElementById('nurAipExp').value, today = todayISO();
+    // Catch a mistyped year before it fills Today with old dates.
+    const bad = (el, msg)=>{ document.getElementById(el).classList.add('missing'); toast(msg, 'error'); };
+    if(x && !d) return bad('nurAipDate', 'Add the date the AIP was done too.');
+    if(d && d > today) return bad('nurAipDate', "The AIP date can't be in the future. Is the year right?");
+    if(x && x <= d) return bad('nurAipExp', 'The expiry date is before the AIP date. Is the year right?');
+    if(d && d < nurAddDays(today, -365) && !confirm(`The AIP date ${fmtDateSlash(d)} is over a year ago. Is the year right? Press OK to save it anyway.`)) return;
+    if(x && x < today && !confirm(`The expiry date ${fmtDateSlash(x)} has already passed, so this AIP has expired. Is the year right? Press OK to save it anyway.`)) return;
+    if(x && x > nurAddDays(d, 366) && !confirm(`The expiry date ${fmtDateSlash(x)} is over a year after the AIP. Is the year right? Press OK to save it anyway.`)) return;
     this.disabled = true;
     nurUpdate(id, {aipDate:d || null, aipExpiry:x || null, ...(d!==(c.aipDate || '') ? {aipChecks:0} : {}), ...(x!==(c.aipExpiry || '') ? {aipExpiryDone:null} : {})}, [{type:'other', text: d ? `AIP done ${fmtDateSlash(d)}${x ? ', expires '+fmtDateSlash(x) : ''}` : 'AIP dates cleared'}])
       .then(()=> toast(d ? 'AIP saved: check-ins come up on Today.' : 'AIP cleared.', 'success')).catch(fail(this));

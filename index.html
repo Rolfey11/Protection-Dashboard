@@ -1406,6 +1406,31 @@ body:not(.mode-com) .com-only{display:none !important;}
 .nur-msg.out{align-self:flex-end; background:var(--brand-tint);}
 .nur-msg small{display:block; color:var(--text-faint); font-size:11px; margin-top:3px;}
 .nur-setup-h{font-size:14px; margin:16px 0 6px;}
+.nur-head-tools{display:flex; flex-direction:column; align-items:flex-end; gap:8px;}
+.nur-wk-nav{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.nur-spacer{flex:1;}
+.nur-week{display:grid; grid-template-columns:repeat(var(--cols), minmax(0,1fr)); gap:10px; align-items:start;}
+@media (max-width:1000px){ .nur-week{grid-template-columns:1fr;} }
+.nur-wk-day{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px; min-width:0;}
+.nur-wk-day.today{border-color:var(--brand); box-shadow:0 0 0 2px var(--brand-tint);}
+.nur-wk-day.past{opacity:.6;}
+.nur-wk-head{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:13px; margin-bottom:8px;}
+.nur-wk-n{margin-left:auto; font-size:12px; color:var(--text-muted); font-weight:600;}
+.nur-wk-list{display:flex; flex-direction:column; gap:6px;}
+.nur-wk-item{display:flex; gap:8px; text-align:left; width:100%; border:1px solid var(--border); border-left:3px solid var(--brand); background:var(--bg); border-radius:9px; padding:7px 8px; font:inherit; color:var(--text); cursor:pointer;}
+.nur-wk-item:hover{border-color:var(--brand);}
+.nur-wk-item.k-appointment{border-left-color:var(--amber);}
+.nur-wk-item.k-chase{border-left-color:var(--blue);}
+.nur-wk-item.k-aip, .nur-wk-item.k-aipexp{border-left-color:var(--violet);}
+.nur-wk-item.over{border-left-color:var(--red); background:var(--red-bg);}
+.nur-wk-t{display:flex; flex-direction:column; align-items:center; gap:2px; font-size:11px; font-weight:600; color:var(--text-muted); min-width:34px;}
+.nur-wk-t .ico{width:14px; height:14px;}
+.nur-wk-main{display:flex; flex-direction:column; min-width:0; font-size:12.5px;}
+.nur-wk-main b{font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.nur-wk-main small{color:var(--text-faint); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.nur-wk-empty{font-size:12px; color:var(--text-faint); padding:6px 2px;}
+.nur-wk-ret{margin-top:8px; width:100%; display:flex; align-items:center; gap:6px; justify-content:center; border:1px dashed var(--border-2); background:none; border-radius:9px; padding:6px; font:inherit; font-size:12px; color:var(--text-muted); cursor:pointer;}
+.nur-wk-ret .ico{width:14px; height:14px;}
 .nur-pots .pot-head-title small{font-size:11px; color:var(--text-faint); font-weight:500;}
 .com-cat{display:inline-block; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--teal-bg); color:var(--teal); white-space:nowrap;}
 .com-done{font-weight:700; color:var(--green);}
@@ -8765,6 +8790,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-11b', date:'2026-12-11', items:[ {text:"📅 <b>Nurture & Retention: Week view</b>. On <b>Today</b>, switch to <b>Week</b> to see the next 5 working days, day by day: appointments, reminders, the next chase on each new enquiry, AIP check-ins, actions and how many retention calls are due. Use ‹ › to look further ahead.", roles:['management','admin']} ]},
   {id:'2026-12-11a', date:'2026-12-11', items:[ {text:"🌱 <b>Nurture &amp; Retention</b> replaces Send in Blue. <b>Today</b> lists what's due from the Admin SLA: new enquiries not called yet, the Day 1, 2, 4, 6 and 10 chases, reminders and appointments, AIP check-ins, actions, text replies and retention calls. <b>Nurture</b> has the pots (New Enquiries, Appointments, Nurture, With Adviser, Submitted) with <b>Update case</b> on each enquiry; <b>Retention</b> is the Send in Blue cases as before.", roles:['management','admin']},
     {text:"🔁 <b>Send in Blue is now Retention</b>, under <b>Nurture &amp; Retention</b> in the menu. Everything in it works as before.", roles:['mapa']} ]},
   {id:'2026-12-10n', date:'2026-12-10', items:[ {text:"📒 <b>Bible: newest first</b>: All lines now shows the newest at the top (the latest month, then the latest app date), oldest at the bottom.", roles:['management','admin']} ]},
@@ -17240,7 +17266,7 @@ const NUR_DOCS = [['idd','IDD issued'],['links','Appointment & fact-find links s
 const NUR_LOST = ['Unable to contact (no response by Day 10)','Not ready / not proceeding','Went direct to the lender','Went to another broker','Not eligible / criteria','Duplicate enquiry','Other'];
 const NUR_SALE = {'Purchase · first-time buyer':'Pur','Purchase · home mover':'Pur','Remortgage':'Remo','Product transfer':'Prod.Trans','Buy to let purchase':'BTL Pur','Buy to let remortgage':'BTL Remo','Further advance':'F/ADV','Protection only':'Protection','Equity release':'E.R'};
 let NUR = {}, NUR_INBOX = {}, NUR_KEY = '', nurListening = false, nurLoaded = false, nurOpenId = null, nurAct = null, nurEditOpen = false;
-const nurState = {who:null, search:'', type:'', adv:'', lost:false};
+const nurState = {who:null, search:'', type:'', adv:'', lost:false, view:(()=>{ try{ return localStorage.getItem('plt_nurView')==='week' ? 'week' : 'day'; }catch(e){ return 'day'; } })(), weekOff:0};
 function nurAccess(){ return !!currentUser && (currentUser.role==='admin' || currentUser.role==='management'); }
 function nurSyncAccess(){
   const ok = nurAccess();
@@ -17446,7 +17472,8 @@ function openNurNew(pre={}, inboxIt=null){
     const u = {['nurture/cases/'+ref.key]: {...Object.fromEntries(Object.entries(d).filter(([, x])=> x!=='')), stage:'new', chaseN:0, createdAt: inboxIt && inboxIt.at ? Math.min(inboxIt.at, now) : now, createdById:currentUser.id, createdByName:currentUser.name, audit}};
     if(inboxIt) u[`nurture/inbox/${inboxIt.k}/${inboxIt.id}`] = null;
     if(d.adminId && d.adminId!==currentUser.id) u['notifications/'+db.ref('notifications').push().key] = {leadId:null, leadName:d.clientName, toUserId:d.adminId, toRole:null, kind:'nurNew', nurCaseId:ref.key, byId:currentUser.id, message:`New enquiry allocated to you: ${d.clientName} (${d.type})`, at:now, readBy:{}};
-    return db.ref().update(u).then(()=>{ toast('Enquiry created. It\'s in New Enquiries and on Today.', 'success'); setTimeout(()=> openNurCase(ref.key), 120); });
+    return db.ref().update(u).then(()=>{ toast('Enquiry created. It\'s in New Enquiries and on Today.', 'success'); setTimeout(()=> openNurCase(ref.key), 120); })
+      .catch(err=>{ throw /permission/i.test(err.code || err.message) ? new Error("the database isn't set up for Nurture yet. Management need to publish the latest Firebase rules (database.rules.json), then refresh.") : err; });
   }});
 }
 
@@ -17464,6 +17491,63 @@ function nurTaskRow(c, t){
     <div class="nur-task-side"><span class="nur-when ${t.over ? 'bad' : ''}">${esc(t.over && t.due < todayISO() ? overdueText(t.due, t.time || '') : when)}</span>
       ${ph ? `<a class="btn btn-secondary btn-sm" href="${esc(telHref(ph))}" data-stop="1">${ico('phone')} Call</a>` : ''}</div>
   </div>`;
+}
+/* ---- The week view: what's coming up on the next 5 working days from today (‹ › move 5 working
+   days at a time; a weekend day shows only when something's booked on it, a bank holiday always).
+   Today's column also has anything overdue. A chase shows on the day
+   its next step is due; Retention calls on the day each client is next due a call (2 weeks
+   after the last try). */
+function nurAhead(c, from, to){
+  const out = [], today = todayISO(); if(!nurOpen(c)) return out;
+  const add = (date, o)=>{ if(!date) return; const d = date < today ? today : date; if(d >= from && d <= to) out.push({date: d, over: date < today, ...o}); };
+  const step = nurChaseStep(c);
+  if(step) add(nurChaseDue(c), {k:'chase', icon:'phone', label:`Day ${step.day} chase`, sub:step.what});
+  if(c.followUpDate){ const rem = fuKind(c)==='reminder', passed = callDueAt(c.followUpDate, c.followUpTime).getTime() <= Date.now();
+    add(isoDay(c.followUpDate), {k:fuKind(c), icon: rem ? 'clock' : 'calendar', time:c.followUpTime, label: rem ? 'Reminder' : (APPT_TYPES[c.apptType] || 'Appointment') + (c.apptWithName ? ' with '+c.apptWithName : ''), sub: rem ? (c.followUpNote || '') : '', passed}); }
+  const aip = nurAipNext(c); if(aip) add(aip.date, {k:'aip', icon:'check', label:`AIP check-in ${aip.n+1} of 3`});
+  if(c.aipExpiry && !c.aipExpiryDone) add(c.aipExpiry, {k:'aipexp', icon:'alert', label:'AIP expires', keepDate:true});
+  Object.values(c.actions || {}).forEach(a=>{ if(a && !a.done && a.owner!=='adviser' && a.due) add(a.due, {k:'action', icon:'note', label:'Action', sub:a.text}); });
+  return out;
+}
+function nurWeekHtml(mine, ret){
+  const today = todayISO(), cur = toDate(today); cur.setHours(12, 0, 0, 0);
+  // Skip the blocks before this one, then take the next 5 working days (and the days off in between).
+  for(let skip = nurState.weekOff*5; skip > 0;){ cur.setDate(cur.getDate()+1); if(nurWork(cur)) skip--; }
+  if(nurState.weekOff) while(!nurWork(cur)) cur.setDate(cur.getDate()+1);
+  const days = []; for(let n = 0; n < 5;){ days.push(isoDay(cur)); if(nurWork(cur)) n++; cur.setDate(cur.getDate()+1); }
+  const from = days[0], to = days[days.length-1], by = Object.fromEntries(days.map(d=> [d, []]));
+  mine.forEach(c=> nurAhead(c, from, to).forEach(t=> by[t.date].push({c, t})));
+  // Retention: each client's next call (now, if it's been 2 weeks or they've not been tried).
+  const retBy = Object.fromEntries(days.map(d=> [d, []]));
+  if(sibLoaded) sibCases().filter(c=> !c.retentionKey && !c.doNotContact && c.month && sibMonthsAway(c.month) <= 6 && sibMonthsAway(c.month) >= 0).forEach(c=>{
+    const tries = Object.values(c.audit || {}).filter(a=> a && ['call','email','text','appointment'].includes(a.type));
+    const last = Math.max(0, n0(c.lastContact), ...tries.map(a=> n0(a.at)));
+    let d = last ? isoDay(new Date(last + 14*864e5)) : today; if(d < today) d = today;
+    if(c.snoozeUntil && c.snoozeUntil > d) d = c.snoozeUntil;
+    if(retBy[d]) retBy[d].push(c);
+  });
+  const shown = days.filter(d=> nurWork(toDate(d+'T12:00:00')) || HOL_BH.has(d) || by[d].length || d===today);
+  const order = {appointment:0, reminder:1, chase:2, aip:3, aipexp:4, action:5};
+  const col = d=>{
+    const items = by[d].sort((a, b)=> (b.t.over - a.t.over) || String(a.t.time || '99').localeCompare(String(b.t.time || '99')) || order[a.t.k] - order[b.t.k]);
+    const rets = retBy[d] || [], bh = HOL_BH.has(d), wk = new Date(d+'T12:00:00');
+    return `<div class="nur-wk-day ${d===today ? 'today' : ''} ${d < today ? 'past' : ''}" data-day="${d}">
+      <div class="nur-wk-head"><b>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][wk.getDay()]} ${wk.getDate()} ${NBR_MONTHS[wk.getMonth()]}</b>${d===today ? '<span class="nur-chip">Today</span>' : ''}${bh ? '<span class="nur-chip soft">Bank holiday</span>' : ''}<span class="nur-wk-n">${items.length}</span></div>
+      <div class="nur-wk-list">${items.length ? items.map(({c, t})=> `<button type="button" class="nur-wk-item ${t.over || t.passed ? 'over' : ''} k-${t.k}" data-nur-open="${esc(c.id)}" ${d===today ? 'data-nur-task="1"' : ''}>
+          <span class="nur-wk-t">${ico(t.icon)}${t.time ? esc(t.time) : ''}</span><span class="nur-wk-main"><b>${esc(nurName(c))}</b><span>${esc(t.label)}${t.over ? ' · overdue' : ''}</span>${t.sub ? `<small>${esc(t.sub)}</small>` : ''}</span></button>`).join('')
+        : `<div class="nur-wk-empty">${d < today ? '' : 'Nothing booked'}</div>`}
+      ${rets.length ? `<button type="button" class="nur-wk-ret" data-nur-retday="${d}" title="${esc(rets.slice(0, 12).map(c=> c.mailingName).join(', '))}${rets.length > 12 ? '…' : ''}">${ico('users')} ${rets.length} retention call${rets.length===1 ? '' : 's'}</button>` : ''}</div></div>`;
+  };
+  const total = shown.reduce((n, d)=> n + by[d].length, 0);
+  return `<section class="nur-sec">
+    <div class="nur-wk-nav"><h2 class="nur-h" style="margin:0">${ico('calendar')} ${nurState.weekOff===0 ? 'The next 5 working days' : esc(fmtDate(from))+' to '+esc(fmtDate(to))} <span class="nur-count">${total}</span></h2>
+      <span class="nur-spacer"></span>
+      <button type="button" class="btn btn-secondary btn-sm" data-nur-wk="-1" ${nurState.weekOff===0 ? 'disabled' : ''} aria-label="The 5 working days before">‹</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-nur-wk="0" ${nurState.weekOff===0 ? 'disabled' : ''}>From today</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-nur-wk="1" aria-label="The next 5 working days after">›</button></div>
+    <p class="nml-note" style="margin-top:4px">Appointments, reminders, the next chase on each new enquiry, AIP check-ins and actions, day by day. Anything overdue is in today's column. Click one to open the case.</p>
+    <div class="nur-week" style="--cols:${shown.length}">${shown.map(col).join('')}</div>
+  </section>`;
 }
 function renderNurToday(){
   const el = document.getElementById('nurTodayBody'); if(!el || !currentUser) return;
@@ -17505,15 +17589,19 @@ function renderNurToday(){
   el.innerHTML = `
     <div class="nur-today-head">
       <div class="stat-grid nur-stats">${statCard(rows.filter(r=> r.t.over).length, 'Overdue', 'bad')}${statCard(rows.length, 'To do today')}${statCard(mine.filter(c=> nurOpen(c) && (c.stage||'new')==='new').length, 'New enquiries open')}${statCard(enq.length, 'Website enquiries waiting', enq.length ? 'warn' : '')}</div>
-      <label class="nur-who">Showing <select id="nurWho">${opts.map(([v, t])=> `<option value="${esc(v)}" ${v===who ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <div class="nur-head-tools"><div class="sib-view nur-view" role="group" aria-label="View"><button type="button" data-nur-view="day" aria-pressed="${nurState.view!=='week'}">Today</button><button type="button" data-nur-view="week" aria-pressed="${nurState.view==='week'}">Week</button></div>
+      <label class="nur-who">Showing <select id="nurWho">${opts.map(([v, t])=> `<option value="${esc(v)}" ${v===who ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
     </div>
-    ${enqHtml}${textHtml}
+    ${nurState.view==='week' ? nurWeekHtml(mine, ret) : `${enqHtml}${textHtml}
     <section class="nur-sec"><h2 class="nur-h">${ico('check')} To do today <span class="nur-count">${rows.length}</span></h2>
       ${rows.length ? `<div class="nur-list">${rows.map(r=> nurTaskRow(r.c, r.t)).join('')}</div>` : '<div class="nml-empty">Nothing due. Nice work.</div>'}</section>
     ${soon.length ? `<section class="nur-sec"><h2 class="nur-h">${ico('calendar')} Coming up (next 5 working days) <span class="nur-count">${soon.length}</span></h2>
       <div class="nur-soon">${soon.sort((a, b)=> a.d.localeCompare(b.d)).map(x=> `<button type="button" class="nur-soon-item" data-nur-open="${esc(x.c.id)}"><b>${esc(fmtDate(x.d))}</b> ${esc(nurName(x.c))} <span>${esc(x.c.followUpDate ? (fuKind(x.c)==='reminder' ? 'Reminder' : 'Appointment') : 'Day '+nurChaseStep(x.c).day+' chase')}</span></button>`).join('')}</div></section>` : ''}
-    ${retHtml}`;
+    ${retHtml}`}`;
   document.getElementById('nurWho').addEventListener('change', e=>{ nurState.who = e.target.value; renderNurToday(); });
+  el.querySelectorAll('[data-nur-view]').forEach(b=> b.addEventListener('click', ()=>{ nurState.view = b.dataset.nurView; nurState.weekOff = 0; try{ localStorage.setItem('plt_nurView', nurState.view); }catch(e){} renderNurToday(); }));
+  el.querySelectorAll('[data-nur-wk]').forEach(b=> b.addEventListener('click', ()=>{ const v = b.dataset.nurWk; nurState.weekOff = v==='0' ? 0 : Math.max(0, nurState.weekOff + Number(v)); renderNurToday(); }));
+  el.querySelectorAll('[data-nur-retday]').forEach(b=> b.addEventListener('click', ()=> goPage('sib')));
   el.querySelectorAll('[data-nur-open]').forEach(r=>{
     const go = e=>{ if(e.target.closest('[data-stop]')) return; openNurCase(r.dataset.nurOpen, r.dataset.nurTask ? true : false); };
     r.addEventListener('click', go); r.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); go(e); } });

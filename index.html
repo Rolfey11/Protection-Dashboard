@@ -1429,8 +1429,8 @@ body:not(.mode-com) .com-only{display:none !important;}
 .nur-wk-main b{font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .nur-wk-main small{color:var(--text-faint); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .nur-wk-empty{font-size:12px; color:var(--text-faint); padding:6px 2px;}
-.nur-wk-ret{margin-top:8px; width:100%; display:flex; align-items:center; gap:6px; justify-content:center; border:1px dashed var(--border-2); background:none; border-radius:9px; padding:6px; font:inherit; font-size:12px; color:var(--text-muted); cursor:pointer;}
-.nur-wk-ret .ico{width:14px; height:14px;}
+.nur-pots{grid-template-columns:repeat(3, minmax(0,1fr));}
+@media (max-width:700px){ .nur-pots{grid-template-columns:1fr;} }
 .nur-pots .pot-head-title small{font-size:11px; color:var(--text-faint); font-weight:500;}
 .com-cat{display:inline-block; font-size:10.5px; font-weight:700; padding:2px 7px; border-radius:999px; background:var(--teal-bg); color:var(--teal); white-space:nowrap;}
 .com-done{font-weight:700; color:var(--green);}
@@ -3641,7 +3641,7 @@ body.yr-open{overflow:hidden;}
     <!-- ============= NURTURE & RETENTION: Today and Nurture (Admin + Management) ============= -->
     <div id="page-nurToday" class="hidden">
       <div class="page-head">
-        <div><h1>Today</h1><p class="sub">What the Nurture &amp; Retention team needs to do today, from the Admin SLA: new enquiries, chases, appointments, follow-ups and retention calls.</p></div>
+        <div><h1>Today</h1><p class="sub">What the Nurture &amp; Retention team needs to do today, from the Admin SLA: new enquiries, chases, appointments and follow-ups.</p></div>
         <button class="btn btn-primary" id="nurNewBtn2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New enquiry</button>
       </div>
       <div id="nurTodayBody"></div>
@@ -3657,7 +3657,9 @@ body.yr-open{overflow:hidden;}
         <select id="nurWhoSel" aria-label="Whose"></select>
         <select id="nurTypeSel" aria-label="Enquiry type"></select>
         <select id="nurAdvSel" aria-label="Adviser"></select>
-        <button type="button" class="btn btn-secondary btn-sm" id="nurLostToggle">Not proceeding (0)</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="nurAdvToggle" data-nur-list="advisor">With Adviser (0)</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="nurSubToggle" data-nur-list="submitted">Submitted (0)</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="nurLostToggle" data-nur-list="lost">Not proceeding (0)</button>
       </div>
       <div class="com-pots nur-pots" id="nurPots"></div>
     </div>
@@ -8790,8 +8792,10 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
-  {id:'2026-12-11b', date:'2026-12-11', items:[ {text:"📅 <b>Nurture & Retention: Week view</b>. On <b>Today</b>, switch to <b>Week</b> to see the next 5 working days, day by day: appointments, reminders, the next chase on each new enquiry, AIP check-ins, actions and how many retention calls are due. Use ‹ › to look further ahead.", roles:['management','admin']} ]},
-  {id:'2026-12-11a', date:'2026-12-11', items:[ {text:"🌱 <b>Nurture &amp; Retention</b> replaces Send in Blue. <b>Today</b> lists what's due from the Admin SLA: new enquiries not called yet, the Day 1, 2, 4, 6 and 10 chases, reminders and appointments, AIP check-ins, actions, text replies and retention calls. <b>Nurture</b> has the pots (New Enquiries, Appointments, Nurture, With Adviser, Submitted) with <b>Update case</b> on each enquiry; <b>Retention</b> is the Send in Blue cases as before.", roles:['management','admin']},
+  {id:'2026-12-11c', date:'2026-12-11', items:[ {text:"🌱 <b>Nurture pots</b>: the board is now New Enquiries, Appointments and Nurture. <b>With Adviser</b> and <b>Submitted</b> are buttons above it (next to Not proceeding) that list those cases.", roles:['management','admin']},
+    {text:"🌱 <b>Today</b> and its <b>Week</b> view now show Nurture work only. Retention calls are worked in <b>Retention</b>.", roles:['management','admin']} ]},
+  {id:'2026-12-11b', date:'2026-12-11', items:[ {text:"📅 <b>Nurture & Retention: Week view</b>. On <b>Today</b>, switch to <b>Week</b> to see the next 5 working days, day by day: appointments, reminders, the next chase on each new enquiry, AIP check-ins and actions. Use ‹ › to look further ahead.", roles:['management','admin']} ]},
+  {id:'2026-12-11a', date:'2026-12-11', items:[ {text:"🌱 <b>Nurture &amp; Retention</b> replaces Send in Blue. <b>Today</b> lists what's due from the Admin SLA: new enquiries not called yet, the Day 1, 2, 4, 6 and 10 chases, reminders and appointments, AIP check-ins, actions and text replies. <b>Nurture</b> has the pots (New Enquiries, Appointments, Nurture, With Adviser, Submitted) with <b>Update case</b> on each enquiry; <b>Retention</b> is the Send in Blue cases as before.", roles:['management','admin']},
     {text:"🔁 <b>Send in Blue is now Retention</b>, under <b>Nurture &amp; Retention</b> in the menu. Everything in it works as before.", roles:['mapa']} ]},
   {id:'2026-12-10n', date:'2026-12-10', items:[ {text:"📒 <b>Bible: newest first</b>: All lines now shows the newest at the top (the latest month, then the latest app date), oldest at the bottom.", roles:['management','admin']} ]},
   {id:'2026-12-10m', date:'2026-12-10', items:[ {text:"📈 <b>Periodic Pipeline advisor breakdown (Written)</b>: the advisors' total is now <b>Total exc Offered</b>, and a <b>Grand Total</b> column at the end adds it and their Offered Pipe.", roles:['management','admin']} ]},
@@ -17266,7 +17270,7 @@ const NUR_DOCS = [['idd','IDD issued'],['links','Appointment & fact-find links s
 const NUR_LOST = ['Unable to contact (no response by Day 10)','Not ready / not proceeding','Went direct to the lender','Went to another broker','Not eligible / criteria','Duplicate enquiry','Other'];
 const NUR_SALE = {'Purchase · first-time buyer':'Pur','Purchase · home mover':'Pur','Remortgage':'Remo','Product transfer':'Prod.Trans','Buy to let purchase':'BTL Pur','Buy to let remortgage':'BTL Remo','Further advance':'F/ADV','Protection only':'Protection','Equity release':'E.R'};
 let NUR = {}, NUR_INBOX = {}, NUR_KEY = '', nurListening = false, nurLoaded = false, nurOpenId = null, nurAct = null, nurEditOpen = false;
-const nurState = {who:null, search:'', type:'', adv:'', lost:false, view:(()=>{ try{ return localStorage.getItem('plt_nurView')==='week' ? 'week' : 'day'; }catch(e){ return 'day'; } })(), weekOff:0};
+const nurState = {who:null, search:'', type:'', adv:'', list:'', view:(()=>{ try{ return localStorage.getItem('plt_nurView')==='week' ? 'week' : 'day'; }catch(e){ return 'day'; } })(), weekOff:0};
 function nurAccess(){ return !!currentUser && (currentUser.role==='admin' || currentUser.role==='management'); }
 function nurSyncAccess(){
   const ok = nurAccess();
@@ -17342,19 +17346,6 @@ function nurTasks(c){
   if(c.smsUnread) out.push({k:'sms', icon:'message', label:'Text reply from the client', due:today});
   out.forEach(t=> t.over = t.due < today || (t.k==='appointment' || t.k==='reminder' ? callDueAt(c.followUpDate, c.followUpTime).getTime() <= Date.now() : false));
   return out;
-}
-
-/* ---- Retention (Send in Blue) clients due a call: from 6 months before their deal ends,
-   every 2 weeks until there's an outcome. From 4 months, if nobody's spoken to them yet,
-   bring the adviser in. */
-function nurRetentionDue(){
-  if(!sibLoaded) return null;
-  const cut = Date.now() - 14*864e5;
-  return sibCases().filter(c=> !c.retentionKey && !c.doNotContact && !sibSnoozed(c) && c.month && sibMonthsAway(c.month) <= 6 && sibMonthsAway(c.month) >= 0)
-    .map(c=>{ const tries = Object.values(c.audit||{}).filter(a=> a && ['call','email','text','appointment'].includes(a.type));
-      return {c, last: Math.max(0, n0(c.lastContact), ...tries.map(a=> n0(a.at))), n: tries.length, away: sibMonthsAway(c.month)}; })
-    .filter(x=> x.last < cut)
-    .sort((a, b)=> a.c.month.localeCompare(b.c.month) || a.last - b.last);
 }
 
 /* ---- Templates (Management can change them under Nurture → Set up). {first} the client's
@@ -17494,9 +17485,8 @@ function nurTaskRow(c, t){
 }
 /* ---- The week view: what's coming up on the next 5 working days from today (‹ › move 5 working
    days at a time; a weekend day shows only when something's booked on it, a bank holiday always).
-   Today's column also has anything overdue. A chase shows on the day
-   its next step is due; Retention calls on the day each client is next due a call (2 weeks
-   after the last try). */
+   Today's column also has anything overdue. A chase shows on the day its next step is due.
+   Nurture only: retention calls are worked in Retention. */
 function nurAhead(c, from, to){
   const out = [], today = todayISO(); if(!nurOpen(c)) return out;
   const add = (date, o)=>{ if(!date) return; const d = date < today ? today : date; if(d >= from && d <= to) out.push({date: d, over: date < today, ...o}); };
@@ -17509,7 +17499,7 @@ function nurAhead(c, from, to){
   Object.values(c.actions || {}).forEach(a=>{ if(a && !a.done && a.owner!=='adviser' && a.due) add(a.due, {k:'action', icon:'note', label:'Action', sub:a.text}); });
   return out;
 }
-function nurWeekHtml(mine, ret){
+function nurWeekHtml(mine){
   const today = todayISO(), cur = toDate(today); cur.setHours(12, 0, 0, 0);
   // Skip the blocks before this one, then take the next 5 working days (and the days off in between).
   for(let skip = nurState.weekOff*5; skip > 0;){ cur.setDate(cur.getDate()+1); if(nurWork(cur)) skip--; }
@@ -17517,26 +17507,17 @@ function nurWeekHtml(mine, ret){
   const days = []; for(let n = 0; n < 5;){ days.push(isoDay(cur)); if(nurWork(cur)) n++; cur.setDate(cur.getDate()+1); }
   const from = days[0], to = days[days.length-1], by = Object.fromEntries(days.map(d=> [d, []]));
   mine.forEach(c=> nurAhead(c, from, to).forEach(t=> by[t.date].push({c, t})));
-  // Retention: each client's next call (now, if it's been 2 weeks or they've not been tried).
-  const retBy = Object.fromEntries(days.map(d=> [d, []]));
-  if(sibLoaded) sibCases().filter(c=> !c.retentionKey && !c.doNotContact && c.month && sibMonthsAway(c.month) <= 6 && sibMonthsAway(c.month) >= 0).forEach(c=>{
-    const tries = Object.values(c.audit || {}).filter(a=> a && ['call','email','text','appointment'].includes(a.type));
-    const last = Math.max(0, n0(c.lastContact), ...tries.map(a=> n0(a.at)));
-    let d = last ? isoDay(new Date(last + 14*864e5)) : today; if(d < today) d = today;
-    if(c.snoozeUntil && c.snoozeUntil > d) d = c.snoozeUntil;
-    if(retBy[d]) retBy[d].push(c);
-  });
   const shown = days.filter(d=> nurWork(toDate(d+'T12:00:00')) || HOL_BH.has(d) || by[d].length || d===today);
   const order = {appointment:0, reminder:1, chase:2, aip:3, aipexp:4, action:5};
   const col = d=>{
     const items = by[d].sort((a, b)=> (b.t.over - a.t.over) || String(a.t.time || '99').localeCompare(String(b.t.time || '99')) || order[a.t.k] - order[b.t.k]);
-    const rets = retBy[d] || [], bh = HOL_BH.has(d), wk = new Date(d+'T12:00:00');
+    const bh = HOL_BH.has(d), wk = new Date(d+'T12:00:00');
     return `<div class="nur-wk-day ${d===today ? 'today' : ''} ${d < today ? 'past' : ''}" data-day="${d}">
       <div class="nur-wk-head"><b>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][wk.getDay()]} ${wk.getDate()} ${NBR_MONTHS[wk.getMonth()]}</b>${d===today ? '<span class="nur-chip">Today</span>' : ''}${bh ? '<span class="nur-chip soft">Bank holiday</span>' : ''}<span class="nur-wk-n">${items.length}</span></div>
       <div class="nur-wk-list">${items.length ? items.map(({c, t})=> `<button type="button" class="nur-wk-item ${t.over || t.passed ? 'over' : ''} k-${t.k}" data-nur-open="${esc(c.id)}" ${d===today ? 'data-nur-task="1"' : ''}>
           <span class="nur-wk-t">${ico(t.icon)}${t.time ? esc(t.time) : ''}</span><span class="nur-wk-main"><b>${esc(nurName(c))}</b><span>${esc(t.label)}${t.over ? ' · overdue' : ''}</span>${t.sub ? `<small>${esc(t.sub)}</small>` : ''}</span></button>`).join('')
         : `<div class="nur-wk-empty">${d < today ? '' : 'Nothing booked'}</div>`}
-      ${rets.length ? `<button type="button" class="nur-wk-ret" data-nur-retday="${d}" title="${esc(rets.slice(0, 12).map(c=> c.mailingName).join(', '))}${rets.length > 12 ? '…' : ''}">${ico('users')} ${rets.length} retention call${rets.length===1 ? '' : 's'}</button>` : ''}</div></div>`;
+      </div></div>`;
   };
   const total = shown.reduce((n, d)=> n + by[d].length, 0);
   return `<section class="nur-sec">
@@ -17552,7 +17533,7 @@ function nurWeekHtml(mine, ret){
 function renderNurToday(){
   const el = document.getElementById('nurTodayBody'); if(!el || !currentUser) return;
   if(!nurAccess()){ el.innerHTML = ''; return; }
-  startNurListener(); startSibListener();
+  startNurListener();
   if(!nurLoaded){ el.innerHTML = '<div class="nml-empty">Loading…</div>'; return; }
   const today = todayISO(), all = nurCases(), mine = all.filter(nurWhoOk);
   const rows = [];
@@ -17562,7 +17543,6 @@ function renderNurToday(){
   // Coming up: the next 5 working days.
   const soon = []; const lim = (()=>{ const d = new Date(); let n = 0; while(n < 5){ d.setDate(d.getDate()+1); if(nurWork(d)) n++; } return isoDay(d); })();
   mine.filter(nurOpen).forEach(c=>{ const d = c.followUpDate ? isoDay(c.followUpDate) : nurChaseDue(c); if(d && d > today && d <= lim) soon.push({c, d}); });
-  const ret = nurRetentionDue();
   const who = nurWho();
   const opts = [['mine', 'Mine (and not allocated)'], ['all', 'Everyone'], ...nurAdmins().map(([id, u])=> [id, u.name])];
   const enqHtml = enq.length ? `<section class="nur-sec"><h2 class="nur-h">${ico('inbox')} Website enquiries to allocate <span class="nur-count">${enq.length}</span></h2>
@@ -17576,38 +17556,25 @@ function renderNurToday(){
   const textHtml = texts.length ? `<section class="nur-sec"><h2 class="nur-h">${ico('message')} Texts from numbers not on a case <span class="nur-count">${texts.length}</span></h2>
     <div class="nur-list">${texts.map(it=> `<div class="nur-task"><span class="nur-task-ic" aria-hidden="true">${ico('message')}</span><div class="nur-task-main"><div class="nur-task-top"><b>${esc(it.x.from || 'Unknown number')}</b></div><div class="nur-task-what">${esc(String(it.x.body || '').slice(0, 400))}</div></div>
       <div class="nur-task-side"><span class="nur-when">${it.at ? esc(timeAgo(it.at)) : ''}</span><button type="button" class="btn btn-secondary btn-sm" data-nur-newfrom="${esc(it.k+'|'+it.id)}">New enquiry</button><button type="button" class="btn btn-ghost btn-sm" data-nur-dismiss="${esc(it.k+'|'+it.id)}">Dismiss</button></div></div>`).join('')}</div></section>` : '';
-  const retHtml = ret==null ? `<section class="nur-sec"><h2 class="nur-h">${ico('users')} Retention calls due</h2><div class="nml-empty">Loading Retention…</div></section>`
-    : `<section class="nur-sec"><h2 class="nur-h">${ico('users')} Retention calls due <span class="nur-count">${ret.length}</span></h2>
-      <p class="nml-note" style="margin-top:0">From 6 months before the deal ends: a call every 2 weeks (follow up by email when there's no answer) until there's an outcome. From 4 months with no conversation yet, bring the adviser in.</p>
-      ${ret.length ? `<div class="nur-list">${ret.slice(0, 40).map(x=> `<div class="nur-task ${x.away <= 4 && !sibSpokeToClient(x.c) ? 'warn' : ''}" data-nur-sib="${esc(x.c.key)}" role="button" tabindex="0">
-        <span class="nur-task-ic" aria-hidden="true">${ico('phone')}</span>
-        <div class="nur-task-main"><div class="nur-task-top"><b>${esc(x.c.mailingName || '(no name)')}</b><span class="nur-chip">${esc(sibMonthLong(x.c.month))}</span></div>
-          <div class="nur-task-what">${x.away <= 4 && !sibSpokeToClient(x.c) ? '4 months to go and not spoken to yet: call, and bring in the adviser' : x.n ? 'Call (2 weeks since the last try); email if there\'s no answer' : 'First contact: call, and email if there\'s no answer'}</div>
-          <div class="nur-task-meta">${esc(sibAdvLabel(x.c))}${x.last ? ' · last tried '+esc(timeAgo(x.last)) : ' · not tried yet'}</div></div>
-        <div class="nur-task-side"><span class="nur-when">${x.away} month${x.away===1 ? '' : 's'} to go</span></div></div>`).join('')}</div>
-        ${ret.length > 40 ? `<p class="nml-note">Showing the 40 soonest. <button type="button" class="linkish" data-nur-goret="1">See them all in Retention</button></p>` : ''}` : '<div class="nml-empty">No retention calls due.</div>'}</section>`;
   el.innerHTML = `
     <div class="nur-today-head">
       <div class="stat-grid nur-stats">${statCard(rows.filter(r=> r.t.over).length, 'Overdue', 'bad')}${statCard(rows.length, 'To do today')}${statCard(mine.filter(c=> nurOpen(c) && (c.stage||'new')==='new').length, 'New enquiries open')}${statCard(enq.length, 'Website enquiries waiting', enq.length ? 'warn' : '')}</div>
       <div class="nur-head-tools"><div class="sib-view nur-view" role="group" aria-label="View"><button type="button" data-nur-view="day" aria-pressed="${nurState.view!=='week'}">Today</button><button type="button" data-nur-view="week" aria-pressed="${nurState.view==='week'}">Week</button></div>
       <label class="nur-who">Showing <select id="nurWho">${opts.map(([v, t])=> `<option value="${esc(v)}" ${v===who ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
     </div>
-    ${nurState.view==='week' ? nurWeekHtml(mine, ret) : `${enqHtml}${textHtml}
+    ${nurState.view==='week' ? nurWeekHtml(mine) : `${enqHtml}${textHtml}
     <section class="nur-sec"><h2 class="nur-h">${ico('check')} To do today <span class="nur-count">${rows.length}</span></h2>
       ${rows.length ? `<div class="nur-list">${rows.map(r=> nurTaskRow(r.c, r.t)).join('')}</div>` : '<div class="nml-empty">Nothing due. Nice work.</div>'}</section>
     ${soon.length ? `<section class="nur-sec"><h2 class="nur-h">${ico('calendar')} Coming up (next 5 working days) <span class="nur-count">${soon.length}</span></h2>
       <div class="nur-soon">${soon.sort((a, b)=> a.d.localeCompare(b.d)).map(x=> `<button type="button" class="nur-soon-item" data-nur-open="${esc(x.c.id)}"><b>${esc(fmtDate(x.d))}</b> ${esc(nurName(x.c))} <span>${esc(x.c.followUpDate ? (fuKind(x.c)==='reminder' ? 'Reminder' : 'Appointment') : 'Day '+nurChaseStep(x.c).day+' chase')}</span></button>`).join('')}</div></section>` : ''}
-    ${retHtml}`}`;
+    `}`;
   document.getElementById('nurWho').addEventListener('change', e=>{ nurState.who = e.target.value; renderNurToday(); });
   el.querySelectorAll('[data-nur-view]').forEach(b=> b.addEventListener('click', ()=>{ nurState.view = b.dataset.nurView; nurState.weekOff = 0; try{ localStorage.setItem('plt_nurView', nurState.view); }catch(e){} renderNurToday(); }));
   el.querySelectorAll('[data-nur-wk]').forEach(b=> b.addEventListener('click', ()=>{ const v = b.dataset.nurWk; nurState.weekOff = v==='0' ? 0 : Math.max(0, nurState.weekOff + Number(v)); renderNurToday(); }));
-  el.querySelectorAll('[data-nur-retday]').forEach(b=> b.addEventListener('click', ()=> goPage('sib')));
   el.querySelectorAll('[data-nur-open]').forEach(r=>{
     const go = e=>{ if(e.target.closest('[data-stop]')) return; openNurCase(r.dataset.nurOpen, r.dataset.nurTask ? true : false); };
     r.addEventListener('click', go); r.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); go(e); } });
   });
-  el.querySelectorAll('[data-nur-sib]').forEach(r=>{ const go = ()=> openSibCase(r.dataset.nurSib); r.addEventListener('click', go); r.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } }); });
-  const gr = el.querySelector('[data-nur-goret]'); if(gr) gr.addEventListener('click', ()=> goPage('sib'));
   const item = s=>{ const [k, id] = s.split('|'); return nurInboxItems().find(it=> it.k===k && it.id===id); };
   el.querySelectorAll('[data-nur-alloc]').forEach(b=> b.addEventListener('click', ()=>{ const it = item(b.dataset.nurAlloc); if(!it) return; const f = nurEnquiryFields(it.x.fields || it.x); openNurNew({...f, source:'Website'}, it); }));
   el.querySelectorAll('[data-nur-newfrom]').forEach(b=> b.addEventListener('click', ()=>{ const it = item(b.dataset.nurNewfrom); if(!it) return; openNurNew({phone: it.x.from, message: it.x.body, source:''}, null); }));
@@ -17645,20 +17612,22 @@ function renderNur(){
   const q = nurState.search.trim().toLowerCase();
   const list = nurCases().filter(c=> nurWhoOk(c) && (!nurState.type || c.type===nurState.type) && (!nurState.adv || c.advisorId===nurState.adv)
     && (!q || [c.clientName, c.clientName2, c.email, c.email2, c.phone, c.phone2, c.postcode].some(v=> String(v || '').toLowerCase().includes(q))));
-  const lost = list.filter(c=> c.stage==='lost');
-  document.getElementById('nurLostToggle').textContent = nurState.lost ? '← Back to the pots' : `Not proceeding (${lost.length})`;
+  // The board is New Enquiries, Appointments and Nurture; With Adviser, Submitted and Not proceeding are lists of their own.
+  const LISTS = {advisor:['nurAdvToggle', 'With Adviser', 'var(--indigo)', c=> c.stage==='advisor', (a, b)=> n0(b.assignedAt) - n0(a.assignedAt)],
+    submitted:['nurSubToggle', 'Submitted', 'var(--green)', c=> c.stage==='submitted', (a, b)=> n0(b.submittedAt) - n0(a.submittedAt)],
+    lost:['nurLostToggle', 'Not proceeding', 'var(--red)', c=> c.stage==='lost', (a, b)=> n0(b.lostAt) - n0(a.lostAt)]};
+  if(nurState.list && !LISTS[nurState.list]) nurState.list = '';
+  Object.entries(LISTS).forEach(([k, [bid, lbl, , f]])=>{ const btn = document.getElementById(bid); btn.textContent = nurState.list===k ? '← Back to the pots' : `${lbl} (${list.filter(f).length})`; btn.setAttribute('aria-pressed', String(nurState.list===k)); });
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   document.getElementById('nurStats').innerHTML = statCard(list.filter(nurOpen).length, 'Open enquiries') + statCard(list.filter(c=> nurChasing(c)).length, 'Not spoken to yet', 'warn')
     + statCard(list.filter(c=> c.stage==='advisor').length, 'With advisers') + statCard(list.filter(c=> c.stage==='submitted' && n0(c.submittedAt) >= monthStart.getTime()).length, 'Submitted this month', 'good');
-  if(nurState.lost){
-    const ls = lost.sort((a, b)=> n0(b.lostAt) - n0(a.lostAt));
-    pots.innerHTML = `<div class="pot" style="--pot:var(--red); grid-column:1/-1;"><div class="pot-head"><div class="pot-head-title"><h3>Not proceeding</h3></div><span class="pot-count">${ls.length}</span></div>
+  if(nurState.list){
+    const [, lbl, col, f, sort] = LISTS[nurState.list], ls = list.filter(f).sort(sort);
+    pots.innerHTML = `<div class="pot" style="--pot:${col}; grid-column:1/-1;"><div class="pot-head"><div class="pot-head-title"><h3>${esc(lbl)}</h3></div><span class="pot-count">${ls.length}</span></div>
       <div class="pot-body" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px;">${ls.length ? ls.map(nurCardHtml).join('') : '<div class="pot-empty">Nothing here.</div>'}</div></div>`;
-  } else pots.innerHTML = NUR_STAGES.map(([k, lbl, col])=>{
-    let inPot = list.filter(c=> (c.stage || 'new')===k);
-    if(k==='submitted') inPot = inPot.filter(c=> n0(c.submittedAt) >= Date.now() - 60*864e5).sort((a, b)=> n0(b.submittedAt) - n0(a.submittedAt));
-    else inPot.sort((a, b)=> (nurTasks(b).some(t=> t.over) - nurTasks(a).some(t=> t.over)) || n0(a.createdAt) - n0(b.createdAt));
-    return `<div class="pot" data-nur-pot="${k}" style="--pot:${col}"><div class="pot-head"><div class="pot-head-title"><h3>${esc(lbl)}</h3>${k==='submitted' ? '<small>last 60 days</small>' : ''}</div><span class="pot-count">${inPot.length}</span></div>
+  } else pots.innerHTML = NUR_STAGES.filter(([k])=> !LISTS[k]).map(([k, lbl, col])=>{
+    const inPot = list.filter(c=> (c.stage || 'new')===k).sort((a, b)=> (nurTasks(b).some(t=> t.over) - nurTasks(a).some(t=> t.over)) || n0(a.createdAt) - n0(b.createdAt));
+    return `<div class="pot" data-nur-pot="${k}" style="--pot:${col}"><div class="pot-head"><div class="pot-head-title"><h3>${esc(lbl)}</h3></div><span class="pot-count">${inPot.length}</span></div>
       <div class="pot-body">${inPot.length ? inPot.map(nurCardHtml).join('') : '<div class="pot-empty" style="padding:22px 8px; text-align:center; color:var(--text-faint); font-size:12.5px;">Nothing here right now</div>'}</div></div>`;
   }).join('');
   pots.querySelectorAll('[data-nur-id]').forEach(el=>{ el.addEventListener('click', ()=> openNurCase(el.dataset.nurId)); el.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); openNurCase(el.dataset.nurId); } }); });
@@ -17667,7 +17636,7 @@ document.getElementById('nurSearch').addEventListener('input', function(){ nurSt
 document.getElementById('nurWhoSel').addEventListener('change', function(){ nurState.who = this.value; renderNur(); });
 document.getElementById('nurTypeSel').addEventListener('change', function(){ nurState.type = this.value; renderNur(); });
 document.getElementById('nurAdvSel').addEventListener('change', function(){ nurState.adv = this.value; renderNur(); });
-document.getElementById('nurLostToggle').addEventListener('click', ()=>{ nurState.lost = !nurState.lost; renderNur(); });
+document.querySelectorAll('[data-nur-list]').forEach(b=> b.addEventListener('click', ()=>{ nurState.list = nurState.list===b.dataset.nurList ? '' : b.dataset.nurList; renderNur(); }));
 ['nurNewBtn','nurNewBtn2'].forEach(id=> document.getElementById(id).addEventListener('click', ()=> openNurNew()));
 document.getElementById('nurSetupBtn').addEventListener('click', ()=> openNurSetup());
 

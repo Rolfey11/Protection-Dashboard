@@ -2226,6 +2226,7 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .nur-list{display:flex; flex-direction:column;}
 .nur-row{display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--border);}
 .nur-row:last-child{border-bottom:0;}
+.nur-advpick{display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px;} .nur-advpick .field{flex:1; min-width:200px; margin:0;}
 .nur-row input[type=checkbox]{width:20px; height:20px; accent-color:var(--green); flex:none; margin:0; cursor:pointer;}
 .nur-row-ic{width:20px; display:grid; place-items:center; flex:none;} .nur-row-ic svg{width:16px; height:16px; stroke:var(--brand);}
 .nur-row-l{flex:1; min-width:0; font-weight:600; font-size:14px; color:var(--text); cursor:pointer;} .nur-row-l small{display:block; font-weight:400; font-size:12px; color:var(--text-muted);}
@@ -3754,7 +3755,6 @@ body.yr-open{overflow:hidden;}
         <select id="nurWhoSel" aria-label="Whose"></select>
         <select id="nurTypeSel" aria-label="Enquiry type"></select>
         <select id="nurAdvSel" aria-label="Adviser"></select>
-        <button type="button" class="btn btn-secondary btn-sm" id="nurAdvToggle" data-nur-list="advisor">With Adviser (0)</button>
         <button type="button" class="btn btn-secondary btn-sm" id="nurSubToggle" data-nur-list="submitted">Submitted (0)</button>
         <button type="button" class="btn btn-secondary btn-sm" id="nurLostToggle" data-nur-list="lost">Not proceeding (0)</button>
       </div>
@@ -8897,6 +8897,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-15d', date:'2026-12-15', items:[ {text:"🧑‍💼 <b>Nurture &amp; Retention</b>: <b>With Adviser</b> is gone. Every enquiry gets its adviser when it's created or allocated (the Adviser box is now required), and the adviser is notified. An enquiry without one asks for it first when you open it. Cases that were With Adviser are now in Nurture.", roles:['management','admin']} ]},
   {id:'2026-12-15c', date:'2026-12-15', items:[ {text:"📞 <b>Nurture &amp; Retention</b>: <b>Call</b> no longer tries to open a calling app. On Today it opens the case at its next step, and inside a case it takes you to the Next step panel to record how the call went. The client's number is shown to dial on your phone.", roles:['management','admin']} ]},
   {id:'2026-12-15b', date:'2026-12-15', items:[ {text:"🪟 <b>Nurture &amp; Retention: a simpler enquiry window</b>, and a bigger one. At the top: the client, with Call, Text and Email. Then one <b>Next step</b> panel for where the case is: today's chase as a tick list then <i>Did you get hold of them?</i>, an appointment's <i>Did it go ahead?</i>, or the documents still needed and the AIP check-ins. Answer it, then pick what happens next and it moves the case for you. <i>Not yet</i> on a chase saves the day straight away. Details, Documents, Actions, Texts &amp; emails and AIP are on tabs underneath, and notes are now with the history on the right.", roles:['management','admin']} ]},
   {id:'2026-12-15a', date:'2026-12-15', items:[ {text:"📋 <b>Advisor NBR</b>: no more week sections. Each month is one list, newest at the top, with the month total at the bottom.", roles:['management','admin']},
@@ -17358,7 +17359,7 @@ document.getElementById('comDeleteBtn').addEventListener('click', ()=>{
    - Nurture: not ready yet, or gathering documents and filling gaps; a follow-up date
      agreed. Purchase AIPs get check-ins 10, 20 and 40 days after the AIP, and a reminder
      before it expires.
-   - With Adviser: assigned to a MAPA; the team keeps supporting.
+   Every enquiry has its adviser (a MAPA) from the start: chosen when it's created or allocated.
    - Submitted: submitted to the lender. The case goes on the adviser's NBR (and the
      Bible), as any NBR case does, and is handed over to Compliance & Progression.
    Today lists what's due: chases, reminders, appointments, AIP check-ins, actions,
@@ -17370,7 +17371,7 @@ document.getElementById('comDeleteBtn').addEventListener('click', ()=>{
    ============================================================================ */
 const NUR_SOURCES = ['Website','Phone in','Walk in','Email','Referral','Existing client','Other'];
 const NUR_TYPES = ['Purchase · first-time buyer','Purchase · home mover','Remortgage','Product transfer','Buy to let purchase','Buy to let remortgage','Further advance','Protection only','Equity release','Other'];
-const NUR_STAGES = [['new','New Enquiries','var(--blue)'],['appt','Appointments','var(--amber)'],['nurture','Nurture','var(--violet)'],['advisor','With Adviser','var(--indigo)'],['submitted','Submitted','var(--green)']];
+const NUR_STAGES = [['new','New Enquiries','var(--blue)'],['appt','Appointments','var(--amber)'],['nurture','Nurture','var(--violet)'],['submitted','Submitted','var(--green)']];
 // The unanswered enquiry contact schedule (working days).
 const NUR_CHASE = [
   {day:1, what:'Call, leave voicemail, email and text', acts:['vm','email','text']},
@@ -17397,6 +17398,8 @@ function startNurListener(){
   const fail = ()=>{ nurListening = false; ['nurTodayBody','nurPots'].forEach(id=>{ const el = document.getElementById(id); if(el) el.innerHTML = '<div class="nml-empty">Could not load Nurture. Management needs to publish the updated Firebase rules, then refresh.</div>'; }); };
   db.ref('nurture/cases').on('value', snap=>{
     NUR = snap.val() || {}; nurLoaded = true;
+    // With Adviser is no longer a stage: cases saved there sit in Nurture.
+    Object.values(NUR).forEach(c=>{ if(c && c.stage==='advisor') c.stage = 'nurture'; });
     nurRenderVisible();
     if(nurOpenId && document.getElementById('nurOverlay').classList.contains('open')) renderNurCase();
   }, fail);
@@ -17439,7 +17442,7 @@ function nurAipNext(c){ if(!nurOpen(c) || !c.aipDate) return null; const n = n0(
 function nurDocsOut(c){ return NUR_DOCS.filter(([k])=> !(c.docs && c.docs[k])); }
 function nurDue(c){ return nurOpen(c) && !!c.followUpDate && isCallOverdue(c.followUpDate, c.followUpTime); }
 // Every open case past New Enquiries needs its next step booked (an appointment or a reminder).
-function nurNeedsBooking(c){ return nurOpen(c) && !c.followUpDate && ((c.stage||'new')!=='new' ? c.stage!=='advisor' : !!c.contactAt); }
+function nurNeedsBooking(c){ return nurOpen(c) && !c.followUpDate && ((c.stage||'new')!=='new' || !!c.contactAt); }
 
 /* ---- What's due on a case, today or before: [{k, label, due, time, over}] */
 function nurTasks(c){
@@ -17611,7 +17614,13 @@ function nurUpdate(id, fields, entries){
   return db.ref().update(u);
 }
 
-/* ---- New enquiry (by hand, or from a website enquiry in the inbox) */
+// Tell the adviser an enquiry is theirs.
+function nurNotifyAdv(c, advId){
+  if(!advId || advId===currentUser.id || !USERS[advId]) return Promise.resolve();
+  return db.ref('notifications').push({leadId:null, leadName:nurName(c), toUserId:advId, toRole:null, kind:'nurAssigned', nurCaseId:c.id, byId:currentUser.id, message:`${nurName(c)} (${c.type || 'enquiry'}) has been assigned to you by ${currentUser.name}${nurPhones(c)[0] ? ' · '+nurPhones(c)[0] : ''}`, at:Date.now(), readBy:{}}).catch(()=>{});
+}
+
+/* ---- New enquiry (by hand, or from a website enquiry in the inbox): its admin and adviser are chosen here. */
 function openNurNew(pre={}, inboxIt=null){
   const admins = nurAdmins(), mapas = nurMapas();
   const body = `
@@ -17626,7 +17635,7 @@ function openNurNew(pre={}, inboxIt=null){
       ${nfSelect('nuSource', 'Source', inboxIt ? 'Website' : (pre.source || ''), [['', 'Choose…'], ...NUR_SOURCES.map(t=> [t, t])])}
       ${nfSelect('nuClient', 'New or existing client?', pre.clientType || 'new', [['new', 'New client'], ['existing', 'Existing client']])}
       ${nfSelect('nuAdmin', 'Admin (owns it)', pre.adminId || (nurAccess() ? currentUser.id : ''), [['', 'Not allocated yet'], ...admins.map(([id, u])=> [id, u.name])])}
-      ${nfSelect('nuAdv', 'Adviser <span class="label-opt">(if known)</span>', pre.advisorId || '', [['', 'Not yet'], ...mapas.map(([id, u])=> [id, u.name])])}
+      ${nfSelect('nuAdv', 'Adviser', pre.advisorId || '', [['', 'Choose…'], ...mapas.map(([id, u])=> [id, u.name])])}
     </div>
     <div class="field"><label for="nuNote">What they're looking for <span class="label-opt">(optional)</span></label><textarea id="nuNote" maxlength="3000" rows="3">${esc(pre.message || '')}</textarea></div>
     <p class="field-hint">A retention client who was lost and has come back counts as a new client.</p>`;
@@ -17634,7 +17643,7 @@ function openNurNew(pre={}, inboxIt=null){
     const v = id=> nfv(id);
     const d = {clientName:v('nuName'), clientName2:v('nuName2'), phone:v('nuPhone'), email:v('nuEmail'), postcode:v('nuPostcode').toUpperCase(), type:v('nuType'), source:v('nuSource'), clientType:v('nuClient'), adminId:v('nuAdmin'), advisorId:v('nuAdv')};
     const bad = [!d.clientName && ['nuName', 'the client\'s name'], !d.phone && !d.email && ['nuPhone', 'a phone number or email'], d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email) && ['nuEmail', 'a valid email'],
-      d.phone && d.phone.replace(/\D/g, '').length < 7 && ['nuPhone', 'a valid phone number'], !d.type && ['nuType', 'the enquiry type'], !d.source && ['nuSource', 'the source']].filter(Boolean);
+      d.phone && d.phone.replace(/\D/g, '').length < 7 && ['nuPhone', 'a valid phone number'], !d.type && ['nuType', 'the enquiry type'], !d.source && ['nuSource', 'the source'], !d.advisorId && ['nuAdv', 'the adviser']].filter(Boolean);
     if(bad.length){ bad.forEach(([id])=> document.getElementById(id).classList.add('missing')); toast('Please add ' + bad.map(b=> b[1]).join(', ') + '.', 'error'); return false; }
     if(d.adminId) d.adminName = USERS[d.adminId].name;
     if(d.advisorId) d.advisorName = USERS[d.advisorId].name;
@@ -17644,6 +17653,7 @@ function openNurNew(pre={}, inboxIt=null){
     const u = {['nurture/cases/'+ref.key]: {...Object.fromEntries(Object.entries(d).filter(([, x])=> x!=='')), stage:'new', chaseN:0, createdAt: inboxIt && inboxIt.at ? Math.min(inboxIt.at, now) : now, createdById:currentUser.id, createdByName:currentUser.name, audit}};
     if(inboxIt) u[`nurture/inbox/${inboxIt.k}/${inboxIt.id}`] = null;
     if(d.adminId && d.adminId!==currentUser.id) u['notifications/'+db.ref('notifications').push().key] = {leadId:null, leadName:d.clientName, toUserId:d.adminId, toRole:null, kind:'nurNew', nurCaseId:ref.key, byId:currentUser.id, message:`New enquiry allocated to you: ${d.clientName} (${d.type})`, at:now, readBy:{}};
+    if(d.advisorId!==currentUser.id) u['notifications/'+db.ref('notifications').push().key] = {leadId:null, leadName:d.clientName, toUserId:d.advisorId, toRole:null, kind:'nurAssigned', nurCaseId:ref.key, byId:currentUser.id, message:`${d.clientName} (${d.type}) has been assigned to you by ${currentUser.name}${d.phone ? ' · '+d.phone : ''}`, at:now, readBy:{}};
     return db.ref().update(u).then(()=>{ toast('Enquiry created. It\'s in New Enquiries and on Today.', 'success'); setTimeout(()=> openNurCase(ref.key), 120); })
       .catch(err=>{ throw /permission/i.test(err.code || err.message) ? new Error("the database isn't set up for Nurture yet. Management need to publish the latest Firebase rules (database.rules.json), then refresh.") : err; });
   }});
@@ -17777,7 +17787,7 @@ function nurCardHtml(c){
     <div class="lc-sub"><span class="com-cat">${esc(c.type || '')}</span><span class="lc-sep">·</span>${esc(c.source || '')}${c.clientType==='existing' ? '<span class="lc-sep">·</span>Existing' : ''}</div>
     ${c.advisorName && c.stage!=='submitted' ? `<div class="lc-sub">Adviser: ${esc(c.advisorName)}</div>` : ''}
     ${next}
-    ${nurOpen(c) && ['nurture','advisor'].includes(c.stage) && docs ? `<div class="lc-sub" style="color:var(--text-faint)">${docs} document${docs===1 ? '' : 's'} / step${docs===1 ? '' : 's'} outstanding</div>` : ''}
+    ${nurOpen(c) && c.stage==='nurture' && docs ? `<div class="lc-sub" style="color:var(--text-faint)">${docs} document${docs===1 ? '' : 's'} / step${docs===1 ? '' : 's'} outstanding</div>` : ''}
   </div>`;
 }
 function renderNur(){
@@ -17792,15 +17802,14 @@ function renderNur(){
   const q = nurState.search.trim().toLowerCase();
   const list = nurCases().filter(c=> nurWhoOk(c) && (!nurState.type || c.type===nurState.type) && (!nurState.adv || c.advisorId===nurState.adv)
     && (!q || [c.clientName, c.clientName2, c.email, c.email2, c.phone, c.phone2, c.postcode].some(v=> String(v || '').toLowerCase().includes(q))));
-  // The board is New Enquiries, Appointments and Nurture; With Adviser, Submitted and Not proceeding are lists of their own.
-  const LISTS = {advisor:['nurAdvToggle', 'With Adviser', 'var(--indigo)', c=> c.stage==='advisor', (a, b)=> n0(b.assignedAt) - n0(a.assignedAt)],
-    submitted:['nurSubToggle', 'Submitted', 'var(--green)', c=> c.stage==='submitted', (a, b)=> n0(b.submittedAt) - n0(a.submittedAt)],
+  // The board is New Enquiries, Appointments and Nurture; Submitted and Not proceeding are lists of their own.
+  const LISTS = {submitted:['nurSubToggle', 'Submitted', 'var(--green)', c=> c.stage==='submitted', (a, b)=> n0(b.submittedAt) - n0(a.submittedAt)],
     lost:['nurLostToggle', 'Not proceeding', 'var(--red)', c=> c.stage==='lost', (a, b)=> n0(b.lostAt) - n0(a.lostAt)]};
   if(nurState.list && !LISTS[nurState.list]) nurState.list = '';
   Object.entries(LISTS).forEach(([k, [bid, lbl, , f]])=>{ const btn = document.getElementById(bid); btn.textContent = nurState.list===k ? '← Back to the pots' : `${lbl} (${list.filter(f).length})`; btn.setAttribute('aria-pressed', String(nurState.list===k)); });
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   document.getElementById('nurStats').innerHTML = statCard(list.filter(nurOpen).length, 'Open enquiries') + statCard(list.filter(c=> nurChasing(c)).length, 'Not spoken to yet', 'warn')
-    + statCard(list.filter(c=> c.stage==='advisor').length, 'With advisers') + statCard(list.filter(c=> c.stage==='submitted' && n0(c.submittedAt) >= monthStart.getTime()).length, 'Submitted this month', 'good');
+    + statCard(list.filter(c=> nurOpen(c) && !c.advisorId).length, 'No adviser yet', 'warn') + statCard(list.filter(c=> c.stage==='submitted' && n0(c.submittedAt) >= monthStart.getTime()).length, 'Submitted this month', 'good');
   if(nurState.list){
     const [, lbl, col, f, sort] = LISTS[nurState.list], ls = list.filter(f).sort(sort);
     pots.innerHTML = `<div class="pot" style="--pot:${col}; grid-column:1/-1;"><div class="pot-head"><div class="pot-head-title"><h3>${esc(lbl)}</h3></div><span class="pot-count">${ls.length}</span></div>
@@ -17952,26 +17961,20 @@ function nurWhereOpts(c, w){
     }
     o.push({k:'appt', h:'Book an appointment', d:'With an adviser or MAPA · moves to Appointments'});
     o.push({k:'nurture', h:'Not ready yet', d:'Set a follow-up · moves to Nurture'});
-    o.push({k:'advisor', h:'Passed to an adviser now', d:'Call transferred · moves to With Adviser'});
     o.push({k:'remind', h:'Call back later', d:'Set a reminder · stays in New Enquiries'});
     o.push(lostO); return o;
   }
   if(st==='appt'){
     o.push({k:'appt', h:'Book or rebook', d:'An appointment or a reminder · stays in Appointments'});
     o.push({k:'nurture', h:'Gather documents', d:'Set a follow-up · moves to Nurture'});
-    o.push({k:'advisor', h:'Pass to a MAPA', d:'Moves to With Adviser'});
     o.push(lostO); return o;
   }
   if(st==='nurture'){
     o.push({k:'nurture', h:'Follow up later', d:'A reminder or an appointment · stays in Nurture'});
     o.push({k:'appt', h:'Book an appointment', d:'Ready to see an adviser · moves to Appointments'});
-    o.push({k:'advisor', h:'Pass to a MAPA', d:'Moves to With Adviser'});
     o.push(submitO); o.push(lostO); return o;
   }
-  // With Adviser
-  o.push({k:'stayadv', h:'Leave it with the adviser', d:'Stays With Adviser'});
-  o.push({k:'nurture', h:'Back to Nurture', d:'The adviser needs more first'});
-  o.push(submitO); o.push(lostO); return o;
+  return [lostO];
 }
 // What step 1 writes to the history, and the fields it changes.
 function nurWhatEntry(c, w, due){
@@ -18043,16 +18046,6 @@ function nurScheduleHtml(c){
     </div>
   </div>`;
 }
-function nurAssignHtml(c){
-  const mapas = nurMapas();
-  return `<div class="inline-form" style="margin-top:12px;">
-    <div class="op-title" style="font-weight:700; margin-bottom:10px;">Assign to MAPA</div>
-    <div class="field"><label for="nurAsTo">MAPA</label><select id="nurAsTo"><option value="">Choose…</option>${mapas.map(([id, u])=> `<option value="${esc(id)}" ${id===c.advisorId ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>
-    <div class="field"><label for="nurAsNote">Handover note for the adviser</label><textarea id="nurAsNote" maxlength="2000" placeholder="What's been discussed, what's outstanding, what they need from the adviser"></textarea></div>
-    <div style="display:flex; gap:8px;"><button class="btn btn-primary btn-sm" id="nurAsSave">Assign: With Adviser</button><button class="btn btn-ghost btn-sm" data-nur-cancel="1">Cancel</button></div>
-    <p class="field-hint">The adviser gets a notification. The case stays on the Nurture team's board while they work on it together.</p>
-  </div>`;
-}
 function nurLostHtml(c, def){
   return `<div class="inline-form" style="margin-top:12px;">
     <div class="op-title" style="font-weight:700; margin-bottom:10px;">Not proceeding</div>
@@ -18089,10 +18082,16 @@ function nurPanelHtml(c){
     body = `<div class="field nur-note"><label for="nwNote">${w.what==='notattempted' ? 'Why didn\'t it happen?' : ['spoke', 'inbound', 'went', 'aip'].includes(w.what) ? 'What did you talk about?' : 'Note'} <span class="wiz-req">${need ? `(at least ${MEETING_NOTE_MIN} characters)` : '(optional)'}</span></label><textarea id="nwNote" rows="2" maxlength="2000">${esc(w.note || '')}</textarea></div>
       <div class="nur-choices">${nurWhereOpts(c, w).map(o=> `<button type="button" class="nur-ch ${o.tone || ''}" data-nw-where="${o.k}"><b>${esc(o.h)}</b><span>${esc(o.d)}</span></button>`).join('')}</div>
       <div class="nur-foot"><button type="button" class="btn btn-ghost btn-sm" data-nw="back">← Back</button></div>`;
-  } else if(['schedule', 'assign', 'lost', 'sms', 'email'].includes(nurAct.stage)){
-    const sg = nurAct.stage, T = {schedule: nurAct.kind==='appointment' ? ['calendar', 'Book the appointment'] : ['clock', 'Set a reminder'], assign:['users', 'Assign to a MAPA'], lost:['xCircle', 'Not proceeding'], sms:['message', 'Send a text'], email:['mail', 'Email the client']}[sg];
+  } else if(['schedule', 'lost', 'sms', 'email'].includes(nurAct.stage)){
+    const sg = nurAct.stage, T = {schedule: nurAct.kind==='appointment' ? ['calendar', 'Book the appointment'] : ['clock', 'Set a reminder'], lost:['xCircle', 'Not proceeding'], sms:['message', 'Send a text'], email:['mail', 'Email the client']}[sg];
     h = {ic:T[0], tone: sg==='lost' ? 'bad' : '', k:'Next step', t:T[1], s: sg==='schedule' && nurAct.toLbl ? 'Moves to '+nurAct.toLbl : sg==='lost' ? 'Asks for the reason, then closes the case' : ''};
-    body = sg==='schedule' ? nurScheduleHtml(c) : sg==='assign' ? nurAssignHtml(c) : sg==='lost' ? nurLostHtml(c, nurAct.def) : nurComposeHtml(c);
+    body = sg==='schedule' ? nurScheduleHtml(c) : sg==='lost' ? nurLostHtml(c, nurAct.def) : nurComposeHtml(c);
+  } else if(!c.advisorId){
+    // Every enquiry has its adviser from the start: one without asks for it first.
+    const mapas = nurMapas();
+    h = {ic:'users', tone:'due', k:'First step', t:'Choose the adviser', s:'Every enquiry has its adviser (MAPA) from the start'};
+    body = mapas.length ? `<div class="nur-advpick"><div class="field"><label for="nurAdvPick">Adviser</label><select id="nurAdvPick"><option value="">Choose…</option>${mapas.map(([uid, u])=> `<option value="${esc(uid)}">${esc(u.name)}</option>`).join('')}</select></div><button type="button" class="btn btn-primary btn-sm" id="nurAdvSave">Save the adviser</button></div>
+      <p class="field-hint" style="margin:0">They get a notification. Then the next step shows here.</p>` : '<p class="mt-sub" style="margin:0">No MAPAs are set up yet. Management can add them in Settings.</p>';
   } else {
     const w = nurAct.w || (nurAct.w = {}), step = nurChaseStep(c), chase = !!step && !due, parts = [];
     if(chase && !w.acts){ w.acts = {}; step.acts.forEach(a=> w.acts[a] = false); }
@@ -18103,7 +18102,7 @@ function nurPanelHtml(c){
       parts.push(`<div class="nur-list">${ph ? `<div class="nur-row"><span class="nur-row-ic">${ico('phone')}</span><span class="nur-row-l">Call<small>${nurPhones(c).map(p=> esc(p)).join(' · ')}</small></span></div>` : ''}
         ${step.acts.map(a=> `<div class="nur-row ${w.acts[a] ? 'done' : ''}"><input type="checkbox" id="nwAct_${a}" data-nw-act="${a}" ${w.acts[a] ? 'checked' : ''}><label class="nur-row-l" for="nwAct_${a}">${esc(NUR_TODO[a])}</label>${a==='text' ? `<button type="button" class="btn btn-secondary btn-sm" data-nw-send="sms">${ico('message')} Write the text</button>` : a==='email' || a==='final' ? `<button type="button" class="btn btn-secondary btn-sm" data-nw-send="email" data-tpl="${a==='final' ? 'final' : 'day1'}">${ico('mail')} Write the email</button>` : ''}</div>`).join('')}</div>`);
     }
-    if(st==='nurture' || st==='advisor'){
+    if(st==='nurture'){
       const out = nurDocsOut(c), n = NUR_DOCS.length - out.length;
       parts.push(`<div><div class="nur-need-hd"><b>${out.length ? `Still needed from ${esc(first)}` : 'All the documents are in'}</b><span>${n} of ${NUR_DOCS.length} in${out.length && nurPhones(c).length ? ` · <button type="button" class="linkish" data-nur-ask="1">ask by text</button>` : ''}</span></div><div class="nur-prog"><i style="width:${Math.round(n / NUR_DOCS.length * 100)}%"></i></div>
         ${out.length ? `<div class="nur-list">${out.map(([k, l])=> `<div class="nur-row"><input type="checkbox" id="nwDoc_${k}" data-nur-doc="${k}"><label class="nur-row-l" for="nwDoc_${k}">${esc(l)}</label></div>`).join('')}</div>` : ''}</div>`);
@@ -18127,6 +18126,7 @@ function nurSumHtml(c){
     out.push(pill(`${what} ${now ? 'today'+(c.followUpTime ? ' '+c.followUpTime : '') : bookingWhen(c)}${over ? ' · passed' : ''}`, over ? 'bad' : now ? 'amber' : '')); }
   else if(nurNeedsBooking(c)) out.push(pill('Nothing booked', 'bad'));
   if(!c.adminId) out.push(pill('Not allocated', 'bad'));
+  if(nurOpen(c) && !c.advisorId) out.push(pill('No adviser yet', 'bad'));
   if(c.advisorName) out.push(`<span>Adviser: ${esc(c.advisorName)}</span>`);
   return out.join(' ');
 }
@@ -18207,6 +18207,13 @@ function nurWire(c){
     p.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
     p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash');
   }));
+  on('nurAdvSave', function(){
+    const to = document.getElementById('nurAdvPick').value;
+    if(!to){ document.getElementById('nurAdvPick').classList.add('missing'); toast('Choose the adviser.', 'error'); return; }
+    const name = USERS[to].name; this.disabled = true;
+    nurUpdate(id, {advisorId:to, advisorName:name, assignedAt:Date.now()}, [{type:'assigned', text:`Adviser: ${name}`}])
+      .then(()=> nurNotifyAdv(c, to)).then(()=> toast(`${name} is the adviser, and has been told.`, 'success')).catch(fail(this));
+  });
   left.querySelectorAll('[data-nur-tab]').forEach(b=> b.addEventListener('click', ()=>{ nurTab = b.dataset.nurTab; if(nurTab!=='details') nurEditOpen = false; rerender(); }));
   const w = nurAct && nurAct.w, due = nurDue(c) ? c : null;
   const keepNote = ()=>{ const n = document.getElementById('nwNote'); if(n && w) w.note = n.value; };
@@ -18214,14 +18221,13 @@ function nurWire(c){
   const go = (ch, btn)=>{
     const {patch, entry} = nurWhatEntry(c, w, due), prelude = {patch, entries: entry ? [entry] : []}, back = {...nurAct};
     const label = k=> NUR_STAGES.find(s=> s[0]===k)[1];
-    if(ch==='stay' || ch==='stayadv'){
+    if(ch==='stay'){
       if(btn) btn.disabled = true;
       return nurUpdate(id, patch, prelude.entries).then(()=>{ toast(ch==='stay' && patch.chaseN ? `Saved. Day ${NUR_CHASE[Math.min(patch.chaseN, 4)].day} comes up on Today.` : 'Saved.', 'success'); nurAct = null; rerender(); }).catch(fail(btn));
     }
     if(ch==='appt') nurAct = {stage:'schedule', kind:'appointment', kindChoice: (c.stage||'new')==='appt', to:'appt', toLbl: (c.stage||'new')==='appt' ? '' : label('appt'), prelude, back};
     else if(ch==='nurture') nurAct = {stage:'schedule', kind:'reminder', kindChoice:true, to:'nurture', toLbl: c.stage==='nurture' ? '' : label('nurture'), prelude, back};
     else if(ch==='remind') nurAct = {stage:'schedule', kind:'reminder', to:null, prelude, back};
-    else if(ch==='advisor') nurAct = {stage:'assign', prelude, back};
     else if(ch==='lost') nurAct = {stage:'lost', prelude, back, def: n0(c.chaseN) >= NUR_CHASE.length - 1 && !c.contactAt ? NUR_LOST[0] : ''};
     else if(ch==='submit'){ nurSubmit(c, prelude); return; }
     rerender();
@@ -18298,17 +18304,6 @@ function nurWire(c){
       nurAct = null; rerender();
     }).catch(err=>{ if(gTab) gTab.close(); fail(b)(err); });
   }));
-  // Assign to MAPA
-  on('nurAsSave', function(){
-    const to = document.getElementById('nurAsTo').value, note = document.getElementById('nurAsNote').value.trim();
-    if(!to){ document.getElementById('nurAsTo').classList.add('missing'); toast('Choose the MAPA.', 'error'); return; }
-    const pre = nurAct.prelude || {patch:{}, entries:[]}, name = USERS[to].name, now = Date.now();
-    this.disabled = true;
-    const patch = {...pre.patch, stage:'advisor', advisorId:to, advisorName:name, assignedAt:now, ...(c.contactAt || pre.patch.contactAt ? {} : {contactAt:now})};
-    nurUpdate(id, patch, [...pre.entries, {type:'assigned', text:`Assigned to ${name}: With Adviser${note ? ' - '+note : ''}`}])
-      .then(()=> to===currentUser.id ? null : db.ref('notifications').push({leadId:null, leadName:nurName(c), toUserId:to, toRole:null, kind:'nurAssigned', nurCaseId:id, byId:currentUser.id, message:`${nurName(c)} (${c.type || 'enquiry'}) has been assigned to you by ${currentUser.name}${note ? ': '+note : ''}${nurPhones(c)[0] ? ' · '+nurPhones(c)[0] : ''}`, at:now, readBy:{}}).catch(()=>{}))
-      .then(()=>{ toast(`Assigned to ${name}. It's in With Adviser.`, 'success'); nurAct = null; rerender(); }).catch(fail(this));
-  });
   // Not proceeding
   on('nurLostSave', function(){
     const reason = document.getElementById('nurLostReason').value, detail = document.getElementById('nurLostNote').value.trim(), ym = document.getElementById('nurNextDeal').value;
@@ -18320,7 +18315,7 @@ function nurWire(c){
       .then(()=>{ toast('Marked as not proceeding.', 'success'); nurAct = null; rerender(); }).catch(fail(this));
   });
   on('nurReopen', function(){
-    const to = c.stage==='lost' && c.lostFromStage && NUR_STAGES.some(s=> s[0]===c.lostFromStage && s[0]!=='submitted') ? c.lostFromStage : c.stage==='submitted' ? 'advisor' : 'nurture';
+    const to = c.stage==='lost' && c.lostFromStage && NUR_STAGES.some(s=> s[0]===c.lostFromStage && s[0]!=='submitted') ? c.lostFromStage : 'nurture';
     this.disabled = true;
     nurUpdate(id, {stage:to, lostReason:null, lostDetail:null, lostAt:null, lostFromStage:null}, [{type:'status', text:`Reopened: back to ${NUR_STAGES.find(s=> s[0]===to)[1]}`}]).then(()=> toast('Reopened. Book its next step.', 'success')).catch(fail(this));
   });
@@ -18374,7 +18369,8 @@ function nurWire(c){
     if(!changed.length && f.adminId===(c.adminId || '') && f.advisorId===(c.advisorId || '')){ nurEditOpen = false; rerender(); return; }
     this.disabled = true;
     nurUpdate(id, f, [{type:'detail', text:`Details changed: ${changed.map(k=> LBL[k]).join(', ') || 'allocation'}`}])
-      .then(()=>{ if(f.adminId && f.adminId!==c.adminId && f.adminId!==currentUser.id) db.ref('notifications').push({leadId:null, leadName:f.clientName, toUserId:f.adminId, toRole:null, kind:'nurNew', nurCaseId:id, byId:currentUser.id, message:`Enquiry allocated to you: ${f.clientName}`, at:Date.now(), readBy:{}}).catch(()=>{});
+      .then(()=>{ if(f.advisorId && f.advisorId!==c.advisorId) nurNotifyAdv({...c, ...f}, f.advisorId);
+        if(f.adminId && f.adminId!==c.adminId && f.adminId!==currentUser.id) db.ref('notifications').push({leadId:null, leadName:f.clientName, toUserId:f.adminId, toRole:null, kind:'nurNew', nurCaseId:id, byId:currentUser.id, message:`Enquiry allocated to you: ${f.clientName}`, at:Date.now(), readBy:{}}).catch(()=>{});
         nurEditOpen = false; rerender(); toast('Details saved.', 'success'); }).catch(fail(this));
   });
 }

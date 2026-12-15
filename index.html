@@ -8833,6 +8833,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-15a', date:'2026-12-15', items:[ {text:"📋 <b>Advisor NBR</b>: no more week sections. Each month is one list, newest at the top, with the month total at the bottom.", roles:['management','admin']},
+    {text:"🔁 <b>Bible → NBR</b>: changing a Bible line that came from an NBR case (its amount, client, provider, dates, period, advisor or notes) now changes the NBR case too, and the case's other Bible lines follow. It shows in the case's amendments as <i>changed in the Bible</i>, and a change by Admin unticks the accounts check.", roles:['management','admin']} ]},
   {id:'2026-12-11f', date:'2026-12-11', items:[ {text:"✅ <b>Advisor NBR: accounts check</b>. Each case has a <b>Checked</b> box; Management tick it once Accounts have checked everything is right, and the row goes green. Click into a case to see who checked it and every <b>amendment</b> since it was made: when, who, and what it changed from and to. If Admin change anything (by hand or an NBR upload), the tick comes off so it's checked again.", roles:['management','admin']} ]},
   {id:'2026-12-11e', date:'2026-12-11', items:[ {text:"✉️ <b>Nurture &amp; Retention → Settings</b>: your own email and text templates. Paste an email in from Word or Outlook and it keeps its formatting. On an enquiry, <b>Email</b> and <b>Send text</b> have a drop-down of your templates, or <b>Free format</b> to write your own; signed in with Google, emails go from your Gmail with their formatting.", roles:['management','admin']},
     {text:"🌱 <b>Nurture</b>: FLG is no longer a source, and <b>Update case</b> no longer has <b>Nothing to log</b>.", roles:['management','admin']} ]},
@@ -19199,7 +19201,7 @@ function nbrEntAuditWire(id){
   db.ref('nbr/entryLog/'+id).once('value').then(snap=>{
     const el = document.getElementById('nfLog'); if(!el) return;
     const list = Object.values(snap.val() || {}).filter(x=> x && Array.isArray(x.changes)).sort((a, b)=> n0(b.at) - n0(a.at));
-    el.innerHTML = list.length ? list.map(x=> `<div class="nbr-audit-item"><div class="nbr-audit-when"><b>${esc(fmtDateSlash(x.at))} ${esc(new Date(n0(x.at)).toTimeString().slice(0,5))}</b> · ${esc(x.byName || '')}${x.src==='upload' ? ' · NBR upload' : ''}</div>
+    el.innerHTML = list.length ? list.map(x=> `<div class="nbr-audit-item"><div class="nbr-audit-when"><b>${esc(fmtDateSlash(x.at))} ${esc(new Date(n0(x.at)).toTimeString().slice(0,5))}</b> · ${esc(x.byName || '')}${x.src==='upload' ? ' · NBR upload' : x.src==='bible' ? ' · changed in the Bible' : ''}</div>
       <ul>${x.changes.map(ch=> `<li><b>${esc(ch.l)}</b>: ${esc(ch.from)} → ${esc(ch.to)}</li>`).join('')}</ul></div>`).join('') : '<div class="field-hint">No amendments since it was made.</div>';
   }).catch(()=>{ const el = document.getElementById('nfLog'); if(el) el.innerHTML = '<div class="field-hint">Could not load the amendments.</div>'; });
 }
@@ -19423,6 +19425,44 @@ function nbrFeeBoxRedraw(l, edited){
   if(!edited) return (box.innerHTML = nbrFeeBoxInner(l, nbrLineParts(l), -1));
   box.innerHTML = nbrFeeBoxInner(pseudo, nbrLineParts(pseudo), -1);
 }
+/* A Bible line made from an NBR case: changing it in the Bible changes the NBR case too (the fee, client, provider,
+   app and switch dates, month, advisor and address / notes), the case's other Bible lines follow (as when the NBR is
+   changed), and it goes in the case's amendments (a change by Admin unticks the accounts check). */
+function nbrBibleToNbr(old, data){
+  const eid = old && old.entry, e0 = eid && NBR_ENT[eid], k = old && old.kind;
+  if(!e0 || !k) return null;
+  const e = {...e0}, ch = (a, b)=> String(a==null ? '' : a).trim()!==String(b==null ? '' : b).trim();
+  // A line that is several NBR fees in one (as in the Excel Bible) doesn't change one fee; a blank amount isn't taken as £0.
+  if(!old.covers && n0(data.amount) > 0 && nbrRound(n0(data.amount))!==nbrRound(n0(old.amount))) e[k] = nbrRound(n0(data.amount));
+  if(data.client && ch(old.client, data.client)) e.client = data.client;
+  const provKey = k==='proc' || k==='prot' ? 'lender' : k==='sols' ? 'solsName' : k==='val' ? 'valName' : '';
+  if(provKey && ch(old.provider, data.provider)) e[provKey] = data.provider || '';
+  if(ch(old.appDate, data.appDate)) e.appSub = data.appDate || '';
+  if(ch(old.switchDate, data.switchDate)) e.switchDate = data.switchDate || '';
+  if(ch(old.address, data.address)) e.notes = data.address || '';
+  if(ch(old.adv, data.adv) && NBR_ADV[data.adv]) e.adv = data.adv;
+  if(data.month && ch(old.month, data.month)){ e.month = data.month; e.week = nbrWeekFor(e.week && String(e.week).slice(0,7)===data.month ? e.week : data.month+'-01', data.month); }
+  const changes = nbrEntDiff(e0, e);
+  if(!changes.length) return null;
+  const neu = nbrClean({...e, updatedAt:Date.now(), updatedBy:currentUser.name});
+  return {upd: {['entries/'+eid]: neu, ...nbrLinePatches(eid, neu, {create:false}), ...nbrEntLogPatch(eid, changes, 'bible')}, eid, changes, untick: nbrEntUnticks(eid, changes), who: nbrAdvName(neu.adv)};
+}
+// Puts field changes ('bible/x/offerDate', 'bible/x/pays/k/f') into a whole line already being written ('bible/x'), so the two don't clash.
+function nbrMergeDeep(updates, patch){
+  Object.entries(patch).forEach(([key, v])=>{
+    const parts = key.split('/');
+    for(let i = parts.length - 1; i > 0; i--){
+      const anc = parts.slice(0, i).join('/');
+      if(updates[anc] && typeof updates[anc]==='object'){
+        let cur = updates[anc] = JSON.parse(JSON.stringify(updates[anc])); const rest = parts.slice(i);
+        rest.slice(0, -1).forEach(p=>{ if(!cur[p] || typeof cur[p]!=='object') cur[p] = {}; cur = cur[p]; });
+        if(v==null) delete cur[rest[rest.length-1]]; else cur[rest[rest.length-1]] = v;
+        return;
+      }
+    }
+    updates[key] = v;
+  });
+}
 function openNbrLine(id, opts={}){
   const l = id ? (NBR_BIB[id] || {}) : {month: nbrThisYm(), adv: nbrUI.bibAdv || ''};
   if(id && !NBR_BIB[id]) return;
@@ -19478,7 +19518,7 @@ function openNbrLine(id, opts={}){
     ${l.npwNote ? `<p class="field-hint">NPW column in the uploaded Bible said: ${esc(l.npwNote)}</p>` : ''}
     ${id && !l.npw && nbrNpwWhy({...l}) ? (w=> w.nbr ? `<p class="field-hint nbr-npwnbr-hint">This client has an NPW on ${esc(nbrAdvName(l.adv))}'s NBR (${esc(w.nbr.month ? nbrYmLabel(w.nbr.month, true) : 'no month')}${nbrNpwTotal(w.nbr) ? ', '+esc(nbrMoney(nbrNpwTotal(w.nbr))) : ''}), so nothing on this line counts as outstanding. Tick NPW to mark it in the Bible too.</p>`
       : `<p class="field-hint nbr-npwnbr-hint">This case's ${esc(w.line.product || 'mortgage')} line${w.line.provider ? ' ('+esc(w.line.provider)+')' : ''} is NPW, so this fee isn't counted as outstanding. Tick NPW to mark it on this line too.</p>`)(nbrNpwWhy({...l})) : ''}
-    ${l.entry && NBR_ENT[l.entry] ? `<p class="field-hint">Created from ${esc(nbrAdvName(NBR_ENT[l.entry].adv))}'s NBR (${esc(nbrYmLabel(NBR_ENT[l.entry].month))}). Amounts changed on the NBR update this line.</p>` : ''}
+    ${l.entry && NBR_ENT[l.entry] ? `<p class="field-hint">Created from ${esc(nbrAdvName(NBR_ENT[l.entry].adv))}'s NBR (${esc(nbrYmLabel(NBR_ENT[l.entry].month))}). Changes on the NBR update this line, and changes here (amount, client, provider, dates, period, advisor, notes) update the NBR.</p>` : ''}
     ${id && !l.entry && !l.bc ? `<p class="field-hint">${l.src==='upload' ? 'Added by a Bible upload. It isn\'t linked to an NBR case.' : 'Added by hand. It isn\'t linked to an NBR case.'}</p>` : ''}
     ${othersHtml}`;
   openNbrForm({title: id ? 'Bible line' : 'Add a Bible line', body, saveLabel: id ? 'Save' : 'Add line',
@@ -19516,9 +19556,12 @@ function openNbrLine(id, opts={}){
       // A new offer or completion date on the main line (Remo, Purchase, PT…): ask which of the client's fee lines take it too.
       const L = nbrDateLinked(lineId, data, old);
       const write = picked=>{
-        const P = nbrLinkPatches(L, picked, data.updatedAt, data.updatedBy), upd = {['bible/'+lineId]: data, ...P.upd};
-        const also = P.done.length ? ' Also updated: '+P.done.join(', ')+'.' : '';
-        return nbrWrite(upd).then(()=> toast((id ? 'Bible line saved.' : 'Bible line added.') + also, 'success'));
+        const P = nbrLinkPatches(L, picked, data.updatedAt, data.updatedBy);
+        // From an NBR case: the case changes too (and its other lines follow); this line is written as saved.
+        const S = id && old ? nbrBibleToNbr(old, data) : null, upd = S ? {...S.upd} : {};
+        nbrMergeDeep(upd, P.upd); upd['bible/'+lineId] = data;
+        const also = (P.done.length ? ' Also updated: '+P.done.join(', ')+'.' : '') + (S ? ` ${S.who}'s NBR updated too (${S.changes.map(c=> c.l.toLowerCase()).join(', ')})${S.untick ? '; it was checked by Accounts, so it needs checking again' : ''}.` : '');
+        return nbrWrite(upd).then(()=> S && S.untick ? nbrUncheck([S.eid]) : null).then(()=> toast((id ? 'Bible line saved.' : 'Bible line added.') + also, 'success'));
       };
       if(!L.items.length) return write([]);
       return nbrAskLinked(L, data).then(keys=> keys===null ? false : write(keys));
@@ -20310,11 +20353,9 @@ function renderNbrReg(){
   if(!nbrUI.regMonth || +nbrUI.regMonth.slice(0,4)!==nbrUI.regYear) nbrUI.regMonth = nbrYm(nbrUI.regYear, nbrUI.regYear===now.getFullYear() ? now.getMonth()+1 : 1);
   const adv = nbrUI.regAdv, Y = nbrUI.regYear, ym = nbrUI.regMonth, a = NBR_ADV[adv];
   const yms = nbrYearMonths(Y);
+  // The whole month in one list, newest first (by week, then when it was added).
   const ents = Object.entries(NBR_ENT).filter(([,e])=> e && e.adv===adv && e.month===ym).map(([id,e])=> ({id, ...e}))
-    .sort((x,y)=> (x.week||'').localeCompare(y.week||'') || (x.createdAt||0) - (y.createdAt||0));
-  const weeks = []; ents.forEach(e=>{ const w = e.week || ''; let g = weeks.find(x=> x.week===w); if(!g) weeks.push(g = {week:w, rows:[]}); g.rows.push(e); });
-  // Newest week first, so the current week is at the top (weeks keep their numbers).
-  const thisWeek = ym===nbrThisYm() ? nbrWeekFor(nbrToday(), ym) : '';
+    .sort((x,y)=> (y.week||'').localeCompare(x.week||'') || (y.createdAt||0) - (x.createdAt||0));
   const inBible = new Set(Object.values(NBR_BIB_ALL).filter(l=> l && l.entry).map(l=> l.entry));
   const head = `<tr><th>Client - new business</th><th>Lender / insurer</th>${NBR_CATS.map(([,l])=> `<th class="num">${l.replace(' refs','')}</th>`).join('')}<th class="num">Total</th><th>Sols name</th><th>Val name</th><th>App sub</th><th>Switch date</th><th>Lead provider</th><th>Type of sale</th><th>Notes</th><th class="num">£ link</th><th>Sent</th><th>Paid</th><th class="nbr-chk-h" title="Checked by Accounts (Management tick it)">Checked</th></tr>`;
   const mgr = currentUser.role==='management';
@@ -20322,7 +20363,7 @@ function renderNbrReg(){
   const rowHtml = e=> `<tr class="nbr-click ${NBR_CHECKS[e.id] ? 'nbr-checked' : ''}" data-nbr-ent="${esc(e.id)}"><td><b>${esc(e.client||'')}</b>${e.noFee ? ' <span class="nbr-tag nbr-tag-nofee" title="No fee to be charged for client">No fee</span>' : ''}${inBible.has(e.id) ? ' <span class="nbr-tag" title="In the Bible">Bible</span>' : ''}</td><td>${esc(e.lender||'')}</td>${NBR_CATS.map(([k])=> `<td class="num">${nbrMoneyCell(e[k])}</td>`).join('')}<td class="num b">${nbrMoneyCell(nbrEntTotal(e))}</td><td>${esc(e.solsName||'')}</td><td>${esc(e.valName||'')}</td><td>${e.appSub ? fmtDateSlash(e.appSub) : ''}</td><td>${e.switchDate ? fmtDateSlash(e.switchDate) : ''}</td><td>${esc(e.leadProvider||'')}</td><td>${esc(e.saleType||'')}</td><td class="nbr-notes">${esc(e.notes||'')}</td><td class="num">${nbrMoneyCell(e.linkToSend)}</td><td>${e.linkSent ? fmtDateSlash(e.linkSent) : ''}</td><td>${e.linkPaid ? fmtDateSlash(e.linkPaid) : ''}</td>${chkCell(e)}</tr>`;
   const totRow = (label, rows, cls)=>{ const t = nbrSum(rows.map(e=> ({...e, total: nbrEntTotal(e)}))); return `<tr class="${cls}"><td>${label}</td><td></td>${NBR_CATS.map(([k])=> `<td class="num">${nbrMoneyCell(t[k])}</td>`).join('')}<td class="num b">${nbrMoneyCell(t.total)}</td><td colspan="12"></td></tr>`; };
   const monthHtml = ents.length ? `<div class="nml-table-wrap"><table class="nml-table nbr-table nbr-reg-table"><thead>${head}</thead><tbody>
-      ${weeks.map((g,i)=> ({g, n:i+1})).reverse().map(({g,n})=> `<tr class="nbr-group nbr-wk ${a && a.office==='C' ? 'nbr-com' : ''} ${g.week===thisWeek ? 'nbr-this-week' : ''}"><td colspan="20">Week ${n}${g.week ? ' · w/e '+esc(fmtDate(g.week)) : ''}${g.week===thisWeek ? ' <span class="nbr-tag">This week</span>' : ''}</td></tr>${g.rows.map(rowHtml).join('')}${totRow(`Week ${n} totals`, g.rows, 'nbr-tot')}`).join('')}
+      ${ents.map(rowHtml).join('')}
       ${totRow(`${NBR_MONTHS_LONG[+ym.slice(5,7)-1]} total`, ents, 'nbr-grand')}
     </tbody></table></div>` : `<div class="nml-empty">No cases in ${esc(nbrYmLabel(ym, true))} yet.</div>`;
   // No NBR for this advisor and year: show the month from the Bible, one row per client, laid out like the NBR.

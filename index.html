@@ -2203,6 +2203,9 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .nur-cl{flex:1; min-width:0;} .nur-cl > b{display:block; font:600 16px var(--fh); color:var(--text);} .nur-cl > div{font-size:13px; color:var(--text-muted); margin-top:2px; overflow-wrap:anywhere;}
 .nur-qbs{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;}
 .nur-client a.btn, .nur-row a.btn{text-decoration:none;} .nur-cl .tel-link{margin-right:0;}
+.nur-next.flash{animation:nurFlash 1.2s ease;}
+@keyframes nurFlash{0%,60%{box-shadow:0 0 0 5px color-mix(in srgb, var(--brand) 30%, transparent);}100%{box-shadow:0 0 0 0 transparent;}}
+@media (prefers-reduced-motion: reduce){.nur-next.flash{animation:none;}}
 .nur-qbs .btn svg, .nur-next .btn svg{width:15px; height:15px; vertical-align:-2px;}
 @media (max-width:640px){.nur-client{flex-wrap:wrap;} .nur-qbs{width:100%; justify-content:flex-start;}}
 .nur-track{padding:16px 4px 14px;}
@@ -8894,6 +8897,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-15c', date:'2026-12-15', items:[ {text:"📞 <b>Nurture &amp; Retention</b>: <b>Call</b> no longer tries to open a calling app. On Today it opens the case at its next step, and inside a case it takes you to the Next step panel to record how the call went. The client's number is shown to dial on your phone.", roles:['management','admin']} ]},
   {id:'2026-12-15b', date:'2026-12-15', items:[ {text:"🪟 <b>Nurture &amp; Retention: a simpler enquiry window</b>, and a bigger one. At the top: the client, with Call, Text and Email. Then one <b>Next step</b> panel for where the case is: today's chase as a tick list then <i>Did you get hold of them?</i>, an appointment's <i>Did it go ahead?</i>, or the documents still needed and the AIP check-ins. Answer it, then pick what happens next and it moves the case for you. <i>Not yet</i> on a chase saves the day straight away. Details, Documents, Actions, Texts &amp; emails and AIP are on tabs underneath, and notes are now with the history on the right.", roles:['management','admin']} ]},
   {id:'2026-12-15a', date:'2026-12-15', items:[ {text:"📋 <b>Advisor NBR</b>: no more week sections. Each month is one list, newest at the top, with the month total at the bottom.", roles:['management','admin']},
     {text:"🔁 <b>Bible → NBR</b>: changing a Bible line that came from an NBR case (its amount, client, provider, dates, period, advisor or notes) now changes the NBR case too, and the case's other Bible lines follow. It shows in the case's amendments as <i>changed in the Bible</i>, and a change by Admin unticks the accounts check.", roles:['management','admin']} ]},
@@ -17657,7 +17661,7 @@ function nurTaskRow(c, t){
       <div class="nur-task-what">${esc(t.label)}</div>
       <div class="nur-task-meta">${[c.adminName ? 'Admin: '+esc(c.adminName) : 'Not allocated', c.advisorName ? 'Adviser: '+esc(c.advisorName) : '', nurChasing(c) ? `${n0(c.chaseN)} of 5 chases done` : ''].filter(Boolean).join(' · ')}</div></div>
     <div class="nur-task-side"><span class="nur-when ${t.over ? 'bad' : ''}">${esc(t.whenText || (t.over && t.due < todayISO() ? overdueText(t.due, t.time || '') : when))}</span>
-      ${ph ? `<a class="btn btn-secondary btn-sm" href="${esc(telHref(ph))}" data-stop="1">${ico('phone')} Call</a>` : ''}</div>
+      ${ph ? `<button type="button" class="btn btn-secondary btn-sm" title="Open the case to record the call">${ico('phone')} Call</button>` : ''}</div>
   </div>`;
 }
 /* ---- The week view: what's coming up on the next 5 working days from today (‹ › move 5 working
@@ -18096,7 +18100,7 @@ function nurPanelHtml(c){
     if(chase){
       const ph = nurPhones(c)[0];
       parts.push(nurChaseHtml(c));
-      parts.push(`<div class="nur-list">${ph ? `<div class="nur-row"><span class="nur-row-ic">${ico('phone')}</span><span class="nur-row-l">Call<small>${esc(ph)}</small></span><a class="btn btn-secondary btn-sm" href="${esc(telHref(ph))}">${ico('phone')} Call</a></div>` : ''}
+      parts.push(`<div class="nur-list">${ph ? `<div class="nur-row"><span class="nur-row-ic">${ico('phone')}</span><span class="nur-row-l">Call<small>${nurPhones(c).map(p=> esc(p)).join(' · ')}</small></span></div>` : ''}
         ${step.acts.map(a=> `<div class="nur-row ${w.acts[a] ? 'done' : ''}"><input type="checkbox" id="nwAct_${a}" data-nw-act="${a}" ${w.acts[a] ? 'checked' : ''}><label class="nur-row-l" for="nwAct_${a}">${esc(NUR_TODO[a])}</label>${a==='text' ? `<button type="button" class="btn btn-secondary btn-sm" data-nw-send="sms">${ico('message')} Write the text</button>` : a==='email' || a==='final' ? `<button type="button" class="btn btn-secondary btn-sm" data-nw-send="email" data-tpl="${a==='final' ? 'final' : 'day1'}">${ico('mail')} Write the email</button>` : ''}</div>`).join('')}</div>`);
     }
     if(st==='nurture' || st==='advisor'){
@@ -18140,8 +18144,8 @@ function renderNurCase(){
   // The client: who they are, and the ways to reach them.
   const ph = nurPhones(c)[0], ini = nurName(c).split(/\s+/).filter(Boolean).slice(0, 2).map(x=> x[0]).join('').toUpperCase() || '?';
   const client = `<div class="nur-client"><div class="nur-av" aria-hidden="true">${esc(ini)}</div><div class="nur-cl"><b>${esc(nurName(c))}${c.clientName2 ? ' &amp; '+esc(c.clientName2) : ''}</b>
-      <div>${[...nurPhones(c).map(p=> `<a href="${esc(telHref(p))}" class="tel-link">${esc(p)}</a>`), ...nurEmails(c).map(e=> esc(e))].join(' · ') || 'No phone or email yet: add them in Details'}</div></div>
-    ${open ? `<div class="nur-qbs">${ph ? `<a class="btn btn-primary btn-sm" href="${esc(telHref(ph))}">${ico('phone')} Call</a>` : ''}<button type="button" class="btn btn-secondary btn-sm" data-nur-act="sms">${ico('message')} Text</button><button type="button" class="btn btn-secondary btn-sm" data-nur-act="email">${ico('mail')} Email</button></div>` : ''}</div>`;
+      <div>${[...nurPhones(c).map(p=> `<span class="tel-link">${esc(p)}</span>`), ...nurEmails(c).map(e=> esc(e))].join(' · ') || 'No phone or email yet: add them in Details'}</div></div>
+    ${open ? `<div class="nur-qbs">${ph ? `<button type="button" class="btn btn-primary btn-sm" data-nur-call="1" title="Record the call in the next step">${ico('phone')} Call</button>` : ''}<button type="button" class="btn btn-secondary btn-sm" data-nur-act="sms">${ico('message')} Text</button><button type="button" class="btn btn-secondary btn-sm" data-nur-act="email">${ico('mail')} Email</button></div>` : ''}</div>`;
   // Everything else, a tab at a time.
   const docs = c.docs || {}, docsIn = NUR_DOCS.length - nurDocsOut(c).length;
   const actions = Object.entries(c.actions || {}).map(([k, a])=> ({k, ...a})).filter(a=> a.text).sort((a, b)=> (!!a.done - !!b.done) || String(a.due || '9').localeCompare(String(b.due || '9')));
@@ -18157,7 +18161,7 @@ function renderNurCase(){
       ${nfSelect('neType', 'Enquiry type', c.type, NUR_TYPES.map(t=> [t, t]).concat(c.type && !NUR_TYPES.includes(c.type) ? [[c.type, c.type]] : []))}${nfSelect('neSource', 'Source', c.source, NUR_SOURCES.map(t=> [t, t]).concat(c.source && !NUR_SOURCES.includes(c.source) ? [[c.source, c.source]] : []))}
       ${nfSelect('neClient', 'New or existing', c.clientType || 'new', [['new', 'New client'], ['existing', 'Existing client']])}${nfSelect('neAdmin', 'Admin', c.adminId || '', [['', 'Not allocated'], ...nurAdmins().map(([uid, u])=> [uid, u.name])])}${nfSelect('neAdv', 'Adviser', c.advisorId || '', [['', 'Not yet'], ...nurMapas().map(([uid, u])=> [uid, u.name])])}</div>
       <div style="display:flex; gap:8px;"><button class="btn btn-primary btn-sm" id="neSave">Save details</button><button class="btn btn-ghost btn-sm" id="neCancel">Cancel</button></div></div>`
-      : `<div class="sib-kv">${kv('Phone', nurPhones(c).map(p=> `<a href="${esc(telHref(p))}" class="tel-link">${esc(p)}</a>`).join(' ') || '—')}${kv('Email', nurEmails(c).map(e=> `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join(' ') || '—')}
+      : `<div class="sib-kv">${kv('Phone', nurPhones(c).map(p=> `<span class="tel-link">${esc(p)}</span>`).join(' ') || '—')}${kv('Email', nurEmails(c).map(e=> `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join(' ') || '—')}
         ${c.clientName2 ? kv('Joint', esc(c.clientName2)) : ''}${kv('Postcode', esc(c.postcode || '—'))}${kv('Enquiry', esc(c.type || '—'))}${kv('Source', esc(c.source || '—'))}${kv('Client', c.clientType==='existing' ? 'Existing' : 'New')}
         ${kv('Admin', c.adminName ? esc(c.adminName) : '<span style="color:var(--red)">Not allocated</span>')}${kv('Adviser', esc(c.advisorName || '—'))}${kv('Came in', esc(fmtDate(c.createdAt)) + (c.createdAt ? ' '+esc(new Date(n0(c.createdAt)).toTimeString().slice(0, 5)) : ''))}${kv('Created by', esc(c.createdByName || '—'))}
         ${c.nextDealYm ? kv('Next deal ends', esc(sibMonthLong(c.nextDealYm))) : ''}</div>
@@ -18195,6 +18199,13 @@ function nurWire(c){
     const k = b.dataset.nurAct;
     nurAct = nurAct && nurAct.stage===k ? (nurAct.back || null) : {stage:k, kind:k, back: nurAct && nurAct.stage && nurAct.stage.startsWith('wiz') ? nurAct : null};
     rerender();
+  }));
+  left.querySelectorAll('[data-nur-call]').forEach(b=> b.addEventListener('click', ()=>{
+    if(!nurAct || !nurAct.stage || !nurAct.stage.startsWith('wiz')) nurAct = {stage:'wiz1', w:{}};
+    rerender();
+    const p = document.querySelector('#nurLeft .nur-next'); if(!p) return;
+    p.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+    p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash');
   }));
   left.querySelectorAll('[data-nur-tab]').forEach(b=> b.addEventListener('click', ()=>{ nurTab = b.dataset.nurTab; if(nurTab!=='details') nurEditOpen = false; rerender(); }));
   const w = nurAct && nurAct.w, due = nurDue(c) ? c : null;

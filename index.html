@@ -2197,6 +2197,46 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 #leadOverlay .lead-modal{max-width:980px;}
 /* Nurture case: wider and taller, still short of full screen. */
 #nurOverlay .lead-modal{max-width:min(1320px, 90vw); height:92vh;}
+/* Nurture → Funnel */
+.nfn-filters{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:6px;}
+.nfn-f{display:flex; flex-direction:column; gap:3px; font-size:11.5px; font-weight:600; color:var(--text-muted);}
+.nfn-f select{min-width:150px; padding:8px 10px; border:1px solid var(--border-2); border-radius:10px; background:var(--surface); color:var(--text); font:inherit; font-size:13.5px; font-weight:500;}
+.nfn-about{font-size:13px; color:var(--text-muted); margin:6px 0 14px;}
+.nfn-tiles{display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin-bottom:16px;}
+.nfn-tile{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; min-width:0;}
+.nfn-tile small{display:block; font-size:12px; color:var(--text-muted); font-weight:600;}
+.nfn-tile b{display:block; font:700 28px var(--fh); color:var(--text); margin-top:4px; line-height:1.1;}
+.nfn-tile span{font-size:12px; color:var(--text-muted);}
+.nfn-card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px 20px; margin-bottom:16px; min-width:0;}
+.nfn-card h2{font:600 17px var(--fh); margin:0; color:var(--text);}
+.nfn-note{font-size:12.5px; color:var(--text-muted); margin:3px 0 14px;}
+.nfn-row{display:grid; grid-template-columns:170px minmax(0,1fr) 190px; align-items:center; gap:12px; padding:4px 0;}
+.nfn-lbl{font-size:13.5px; font-weight:600; color:var(--text);}
+.nfn-track{height:26px;}
+.nfn-bar{height:100%; border-radius:0 4px 4px 0; background:var(--brand); min-width:2px;}
+.nfn-num{font-size:13px; color:var(--text); white-space:nowrap;}
+.nfn-num b{font-size:15px;} .nfn-num span{color:var(--text-muted);}
+.nfn-step{font-size:11.5px; color:var(--text-muted); padding:0 0 0 182px; line-height:1.4;}
+.nfn-step.worst{color:var(--red); font-weight:700;}
+.nfn-two{display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:16px;}
+.nfn-two > .nfn-card{margin-bottom:16px;}
+.nfn-bars{display:flex; flex-direction:column; gap:8px;}
+.nfn-bl{display:grid; grid-template-columns:minmax(0,210px) minmax(0,1fr) 74px; align-items:center; gap:10px; font-size:13px; color:var(--text);}
+.nfn-bl b{text-align:right; white-space:nowrap;}
+.nfn-t{height:12px; background:var(--bg); border-radius:4px; overflow:hidden;} .nfn-t i{display:block; height:100%; background:var(--brand); border-radius:0 4px 4px 0;}
+.nfn-bars.why .nfn-t i{background:var(--ink-2); opacity:.55;}
+.nfn-scroll{overflow-x:auto;}
+.nfn-table{width:100%; border-collapse:collapse; font-size:13.5px;}
+.nfn-table th{font-size:12px; color:var(--text-muted); font-weight:600; text-align:right; padding:8px 10px; border-bottom:1px solid var(--border); white-space:nowrap;}
+.nfn-table td{padding:9px 10px; border-bottom:1px solid var(--border); text-align:right; color:var(--text); font-variant-numeric:tabular-nums; white-space:nowrap;}
+.nfn-table th:first-child, .nfn-table td:first-child{text-align:left;}
+.nfn-table td.cv{min-width:150px;}
+.nfn-table tfoot td{font-weight:700; border-bottom:0;}
+.nfn-cv{display:grid; grid-template-columns:minmax(0,1fr) 42px; align-items:center; gap:8px;} .nfn-cv .nfn-t{height:10px;}
+.nfn-flag{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:20px; font-size:11px; font-weight:700;}
+.nfn-flag.good{background:var(--green-bg); color:var(--green);} .nfn-flag.bad{background:var(--red-bg); color:var(--red);}
+.nfn-take{border-left:3px solid var(--brand); padding:4px 0 4px 12px; font-size:13.5px; color:var(--text); margin:12px 0 0;}
+@media (max-width:640px){.nfn-row{grid-template-columns:100px minmax(0,1fr) 44px; gap:8px;} .nfn-step{padding-left:108px;} .nfn-num span{display:none;} .nfn-two{grid-template-columns:1fr;} .nfn-bl{grid-template-columns:minmax(0,1fr) 80px 64px;}}
 /* Nurture case: the client card, the Next step panel (one job at a time) and tabs. */
 .nur-client{display:flex; align-items:center; gap:14px; padding:14px 16px; border:1px solid var(--border); border-radius:14px; background:var(--surface);}
 .nur-av{width:44px; height:44px; border-radius:50%; background:var(--brand-tint); color:var(--brand); display:grid; place-items:center; font:700 15px var(--fh); flex:none;}
@@ -3175,6 +3215,7 @@ body.yr-open{overflow:hidden;}
         <button class="nav-tab hidden prot-only" data-page="commission" id="commTab">My commission</button>
         <button class="nav-tab sib-only hidden" data-page="nurToday" id="nurTodayTab">Today</button>
         <button class="nav-tab sib-only hidden" data-page="nur" id="nurTab">Nurture</button>
+        <button class="nav-tab sib-only hidden" data-page="nurFunnel" id="nurFunnelTab">Funnel</button>
         <button class="nav-tab sib-only" data-page="sib" id="sibTab">Retention</button>
         <button class="nav-tab sib-only hidden" data-page="sibInsights" id="sibInsightsTab">Insights</button>
         <button class="nav-tab sib-only hidden" data-page="nurSettings" id="nurSetTab">Settings</button>
@@ -3765,6 +3806,11 @@ body.yr-open{overflow:hidden;}
         <button type="button" class="btn btn-secondary btn-sm" id="nurLostToggle" data-nur-list="lost">Not proceeding (0)</button>
       </div>
       <div class="com-pots nur-pots" id="nurPots"></div>
+    </div>
+
+    <div id="page-nurFunnel" class="hidden">
+      <div class="page-head"><div><h1>Funnel</h1><p class="sub">Where enquiries come from, how far they get, how long each step takes, and why they stop.</p></div></div>
+      <div id="nurFunnelBody"></div>
     </div>
 
     <div id="page-nurSettings" class="hidden">
@@ -5864,7 +5910,7 @@ const RAIL_ICONS = {
   upload:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>', clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   palette:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
-const RAIL_PAGE_ICON = {dashboard:'home', calendar:'cal', insights:'chart', useful:'info', commission:'pound', nurToday:'list', nur:'target', nurSettings:'gear', sib:'cases', sibInsights:'chart', com:'cases',
+const RAIL_PAGE_ICON = {dashboard:'home', calendar:'cal', insights:'chart', useful:'info', commission:'pound', nurToday:'list', nur:'target', nurFunnel:'chart', nurSettings:'gear', sib:'cases', sibInsights:'chart', com:'cases',
   nbrBoard:'trophy', nbrReg:'list', nbrBible:'book', nbrPpl:'trendUp', nbrBC:'shield', nbrWills:'scroll', nbrTargets:'target', nbrSetup:'upload', holiday:'sun', logins:'clock', themes:'palette', settings:'gear'};
 // Change a page button's name without losing its icon.
 function navLabel(el, text){ const s = el.querySelector('.rl'); if(s) s.textContent = text; else el.textContent = text; el.title = text; }
@@ -5896,6 +5942,7 @@ function goPage(page){
   if(/^nbr/.test(page) && page!=='nbrBoard' && currentUser && !nbrAccess() && !(isWillsUser() && page==='nbrWills')) page = 'nbrBoard';
   if(page==='commission' && !commAccess()) page = 'dashboard';
   if((page==='nurToday' || page==='nur' || page==='nurSettings') && !nurAccess()) page = 'sib';
+  if(page==='nurFunnel' && !nurFnAccess()) page = nurAccess() ? 'nurToday' : 'sib';
   document.querySelectorAll('.nav-tab').forEach(t=> t.classList.toggle('active', t.dataset.page===page));
   document.getElementById('page-dashboard').classList.toggle('hidden', page!=='dashboard');
   document.getElementById('page-insights').classList.toggle('hidden', page!=='insights');
@@ -5905,6 +5952,8 @@ function goPage(page){
   document.getElementById('page-nur').classList.toggle('hidden', page!=='nur');
   if(page==='nurToday') renderNurToday();
   if(page==='nur') renderNur();
+  document.getElementById('page-nurFunnel').classList.toggle('hidden', page!=='nurFunnel');
+  if(page==='nurFunnel') renderNurFunnel();
   document.getElementById('page-nurSettings').classList.toggle('hidden', page!=='nurSettings');
   if(page==='nurSettings'){ nurTplEdit = null; renderNurSettings(); }
   document.getElementById('page-sib').classList.toggle('hidden', page!=='sib');
@@ -8903,6 +8952,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-15f', date:'2026-12-15', items:[ {text:"📊 <b>Nurture &amp; Retention → Funnel</b> (Management): follows the enquiries that came in during a period. It shows how many were spoken to, had an appointment, were submitted, offered, completed and paid, where the biggest drop is, how long each step takes and why they didn't go ahead. Break it down by source (with what each enquiry has been worth), adviser and admin, and compare with the period before.", roles:['management']} ]},
   {id:'2026-12-15e', date:'2026-12-15', items:[ {text:"📄 <b>Nurture &amp; Retention</b>: the documents still needed on an enquiry are now a compact two-column list, with smaller tick boxes, so more fits on the screen.", roles:['management','admin']} ]},
   {id:'2026-12-15d', date:'2026-12-15', items:[ {text:"🧑‍💼 <b>Nurture &amp; Retention</b>: <b>With Adviser</b> is gone. Every enquiry gets its adviser when it's created or allocated (the Adviser box is now required), and the adviser is notified. An enquiry without one asks for it first when you open it. Cases that were With Adviser are now in Nurture.", roles:['management','admin']} ]},
   {id:'2026-12-15c', date:'2026-12-15', items:[ {text:"📞 <b>Nurture &amp; Retention</b>: <b>Call</b> no longer tries to open a calling app. On Today it opens the case at its next step, and inside a case it takes you to the Next step panel to record how the call went. The client's number is shown to dial on your phone.", roles:['management','admin']} ]},
@@ -9402,7 +9452,7 @@ document.getElementById('whatsNewBtn').addEventListener('click', ()=>{ document.
    Times are from when this page was opened (the browser's own clock). Sizes are how much data each section holds. */
 function speedMark(k){ if(SPEED.marks[k]==null) SPEED.marks[k] = Math.round(performance.now()); }
 function speedSizeLater(k, get){ setTimeout(()=>{ if(SPEED.sizes[k]!=null) return; try{ SPEED.sizes[k] = JSON.stringify(get() || {}).length; }catch(e){} }, 8000); }
-const SPEED_PAGE_NAMES = {dashboard:'Protection board', calendar:'Calendar', insights:'Insights', useful:'Useful Info', settings:'Settings', logins:'Logins', themes:'Themes', sib:'Retention (Send in Blue)', sibInsights:'Retention Insights', nurToday:'Nurture: Today', nur:'Nurture', nurSettings:'Nurture & Retention settings',
+const SPEED_PAGE_NAMES = {dashboard:'Protection board', calendar:'Calendar', insights:'Insights', useful:'Useful Info', settings:'Settings', logins:'Logins', themes:'Themes', sib:'Retention (Send in Blue)', sibInsights:'Retention Insights', nurToday:'Nurture: Today', nur:'Nurture', nurFunnel:'Nurture: Funnel', nurSettings:'Nurture & Retention settings',
   com:'Commercial', nbrBoard:'Salesboard', nbrReg:'Advisor NBR', nbrBible:'Bible', nbrPpl:'Periodic Pipeline', nbrBC:'B&C', nbrWills:'Wills', nbrTargets:'Targets', nbrSetup:'New Business uploads'};
 function speedPage(page, ms){ SPEED.pages.push({page, ms:Math.round(ms)}); if(SPEED.pages.length > 200) SPEED.pages.shift(); }
 function speedText(){
@@ -17397,7 +17447,8 @@ function nurAccess(){ return !!currentUser && (currentUser.role==='admin' || cur
 function nurSyncAccess(){
   const ok = nurAccess();
   ['nurTodayTab','nurTab','nurSetTab'].forEach(id=> document.getElementById(id).classList.toggle('hidden', !ok));
-  if(!ok){ closeModal('nurOverlay', true); if(['nurToday','nur','nurSettings'].some(p=> !document.getElementById('page-'+p).classList.contains('hidden'))) goPage('sib'); }
+  document.getElementById('nurFunnelTab').classList.toggle('hidden', !nurFnAccess());
+  if(!ok){ closeModal('nurOverlay', true); if(['nurToday','nur','nurFunnel','nurSettings'].some(p=> !document.getElementById('page-'+p).classList.contains('hidden'))) goPage('sib'); }
 }
 function startNurListener(){
   if(nurListening || !nurAccess()) return;
@@ -17417,6 +17468,7 @@ function startNurListener(){
 function nurRenderVisible(){
   if(!document.getElementById('page-nurToday').classList.contains('hidden')) renderNurToday();
   if(!document.getElementById('page-nur').classList.contains('hidden')) renderNur();
+  if(!document.getElementById('page-nurFunnel').classList.contains('hidden')) renderNurFunnel();
 }
 function nurCases(){ return Object.entries(NUR).filter(([, c])=> c && !c.deleted).map(([id, c])=> ({id, ...c})); }
 function nurName(c){ return c.clientName || '(no name)'; }
@@ -17834,6 +17886,137 @@ document.getElementById('nurTypeSel').addEventListener('change', function(){ nur
 document.getElementById('nurAdvSel').addEventListener('change', function(){ nurState.adv = this.value; renderNur(); });
 document.querySelectorAll('[data-nur-list]').forEach(b=> b.addEventListener('click', ()=>{ nurState.list = nurState.list===b.dataset.nurList ? '' : b.dataset.nurList; renderNur(); }));
 ['nurNewBtn','nurNewBtn2'].forEach(id=> document.getElementById(id).addEventListener('click', ()=> openNurNew()));
+
+/* ---- Nurture & Retention → Funnel (Management): how far enquiries get, how long each step takes,
+   and why they stop, by source, adviser and admin. It follows the enquiries that came in during the
+   period (a cohort), using what's already recorded: the case (spoken to, appointments, submitted,
+   not proceeding) and, once submitted, its NBR case's Bible lines (offer, completion, paid). */
+const NUR_FN_STEPS = ['Enquiries', 'Spoken to', 'Appointment booked', 'Appointment held', 'Submitted', 'Offered', 'Completed', 'Paid'];
+const NUR_FN_PERIODS = [['month', 'This month', 1], ['lastMonth', 'Last month', 1], ['quarter', 'This quarter', 3], ['lastQuarter', 'Last quarter', 3], ['year', 'This year', 12], ['12m', 'Last 12 months', 12], ['all', 'All time', 0]];
+const nurFn = {period:'quarter', source:'', adv:'', admin:'', type:''};
+function nurFnAccess(){ return !!currentUser && currentUser.role==='management'; }
+// The period's start and end (ms), and the period of the same length before it.
+function nurFnRange(k){
+  const p = NUR_FN_PERIODS.find(x=> x[0]===k) || NUR_FN_PERIODS[2], now = new Date(), y = now.getFullYear(), m = now.getMonth(), n = p[2];
+  if(!n) return {from:0, to:Infinity, prev:null, label:p[1]};
+  const q = m - m % 3, start = {month:m, lastMonth:m-1, quarter:q, lastQuarter:q-3, year:0, '12m':m-11}[p[0]];
+  const D = mm=> new Date(y, mm, 1).getTime();
+  return {from:D(start), to:D(start + n), prev:{from:D(start - n), to:D(start)}, label:p[1]};
+}
+// Days are counted in whole days: each step's date (a time or a yyyy-mm-dd date) as that day's midnight.
+function nurFnDay(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : null; }
+function nurFnSod(ms){ if(!ms) return null; const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
+// The Bible lines of each NBR case (a line folded into a combined line counts as that line).
+function nurFnLinesByEntry(){
+  const by = {}, all = NBR_BIB_ALL || {};
+  Object.entries(all).forEach(([k, l])=>{
+    if(!l || !l.entry) return;
+    const top = l.coveredBy && all[l.coveredBy] ? l.coveredBy : k;
+    (by[l.entry] = by[l.entry] || new Map()).set(top, all[top]);
+  });
+  return by;
+}
+// One enquiry: when it reached each step (ms, or null), how far it got, and the fees paid.
+function nurFnFacts(c, by, nbrOk){
+  const au = Object.values(c.audit || {}).filter(Boolean).sort((a, b)=> n0(a.at) - n0(b.at));
+  const booked = au.find(e=> e.type==='followup' && e.via==='appointment'), held = au.find(e=> e.via==='appointment' && e.meeting==='spoke');
+  const lines = nbrOk && c.nbrEntryId && by[c.nbrEntryId] ? [...by[c.nbrEntryId].values()] : [];
+  const first = f=> lines.flatMap(f).filter(Boolean).map(nurFnDay).filter(x=> x!=null).sort((a, b)=> a - b)[0] || null;
+  const t = [nurFnSod(n0(c.createdAt)), nurFnSod(c.contactAt), nurFnSod(booked && booked.at), nurFnSod(held && held.at), nurFnSod(c.submittedAt),
+    first(l=> [l.offerDate]), first(l=> [l.compDate]), first(l=> nbrLinePays(l).map(x=> x.datePaid))];
+  const paid = lines.some(nbrLineAnyPaid), st = c.stage || 'new';
+  let reach = 0; t.forEach((v, i)=>{ if(v) reach = i; });
+  if(paid) reach = 7;
+  // The stage says how far it got, even where a step wasn't logged (e.g. booked before Nurture).
+  reach = Math.max(reach, st==='submitted' || c.nbrEntryId ? 4 : st==='appt' ? 2 : st==='nurture' || c.contactAt ? 1 : 0);
+  return {c, t, reach, fees: lines.reduce((s2, l)=> s2 + nbrLinePaidTotal(l), 0), lost: st==='lost'};
+}
+function nurFnPct(n, d){ return d ? Math.round(n / d * 100) + '%' : '—'; }
+function nurFnMoney(n){ return '£' + Math.round(n).toLocaleString('en-GB'); }
+function renderNurFunnel(){
+  const el = document.getElementById('nurFunnelBody'); if(!el || !currentUser) return;
+  if(!nurFnAccess()){ el.innerHTML = '<div class="nml-empty">The funnel is for Management.</div>'; return; }
+  startNurListener(); startNbrListener();
+  if(!nurLoaded){ el.innerHTML = '<div class="nml-empty">Loading…</div>'; return; }
+  const nbrOk = nbrFullReady(), by = nbrOk ? nurFnLinesByEntry() : {}, R = nurFnRange(nurFn.period);
+  const keep = c=> (!nurFn.source || c.source===nurFn.source) && (!nurFn.adv || c.advisorId===nurFn.adv) && (!nurFn.admin || c.adminId===nurFn.admin) && (!nurFn.type || c.type===nurFn.type);
+  const inRange = (c, r)=> n0(c.createdAt) >= r.from && n0(c.createdAt) < r.to;
+  const all = nurCases().filter(keep);
+  const F = all.filter(c=> inRange(c, R)).map(c=> nurFnFacts(c, by, nbrOk));
+  const P = R.prev ? all.filter(c=> inRange(c, R.prev)).map(c=> nurFnFacts(c, by, nbrOk)) : null;
+  const reached = (list, i)=> list.filter(f=> f.reach >= i).length;
+  const counts = NUR_FN_STEPS.map((_, i)=> reached(F, i));
+  // Average days between two steps, for the enquiries that reached both.
+  const avgDays = (list, a, b)=>{ const d = list.filter(f=> f.t[a] && f.t[b] && f.t[b] >= f.t[a]).map(f=> (f.t[b] - f.t[a]) / 864e5); return d.length ? d.reduce((x, y)=> x + y, 0) / d.length : null; };
+  const fmtD = d=> d==null ? '—' : (d < 10 ? d.toFixed(1) : Math.round(d)) + ' day' + (d==1 ? '' : 's');
+  const fees = F.reduce((x, f)=> x + f.fees, 0), paidN = counts[7];
+  const sel = (id, label, v, opts)=> `<label class="nfn-f"><span>${label}</span><select id="${id}">${opts.map(([k, t])=> `<option value="${esc(k)}" ${k===v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const users = ids=> [...new Set(ids.filter(Boolean))].map(id=> [id, (USERS[id] && USERS[id].name) || '(left)']).sort((a, b)=> a[1].localeCompare(b[1]));
+  const cases = nurCases();
+  const filters = `<div class="nfn-filters">${sel('nfnPeriod', 'Period', nurFn.period, NUR_FN_PERIODS.map(([k, t])=> [k, t]))}
+    ${sel('nfnSource', 'Source', nurFn.source, [['', 'All sources'], ...[...new Set([...NUR_SOURCES, ...cases.map(c=> c.source).filter(Boolean)])].map(x=> [x, x])])}
+    ${sel('nfnType', 'Enquiry type', nurFn.type, [['', 'All types'], ...NUR_TYPES.map(x=> [x, x])])}
+    ${sel('nfnAdv', 'Adviser', nurFn.adv, [['', 'All advisers'], ...users([...nurMapas().map(x=> x[0]), ...cases.map(c=> c.advisorId)])])}
+    ${sel('nfnAdmin', 'Admin', nurFn.admin, [['', 'All admins'], ...users([...nurAdmins().map(x=> x[0]), ...cases.map(c=> c.adminId)])])}</div>`;
+  const note = `<p class="nfn-about">Follows the enquiries that came in ${R.prev ? `during <b>${esc(R.label.toLowerCase())}</b> (${esc(fmtDate(R.from))} to ${esc(fmtDate(R.to - 864e5))})` : '<b>since Nurture started</b>'}, however far they've got since.${nbrOk ? '' : ' <b>Offered, Completed and Paid are loading from New Business…</b>'}</p>`;
+  if(!F.length){ el.innerHTML = filters + note + '<div class="nml-empty" style="margin-top:14px">No enquiries came in during this period with these filters.</div>'; nurFnWire(); return; }
+  // Headline figures, against the period before.
+  const chg = (now, before, unit)=> before==null ? '' : unit==='pts' ? ` · ${now >= before ? '▲' : '▼'} ${Math.abs(Math.round(now - before))} pts` : before >= 5 ? ` · ${now >= before ? '▲' : '▼'} ${Math.abs(Math.round((now - before) / before * 100))}%` : '';
+  const subPct = counts[4] / F.length * 100, pSub = P && P.length >= 5 ? reached(P, 4) / P.length * 100 : null;
+  const dSub = avgDays(F, 0, 4), pDSub = P && P.length >= 5 ? avgDays(P, 0, 4) : null;
+  const tile = (lbl, big, sub)=> `<div class="nfn-tile"><small>${lbl}</small><b>${big}</b><span>${sub}</span></div>`;
+  const tiles = `<div class="nfn-tiles">
+    ${tile('Enquiries', F.length, P ? `${P.length} the period before${chg(F.length, P.length)}` : 'all time')}
+    ${tile('Submitted', counts[4], `${nurFnPct(counts[4], F.length)} of enquiries${pSub!=null ? chg(subPct, pSub, 'pts') : ''}`)}
+    ${tile('Completed', nbrOk ? counts[6] : '…', nbrOk ? `${nurFnPct(counts[6], F.length)} of enquiries` : 'loading')}
+    ${tile('Fees paid', nbrOk ? nurFnMoney(fees) : '…', nbrOk ? `${paidN} case${paidN===1 ? '' : 's'}${paidN ? ' · '+nurFnMoney(fees / paidN)+' each' : ''}` : 'loading')}
+    ${tile('Enquiry → submitted', fmtD(dSub), dSub==null ? 'none submitted yet' : `on average${pDSub!=null ? ` · ${dSub <= pDSub ? '▼' : '▲'} ${fmtD(Math.abs(dSub - pDSub))}` : ''}`)}</div>`;
+  // The funnel: how many reached each step, and how many went on from the one before.
+  let worst = -1, wv = 2; counts.forEach((v, i)=>{ if(i && counts[i-1] >= 5 && (nbrOk || i < 5) && v / counts[i-1] < wv){ wv = v / counts[i-1]; worst = i; } });
+  const rows = NUR_FN_STEPS.map((l, i)=>{ const v = counts[i], wait = !nbrOk && i >= 5;
+    return `${i ? `<div class="nfn-step ${i===worst ? 'worst' : ''}">${wait ? '&nbsp;' : `↓ ${nurFnPct(v, counts[i-1])} went on${i===worst ? ' · the biggest drop' : ''} · ${counts[i-1] - v} didn't`}</div>` : ''}
+      <div class="nfn-row"><span class="nfn-lbl">${esc(l)}</span><div class="nfn-track"><div class="nfn-bar" style="width:${wait ? 0 : (v / F.length * 100).toFixed(1)}%"></div></div><span class="nfn-num">${wait ? '<span>loading…</span>' : `<b>${v}</b> <span>· ${nurFnPct(v, F.length)} of enquiries</span>`}</span></div>`; }).join('');
+  const funnel = `<section class="nfn-card"><h2>${nbrOk ? `Out of ${F.length} enquir${F.length===1 ? 'y' : 'ies'}, ${paidN} ${paidN===1 ? 'has' : 'have'} been paid` : `Out of ${F.length} enquir${F.length===1 ? 'y' : 'ies'}, ${counts[4]} submitted`}</h2>
+    <p class="nfn-note">Each bar is how many reached that step. The line under it is how many went on from the step before.</p><div class="nfn-funnel">${rows}</div></section>`;
+  // Days between steps, and why they stopped.
+  const D = NUR_FN_STEPS.slice(1).map((l, i)=> [`${NUR_FN_STEPS[i]} → ${l.toLowerCase()}`, avgDays(F, i, i+1), i+1 >= 5 && !nbrOk]);
+  const known = D.filter(d=> d[1]!=null), maxD = Math.max(1, ...known.map(d=> d[1])), slow = known.slice().sort((a, b)=> b[1] - a[1])[0];
+  const days = `<section class="nfn-card"><h2>${slow ? `The slowest step: ${esc(slow[0].toLowerCase())}, ${fmtD(slow[1])} on average` : 'How long each step takes'}</h2><p class="nfn-note">The average days between each step, for the enquiries that reached both.</p>
+    <div class="nfn-bars">${D.map(([l, d, wait])=> `<div class="nfn-bl"><span>${esc(l)}</span><div class="nfn-t"><i style="width:${d==null ? 0 : (d / maxD * 100).toFixed(1)}%"></i></div><b>${wait ? '…' : fmtD(d)}</b></div>`).join('')}</div></section>`;
+  const why = {}; F.filter(f=> f.lost).forEach(f=>{ const r = f.c.lostReason || 'No reason given'; why[r] = (why[r] || 0) + 1; });
+  const W = Object.entries(why).sort((a, b)=> b[1] - a[1]), maxW = W.length ? W[0][1] : 1, lostN = F.filter(f=> f.lost).length;
+  const whyHtml = `<section class="nfn-card"><h2>Why they don't go ahead</h2><p class="nfn-note">Not-proceeding reasons (${lostN} enquir${lostN===1 ? 'y' : 'ies'}).</p>
+    ${W.length ? `<div class="nfn-bars why">${W.map(([r, n])=> `<div class="nfn-bl"><span>${esc(r)}</span><div class="nfn-t"><i style="width:${(n / maxW * 100).toFixed(1)}%"></i></div><b>${n}</b></div>`).join('')}</div>` : '<p class="mt-sub" style="margin:0">None marked not proceeding.</p>'}</section>`;
+  // Breakdowns.
+  const group = key=>{ const g = {}; F.forEach(f=>{ const k = key(f.c) || ''; (g[k] = g[k] || []).push(f); }); return g; };
+  const cv = (n, d)=> `<div class="nfn-cv"><div class="nfn-t"><i style="width:${d ? (n / d * 100).toFixed(1) : 0}%"></i></div><span>${nurFnPct(n, d)}</span></div>`;
+  const G = group(c=> c.source || 'Not recorded');
+  const srcRows = Object.entries(G).map(([k, L])=> ({k, e:L.length, sp:reached(L, 1), sub:reached(L, 4), paid:reached(L, 7), fees:L.reduce((x, f)=> x + f.fees, 0)})).sort((a, b)=> b.e - a.e);
+  const fair = srcRows.filter(r=> r.e >= 5), best = fair.length > 1 ? fair.slice().sort((a, b)=> b.sub / b.e - a.sub / a.e)[0] : null, most = srcRows[0];
+  const lowContact = fair.filter(r=> r.sp / r.e < 0.4);
+  const src = `<section class="nfn-card"><h2>${best ? `${esc(best.k)} converts best${most && most.k!==best.k ? `; ${esc(most.k.toLowerCase())} brings the most` : ''}` : 'By source'}</h2>
+    <p class="nfn-note">By where the enquiry came from.${best ? ' "Best" is the best conversion among sources with 5 or more enquiries.' : ''}${nbrOk ? ' "Worth per enquiry" is fees paid divided by enquiries: what each new enquiry from that source has been worth.' : ''}</p>
+    <div class="nfn-scroll"><table class="nfn-table"><thead><tr><th>Source</th><th>Enquiries</th><th>Spoken to</th><th>Submitted</th><th>Enquiry → submitted</th>${nbrOk ? '<th>Paid</th><th>Fees paid</th><th>Worth per enquiry</th>' : ''}</tr></thead>
+    <tbody>${srcRows.map(r=> `<tr><td>${esc(r.k)}${best && r.k===best.k ? '<span class="nfn-flag good">Best</span>' : ''}${lowContact.includes(r) ? '<span class="nfn-flag bad">Check</span>' : ''}</td><td>${r.e}</td><td>${r.sp}</td><td>${r.sub}</td><td class="cv">${cv(r.sub, r.e)}</td>${nbrOk ? `<td>${r.paid}</td><td>${nurFnMoney(r.fees)}</td><td>${r.paid ? nurFnMoney(r.fees / r.e) : '—'}</td>` : ''}</tr>`).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td>${F.length}</td><td>${counts[1]}</td><td>${counts[4]}</td><td class="cv">${cv(counts[4], F.length)}</td>${nbrOk ? `<td>${paidN}</td><td>${nurFnMoney(fees)}</td><td>${paidN ? nurFnMoney(fees / F.length) : '—'}</td>` : ''}</tr></tfoot></table></div>
+    ${lowContact.length ? `<p class="nfn-take">${lowContact.map(r=> `Only ${r.sp} of ${r.e} ${esc(r.k.toLowerCase())} enquiries were spoken to`).join('; ')}: worth checking they're being picked up.</p>` : ''}</section>`;
+  const nm = id=> id ? ((USERS[id] && USERS[id].name) || '(left)') : 'Not set';
+  const A = group(c=> c.advisorId), advRows = Object.entries(A).map(([k, L])=> ({k, held:reached(L, 3), sub:reached(L, 4), comp:reached(L, 6), d:avgDays(L, 3, 4), n:L.length})).sort((a, b)=> nm(a.k).localeCompare(nm(b.k)));
+  const adv = `<section class="nfn-card"><h2>By adviser: from appointment to submitted</h2><p class="nfn-note">Appointments held and how many went on to be submitted.</p>
+    <div class="nfn-scroll"><table class="nfn-table"><thead><tr><th>Adviser</th><th>Enquiries</th><th>Held</th><th>Submitted</th><th>Held → submitted</th>${nbrOk ? '<th>Completed</th>' : ''}<th>Days, held → submitted</th></tr></thead>
+    <tbody>${advRows.map(r=> `<tr><td>${esc(nm(r.k))}</td><td>${r.n}</td><td>${r.held}</td><td>${r.sub}</td><td class="cv">${cv(r.sub, r.held)}</td>${nbrOk ? `<td>${r.comp}</td>` : ''}<td>${fmtD(r.d)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  const M = group(c=> c.adminId), admRows = Object.entries(M).map(([k, L])=> ({k, e:L.length, sp:reached(L, 1), sub:reached(L, 4), d:avgDays(L, 0, 1)})).sort((a, b)=> nm(a.k).localeCompare(nm(b.k)));
+  const adm = `<section class="nfn-card"><h2>By admin: getting hold of the client</h2><p class="nfn-note">Enquiries each admin owns, how many they got hold of and how quickly, and how many were submitted.</p>
+    <div class="nfn-scroll"><table class="nfn-table"><thead><tr><th>Admin</th><th>Enquiries</th><th>Spoken to</th><th>Contact rate</th><th>Days to speak to them</th><th>Submitted</th><th>Enquiry → submitted</th></tr></thead>
+    <tbody>${admRows.map(r=> `<tr><td>${esc(nm(r.k))}</td><td>${r.e}</td><td>${r.sp}</td><td class="cv">${cv(r.sp, r.e)}</td><td>${fmtD(r.d)}</td><td>${r.sub}</td><td class="cv">${cv(r.sub, r.e)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  el.innerHTML = filters + note + tiles + funnel + `<div class="nfn-two">${days}${whyHtml}</div>` + src + adv + adm;
+  nurFnWire();
+}
+function nurFnWire(){
+  [['nfnPeriod', 'period'], ['nfnSource', 'source'], ['nfnType', 'type'], ['nfnAdv', 'adv'], ['nfnAdmin', 'admin']].forEach(([id, k])=>{
+    const s2 = document.getElementById(id); if(s2) s2.addEventListener('change', ()=>{ nurFn[k] = s2.value; renderNurFunnel(); });
+  });
+}
 
 /* ---- Nurture & Retention → Settings: the email and text templates (Admin and Management), and for
    Management the website enquiry address and the texting Worker. */
@@ -18671,6 +18854,7 @@ function stopNbrListener(){
 function nbrRenderSoon(){ clearTimeout(nbrRenderTimer); nbrRenderTimer = setTimeout(renderNbrVisible, nbrFullReady() || nbrViewer() ? 80 : 30); }
 function nbrPageShown(p){ const el = document.getElementById('page-'+p); return el && !el.classList.contains('hidden'); }
 function renderNbrVisible(){
+  if(nbrPageShown('nurFunnel')) renderNurFunnel();
   if(nbrPageShown('insights')) renderScorecard();
   if(nbrPageShown('nbrBoard')) renderNbrBoard();
   if(nbrPageShown('nbrReg')) renderNbrReg();

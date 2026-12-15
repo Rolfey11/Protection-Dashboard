@@ -2226,6 +2226,12 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .nur-list{display:flex; flex-direction:column;}
 .nur-row{display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--border);}
 .nur-row:last-child{border-bottom:0;}
+/* The documents still needed: compact, two columns, so more fits on the screen. */
+.nur-need-list{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:24px; margin-top:4px;}
+.nur-need-list .nur-row{padding:5px 0; gap:9px; border-bottom:0;}
+.nur-need-list .nur-row input[type=checkbox]{width:15px; height:15px;}
+.nur-need-list .nur-row-l{font-size:13px; font-weight:500;}
+@media (max-width:640px){.nur-need-list{grid-template-columns:1fr;}}
 .nur-advpick{display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px;} .nur-advpick .field{flex:1; min-width:200px; margin:0;}
 .nur-row input[type=checkbox]{width:20px; height:20px; accent-color:var(--green); flex:none; margin:0; cursor:pointer;}
 .nur-row-ic{width:20px; display:grid; place-items:center; flex:none;} .nur-row-ic svg{width:16px; height:16px; stroke:var(--brand);}
@@ -8897,6 +8903,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-15e', date:'2026-12-15', items:[ {text:"📄 <b>Nurture &amp; Retention</b>: the documents still needed on an enquiry are now a compact two-column list, with smaller tick boxes, so more fits on the screen.", roles:['management','admin']} ]},
   {id:'2026-12-15d', date:'2026-12-15', items:[ {text:"🧑‍💼 <b>Nurture &amp; Retention</b>: <b>With Adviser</b> is gone. Every enquiry gets its adviser when it's created or allocated (the Adviser box is now required), and the adviser is notified. An enquiry without one asks for it first when you open it. Cases that were With Adviser are now in Nurture.", roles:['management','admin']} ]},
   {id:'2026-12-15c', date:'2026-12-15', items:[ {text:"📞 <b>Nurture &amp; Retention</b>: <b>Call</b> no longer tries to open a calling app. On Today it opens the case at its next step, and inside a case it takes you to the Next step panel to record how the call went. The client's number is shown to dial on your phone.", roles:['management','admin']} ]},
   {id:'2026-12-15b', date:'2026-12-15', items:[ {text:"🪟 <b>Nurture &amp; Retention: a simpler enquiry window</b>, and a bigger one. At the top: the client, with Call, Text and Email. Then one <b>Next step</b> panel for where the case is: today's chase as a tick list then <i>Did you get hold of them?</i>, an appointment's <i>Did it go ahead?</i>, or the documents still needed and the AIP check-ins. Answer it, then pick what happens next and it moves the case for you. <i>Not yet</i> on a chase saves the day straight away. Details, Documents, Actions, Texts &amp; emails and AIP are on tabs underneath, and notes are now with the history on the right.", roles:['management','admin']} ]},
@@ -18105,7 +18112,7 @@ function nurPanelHtml(c){
     if(st==='nurture'){
       const out = nurDocsOut(c), n = NUR_DOCS.length - out.length;
       parts.push(`<div><div class="nur-need-hd"><b>${out.length ? `Still needed from ${esc(first)}` : 'All the documents are in'}</b><span>${n} of ${NUR_DOCS.length} in${out.length && nurPhones(c).length ? ` · <button type="button" class="linkish" data-nur-ask="1">ask by text</button>` : ''}</span></div><div class="nur-prog"><i style="width:${Math.round(n / NUR_DOCS.length * 100)}%"></i></div>
-        ${out.length ? `<div class="nur-list">${out.map(([k, l])=> `<div class="nur-row"><input type="checkbox" id="nwDoc_${k}" data-nur-doc="${k}"><label class="nur-row-l" for="nwDoc_${k}">${esc(l)}</label></div>`).join('')}</div>` : ''}</div>`);
+        ${out.length ? `<div class="nur-list nur-need-list">${out.map(([k, l])=> `<div class="nur-row"><input type="checkbox" id="nwDoc_${k}" data-nur-doc="${k}"><label class="nur-row-l" for="nwDoc_${k}">${esc(l)}</label></div>`).join('')}</div>` : ''}</div>`);
     }
     if(c.aipDate) parts.push(`<div class="nur-mini"><div class="nur-mini-hd">AIP</div><div>Done <b>${esc(fmtDate(c.aipDate))}</b>${c.aipExpiry ? ` · expires <b>${esc(fmtDate(c.aipExpiry))}</b>` : ''}</div>
       <div class="nur-dots">${NUR_AIP_DAYS.map((d, i)=>{ const dt = nurAddDays(c.aipDate, d), done = i < n0(c.aipChecks), now = !done && dt <= today; return `<span class="${done ? 'd' : now ? 'n' : ''}">${done ? '✓ ' : ''}Day ${d}${now ? ' · due' : ''}</span>`; }).join('')}</div></div>`);

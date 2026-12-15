@@ -2195,6 +2195,9 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 @media (max-width:800px){.lead-left{border-right:none; border-bottom:1px solid var(--border);}}
 
 #leadOverlay .lead-modal{max-width:980px;}
+/* Nurture case: wider and taller, still short of full screen. */
+#nurOverlay .lead-modal{max-width:min(1320px, 90vw); height:92vh;}
+@media (max-width:800px){#nurOverlay .lead-modal{max-width:100%;}}
 .sib-sum .status-pill{padding:3px 9px; font-size:10.5px; vertical-align:1px; margin-right:4px;}
 .ld-track{border:1px solid var(--border); border-radius:12px; padding:12px 14px 12px; margin-bottom:12px; background:var(--surface);}
 .ld-steps{display:flex; list-style:none; margin:0; padding:0;}
@@ -8833,6 +8836,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-15b', date:'2026-12-15', items:[ {text:"🪟 <b>Nurture &amp; Retention</b>: an enquiry now opens in a bigger window, with more room for the case and its history.", roles:['management','admin']} ]},
   {id:'2026-12-15a', date:'2026-12-15', items:[ {text:"📋 <b>Advisor NBR</b>: no more week sections. Each month is one list, newest at the top, with the month total at the bottom.", roles:['management','admin']},
     {text:"🔁 <b>Bible → NBR</b>: changing a Bible line that came from an NBR case (its amount, client, provider, dates, period, advisor or notes) now changes the NBR case too, and the case's other Bible lines follow. It shows in the case's amendments as <i>changed in the Bible</i>, and a change by Admin unticks the accounts check.", roles:['management','admin']} ]},
   {id:'2026-12-11f', date:'2026-12-11', items:[ {text:"✅ <b>Advisor NBR: accounts check</b>. Each case has a <b>Checked</b> box; Management tick it once Accounts have checked everything is right, and the row goes green. Click into a case to see who checked it and every <b>amendment</b> since it was made: when, who, and what it changed from and to. If Admin change anything (by hand or an NBR upload), the tick comes off so it's checked again.", roles:['management','admin']} ]},

@@ -2273,6 +2273,13 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .nur-need-list .nur-row-l{font-size:13px; font-weight:500;}
 @media (max-width:640px){.nur-need-list{grid-template-columns:1fr;}}
 .ppl-who{font-weight:700; color:var(--brand); text-align:left;}
+.nbr-dups{display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap:14px; margin-bottom:18px;}
+.nbr-dup{border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--surface); min-width:0;}
+.nbr-dup-t td, .nbr-dup-t th{padding:5px 8px; font-size:12.5px; text-align:left; white-space:normal;}
+.nbr-dup-t td:first-child{color:var(--text-muted); width:28%;}
+.nbr-dup-diff td{background:var(--amber-bg);}
+.nbr-dup-acts{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+.ppl-dupnote{margin:10px 0; padding:9px 12px; border-radius:10px; background:var(--amber-bg); color:var(--text); font-size:13.5px;}
 .nur-advpick{display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px;} .nur-advpick .field{flex:1; min-width:200px; margin:0;}
 .nur-row input[type=checkbox]{width:20px; height:20px; accent-color:var(--green); flex:none; margin:0; cursor:pointer;}
 .nur-row-ic{width:20px; display:grid; place-items:center; flex:none;} .nur-row-ic svg{width:16px; height:16px; stroke:var(--brand);}
@@ -8954,6 +8961,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
 
 const WHATS_NEW = [
   {id:'2026-12-16b', date:'2026-12-16', items:[ {text:"👤 <b>Periodic pipeline</b>: in any date's advisor breakdown (press <b>+</b> on the row), click an advisor's name to see the leads behind their figures. Rows added from now on keep their leads exactly as they were. For earlier rows and ones from the Excel, the leads are rebuilt from the Bible as at that date. In the right-now breakdown, a name lists all their leads too.", roles:['management','admin']} ]},
+  {id:'2026-12-16f', date:'2026-12-16', items:[ {text:"👯 <b>Bible → Duplicates</b>: lines that look like the same fee twice. That means the same advisor, the same kind of fee and the same people with the names in any order (e.g. \"Hannah Bolton\" and \"Bolton Hannah\"), close in time. They're shown side by side with the differences highlighted. <b>Merge into one line</b> keeps one line with the details of both (the advisor's NBR line where there is one) and removes the other. Pairs with different amounts or payments are listed to check by hand. The Periodic pipeline says when there are some, as they count twice there.", roles:['management','admin']} ]},
   {id:'2026-12-16e', date:'2026-12-16', items:[ {text:"📅 <b>Periodic pipeline</b>: <b>Recalculate as at…</b> (under a row's advisor breakdown) works the row out as at its own date, counting only what had happened by then (written by then, and not yet offered, completed or paid by then). You can change the date to recalculate it, and move it, to any other date. <b>+ Add figures for a date</b> adds a row for any past date the same way, with its advisor breakdown and leads.", roles:['management','admin']} ]},
   {id:'2026-12-16d', date:'2026-12-16', items:[ {text:"🔄 <b>Periodic pipeline</b>: a row worked out from the Bible (the automatic 1st and 15th rows, or <i>Add today's figures</i>) can be <b>worked out again from today's Bible</b> as at its date. Use the link under its advisor breakdown once the Bible has been corrected, e.g. after a fee that was in it twice has been joined up. Its figures, breakdown and leads are replaced. Rows from the Excel stay as the Excel had them.", roles:['management','admin']} ]},
   {id:'2026-12-16c', date:'2026-12-16', items:[ {text:"🧩 <b>Bible upload</b>: a fee in the Bible twice is now joined up. That's the line made from the advisor's NBR (left as Written) plus a separate line an earlier upload added for the same client, fee and amount, e.g. because the Excel Bible had its period in the wrong year. The next upload puts the Excel's lender, offer, completion and payment on the NBR's line, removes the copy, and from then on matches that row to it by its app date, so it no longer shows as written and unpaid in the pipeline.", roles:['management','admin']} ]},
@@ -20847,7 +20855,7 @@ function nbrPaidMonths(){
   return [...s].filter(ym=> /^\d{4}-\d{2}$/.test(ym)).sort().reverse();
 }
 function nbrBibViewSwitch(){
-  return `<div class="cond-seg nbr-bib-views" role="group" aria-label="Bible view">${[['lines','All lines'], ['paid','Paid by month'], ['upfront','Fees owed'], ['pipe','PIPE'], ['offered','Offered / Pipe'], ['completed','Completed'], ['banked','Banked'], ['switch','PT Switch Dates'], ['stmts','Commission Statements']].map(([k, l])=> `<button type="button" data-bib-view="${k}" aria-pressed="${nbrUI.bibView===k}">${l}</button>`).join('')}</div>`;
+  return `<div class="cond-seg nbr-bib-views" role="group" aria-label="Bible view">${[['lines','All lines'], ['paid','Paid by month'], ['upfront','Fees owed'], ['pipe','PIPE'], ['offered','Offered / Pipe'], ['completed','Completed'], ['banked','Banked'], ['switch','PT Switch Dates'], ['stmts','Commission Statements'], ['dups', (n=> `Duplicates${n ? ' ('+n+')' : ''}`)(nbrDupPairs().length)]].map(([k, l])=> `<button type="button" data-bib-view="${k}" aria-pressed="${nbrUI.bibView===k}">${l}</button>`).join('')}</div>`;
 }
 function renderNbrBiblePaid(el){
   const months = nbrPaidMonths(), thisYm = nbrThisYm();
@@ -22006,6 +22014,7 @@ function renderNbrPpl(){
     </div>
     <p class="field-hint nbr-bib-note">${note}, the first time someone in Admin or Management opens the dashboard on or after those days. Newest at the top. Press <b>+</b> on a row for its advisor breakdown; click a row to change or delete it.</p>
     ${N ? `${cards}
+      ${(n=> n ? `<p class="ppl-dupnote">⚠ <b>${n}</b> fee${n===1 ? ' looks' : 's look'} like ${n===1 ? "it's" : "they're"} in the Bible twice, so ${n===1 ? 'it counts' : 'they count'} twice here. <button type="button" class="linkish" id="pplDups">Check them in Bible → Duplicates</button></p>` : '')(nbrDupPairs().filter(x=> x.merge).length)}
       <div class="ppl-now" aria-label="${W ? 'Pipeline' : 'Completed not banked'} by product right now">${cols.map(([k, l])=> `<div class="ppl-np ${N.v[k] ? '' : 'ppl-zero'}"><span>${esc(l)}</span><b>${nbrMoney(N.v[k])}</b></div>`).join('')}</div>
       <p class="field-hint ppl-now-note">By product right now: ${W ? 'written but not yet offered, completed or paid (they add up to Total exc Offers)' : 'completed but not yet paid (they add up to the Grand Total)'}. These and the boxes above update as soon as the Bible changes.
         <button type="button" class="btn btn-secondary btn-sm ppl-now-bd-btn" id="pplNowBd" aria-expanded="${!!S.nowBd}">${S.nowBd ? 'Hide the advisor breakdown' : 'View Advisor Breakdown'}</button></p>
@@ -22016,6 +22025,7 @@ function renderNbrPpl(){
   document.getElementById('pplYear').addEventListener('change', e=>{ S.year = e.target.value; renderNbrPpl(); });
   document.getElementById('pplAdd').addEventListener('click', ()=> nbrPplEdit(null, K));
   document.getElementById('pplAddAt').addEventListener('click', ()=> nbrPplAtForm(null, K));
+  const pd = document.getElementById('pplDups'); if(pd) pd.addEventListener('click', ()=>{ nbrUI.bibView = 'dups'; goPage('nbrBible'); window.scrollTo(0, 0); });
   document.getElementById('pplFile').addEventListener('change', e=>{ const f = e.target.files[0]; e.target.value = ''; nbrPplFile(f, K); });
   document.getElementById('pplPasteBtn').addEventListener('click', ()=> nbrPplPaste(K));
   const nb = document.getElementById('pplNowBd'); if(nb) nb.addEventListener('click', ()=>{ S.nowBd = !S.nowBd; renderNbrPpl(); });
@@ -22126,6 +22136,88 @@ function nbrBibJunkRemove(){
   const up = {}; junk.forEach(([id])=>{ up['bible/'+id] = null; });
   nbrWrite(up).then(()=> toast(`Removed ${junk.length} line${junk.length===1?'':'s'}.`, 'success'));
 }
+/* ---- Bible → Duplicates: the same fee in the Bible twice. Lines for the same advisor, the same kind of fee and the
+   same people (the same names in any order: "Hannah Bolton" and "Bolton Hannah"), close in time (app dates within a
+   month, or with no app dates, periods within 3 months), not two different NBR cases and not two different properties
+   (by postcode). The same amount: Merge keeps one line with the details of both (the advisor's NBR line where there is
+   one; the Excel Bible's details win, as an upload's do) and removes the other. A different amount, or payments that
+   don't agree: listed to check by hand. "Not the same" hides a pair (nbr/config/dupOk). */
+// Worked out once per change to New Business (the view buttons and the periodic pipeline ask for it on every redraw).
+let nbrDupMemo = {ver:-1, pairs:null};
+function nbrDupPairs(){
+  if(nbrDupMemo.ver===nbrVer && nbrDupMemo.pairs) return nbrDupMemo.pairs;
+  const pairs = nbrDupFind(); nbrDupMemo = {ver:nbrVer, pairs}; return pairs;
+}
+function nbrDupFind(){
+  const AM = nbrAdvMap(), ok = (NBR_CFG && NBR_CFG.dupOk) || {}, groups = {};
+  const own = id=> id && AM[id] ? nbrPplOwner(id) : (id || '');
+  Object.entries(NBR_BIB).forEach(([id, l])=>{
+    if(!l || l.npw || l.covers || l.coveredBy || l.bc || nbrIsClawback(l)) return;
+    const k = l.kind || nbrProdKind(l.product), toks = nbrNameToks(l.client); if(!k || !toks.size) return;
+    const g = own(l.adv)+'|'+k+'|'+[...toks].sort().join(' ');
+    (groups[g] || (groups[g] = [])).push({id, l, m:nbrMonthNo(l.month), pc:nbrPc(l.address, l.entry && NBR_ENT[l.entry] ? NBR_ENT[l.entry].notes : '')});
+  });
+  const paidOf = l=> nbrLineExtraPays(l).length ? 'parts' : (l.datePaid || '') + '|' + (n0(l.paid) ? nbrRound(l.paid) : '');
+  const pairs = [];
+  Object.values(groups).forEach(list=>{
+    if(list.length < 2) return;
+    for(let i = 0; i < list.length; i++) for(let j = i + 1; j < list.length; j++){
+      const a = list[i], b = list[j];
+      if(a.l.entry && b.l.entry && a.l.entry!==b.l.entry) continue;
+      if(nbrPcClash(a.pc, b.pc)) continue;
+      if(a.l.appDate && b.l.appDate ? !nbrAppNear(a.l.appDate, b.l.appDate) : !(a.m==null || b.m==null || Math.abs(a.m - b.m) <= 3)) continue;
+      const key = [a.id, b.id].sort().join('_'); if(ok[key]) continue;
+      const sameAmt = Math.abs(n0(a.l.amount) - n0(b.l.amount)) < 1;
+      const pa = paidOf(a.l), pb = paidOf(b.l), payClash = pa==='parts' || pb==='parts' || (pa!=='|' && pb!=='|' && pa!==pb);
+      // The one to keep: the advisor's NBR line, else the one from the Excel Bible, else the older.
+      const score = x=> (x.l.entry ? 4 : 0) + (x.l.inBible ? 2 : 0) - (n0(x.l.createdAt) / 1e14);
+      const [keep, drop] = score(a) >= score(b) ? [a, b] : [b, a];
+      pairs.push({key, keep, drop, sameAmt, payClash, merge: sameAmt && !payClash});
+    }
+  });
+  return pairs.sort((x, y)=> (y.merge - x.merge) || NBR_COLL(nbrAdvName(x.keep.l.adv), nbrAdvName(y.keep.l.adv)) || NBR_COLL(x.keep.l.client || '', y.keep.l.client || ''));
+}
+const NBR_DUP_FIELDS = ['client','office','dept','appDate','offerDate','compDate','switchDate','provider','source','when','mumsType','how','datePaid','paid','life','address','npwNote'];
+// Merge drop into keep: keep gets what it's missing; from the Excel Bible's copy of an NBR line, the Excel's details win.
+function nbrDupMerge(keepId, dropId){
+  const K = NBR_BIB_ALL[keepId], O = NBR_BIB_ALL[dropId]; if(!K || !O) return Promise.resolve();
+  const xl = !!(O.inBible && !O.entry), set = {};
+  NBR_DUP_FIELDS.forEach(f=>{ const kv = K[f], ov = O[f]; if(nbrBlank(ov)) return; if(nbrBlank(kv) || (xl && String(kv)!==String(ov))) set[f] = ov; });
+  if(!K.inBible && O.inBible) set.inBible = true;
+  if(!K.entry && O.entry){ set.entry = O.entry; set.kind = O.kind || K.kind || null; set.month = O.month || K.month; }
+  const upd = {}; Object.entries(set).forEach(([f, v])=> upd[`bible/${keepId}/${f}`] = v);
+  upd['bible/'+dropId] = null; upd[`bible/${keepId}/updatedAt`] = Date.now(); upd[`bible/${keepId}/updatedBy`] = currentUser.name;
+  return nbrWrite(upd);
+}
+function renderNbrBibleDups(el){
+  const pairs = nbrDupPairs(), merge = pairs.filter(x=> x.merge), check = pairs.filter(x=> !x.merge);
+  const F = [['Came from', l=> l.entry ? "An advisor's NBR" : l.inBible || l.src==='upload' ? 'The Excel Bible (upload)' : 'Added by hand'], ['Client', l=> l.client], ['Advisor', l=> l.adv ? nbrAdvName(l.adv) : ''],
+    ['Product', l=> l.product], ['Amount', l=> nbrMoney(l.amount)], ['Period', l=> l.month ? nbrYmLabel(l.month) : ''], ['App date', l=> l.appDate ? fmtDateSlash(l.appDate) : ''],
+    ['Offer / terms', l=> l.offerDate ? fmtDateSlash(l.offerDate) : ''], ['Completion', l=> l.compDate ? fmtDateSlash(l.compDate) : ''], ['Provider', l=> l.provider],
+    ['Date paid', l=> l.datePaid ? fmtDateSlash(l.datePaid) : ''], ['Paid', l=> n0(l.paid) ? nbrMoney(l.paid) : ''], ['Address', l=> l.address]];
+  const card = x=>{
+    const a = x.keep, b = x.drop, both = (a.l.inBible && !a.l.entry) && (b.l.inBible && !b.l.entry);
+    const why = x.merge ? '' : !x.sameAmt ? `Different amounts (${nbrMoney(a.l.amount)} and ${nbrMoney(b.l.amount)}): open them to check whether it's the same fee.` : 'Their payments don\'t agree (or one is paid in parts): open them to check before removing one.';
+    return `<div class="nbr-dup">
+      <table class="nml-table nbr-table no-colf nbr-dup-t"><thead><tr><th></th><th><button type="button" class="linkish" data-nbr-line="${esc(a.id)}">This line</button>${x.merge ? ' <span class="nbr-tag">kept</span>' : ''}</th><th><button type="button" class="linkish" data-nbr-line="${esc(b.id)}">This line</button></th></tr></thead>
+      <tbody>${F.map(([lbl, f])=>{ const va = String(f(a.l) || ''), vb = String(f(b.l) || ''); return `<tr class="${va!==vb ? 'nbr-dup-diff' : ''}"><td>${esc(lbl)}</td><td>${esc(va) || '—'}</td><td>${esc(vb) || '—'}</td></tr>`; }).join('')}</tbody></table>
+      ${why ? `<p class="field-hint" style="margin:6px 0 0">${why}</p>` : ''}
+      ${both ? '<p class="field-hint" style="margin:6px 0 0">Both came from the Excel Bible, so it has this fee twice: remove one there too, or the next upload adds it back.</p>' : ''}
+      <div class="nbr-dup-acts">${x.merge ? `<button type="button" class="btn btn-primary btn-sm" data-dup-merge="${esc(a.id+'|'+b.id)}">Merge into one line</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-dup-merge="${esc(b.id+'|'+a.id)}">Merge, keeping the other</button>` : ''}
+        <button type="button" class="btn btn-ghost btn-sm" data-dup-ok="${esc(x.key)}">Not the same fee</button></div></div>`;
+  };
+  el.innerHTML = `${nbrBibViewSwitch()}
+    <p class="field-hint nbr-bib-note">Bible lines that look like the same fee twice: the same advisor, the same kind of fee and the same people (the names in any order, e.g. "Hannah Bolton" and "Bolton Hannah"), close in time (app dates within a month, or periods within 3 months), and not two different NBR cases or properties. A duplicate counts twice in the pipeline and the figures. <b>Merge into one line</b> keeps the first line (the advisor's NBR line where there is one) with the details of both: from the Excel Bible's copy, its dates, lender and payment win, as an upload's do. The other line is removed.</p>
+    ${pairs.length ? `${merge.length ? `<h2 class="nbr-h2">The same fee twice · ${merge.length}</h2><div class="nbr-dups">${merge.map(card).join('')}</div>` : ''}
+      ${check.length ? `<h2 class="nbr-h2">Check these · ${check.length}</h2><div class="nbr-dups">${check.map(card).join('')}</div>` : ''}`
+      : '<div class="nml-empty">No duplicate lines found.</div>'}`;
+  nbrBindBibViews(el);
+  el.querySelectorAll('[data-dup-merge]').forEach(b=> b.addEventListener('click', ()=>{ const [k, d] = b.dataset.dupMerge.split('|'); b.disabled = true;
+    nbrDupMerge(k, d).then(()=> toast('Merged into one line.', 'success')).catch(e=>{ b.disabled = false; toast('Could not merge: '+e.message, 'error'); }); }));
+  el.querySelectorAll('[data-dup-ok]').forEach(b=> b.addEventListener('click', ()=>{ b.disabled = true;
+    nbrWrite({['config/dupOk/'+b.dataset.dupOk]: true}).then(()=> toast('Marked as not the same fee.', 'success')).catch(e=>{ b.disabled = false; toast('Could not save: '+e.message, 'error'); }); }));
+}
 function renderNbrBible(){
   const el = document.getElementById('nbrBibleBody');
   if(nbrNotReady(el)) return;
@@ -22133,6 +22225,7 @@ function renderNbrBible(){
   if(nbrUI.bibView==='switch'){ renderNbrBibleSwitch(el); return; }
   if(nbrUI.bibView==='upfront'){ renderNbrBibleUpfront(el); return; }
   if(nbrUI.bibView==='stmts'){ renderNbrStmts(el); return; }
+  if(nbrUI.bibView==='dups'){ renderNbrBibleDups(el); return; }
   if(nbrUI.bibView==='ppl') nbrUI.bibView = 'lines'; // it has its own page now
   if(NBR_PIVOTS[nbrUI.bibView]){ renderNbrBiblePivot(el, nbrUI.bibView); return; }
   const fys = nbrBibFys();

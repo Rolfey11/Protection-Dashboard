@@ -2274,7 +2274,6 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .nbr-dup-why{margin:12px 0; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface); font-size:13.5px;}
 .nbr-dup-why ul{margin:6px 0 0; padding-left:20px;}
 .nbr-dup-warn{color:var(--amber) !important; font-weight:600;}
-.ppl-dupnote{margin:10px 0; padding:9px 12px; border-radius:10px; background:var(--amber-bg); color:var(--text); font-size:13.5px;}
 .nur-advpick{display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px;} .nur-advpick .field{flex:1; min-width:200px; margin:0;}
 .nur-row input[type=checkbox]{width:20px; height:20px; accent-color:var(--green); flex:none; margin:0; cursor:pointer;}
 .nur-row-ic{width:20px; display:grid; place-items:center; flex:none;} .nur-row-ic svg{width:16px; height:16px; stroke:var(--brand);}
@@ -8979,6 +8978,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-16l', date:'2026-12-16', items:[ {text:"🧹 <b>Periodic pipeline</b>: the <i>Add today's figures</i>, <i>Add figures for a date</i>, <i>Bring in from Excel</i> and <i>Paste from Excel</i> buttons have gone, and so has the note about fees in the Bible twice. Rows are still added from the Bible automatically on the 1st and the 15th, a row can still be recalculated from its advisor breakdown, and the possible duplicates are still under <b>Bible → Duplicates</b>.", roles:['management','admin']} ]},
+  {id:'2026-12-16k', date:'2026-12-16', items:[ {text:"🪜 <b>Nurture &amp; Retention</b> is now one step at a time. Open a client and it shows the one thing to do, in plain words, with one or two buttons (<b>We spoke</b> / <b>No answer</b>, <b>It went ahead</b> / <b>No show</b>, <b>Write the email</b>, <b>Done</b>). Everything else (Still needed, Details, Texts &amp; emails, AIP) is folded into a line each: click one to open it. When a client is up to date, <b>Next</b> takes you to the next one on Today. <b>Today</b> is one line per client, Overdue first.", roles:['management','admin']} ]},
   {id:'2026-12-16b', date:'2026-12-16', items:[ {text:"👤 <b>Periodic pipeline</b>: in any date's advisor breakdown (press <b>+</b> on the row), click an advisor's name to see the leads behind their figures. Rows added from now on keep their leads exactly as they were. For earlier rows and ones from the Excel, the leads are rebuilt from the Bible as at that date. In the right-now breakdown, a name lists all their leads too.", roles:['management','admin']} ]},
   {id:'2026-12-16j', date:'2026-12-16', items:[ {text:"👯 <b>Bible → Duplicates</b>: a Life Ins fee that's in the Bible twice, once from the advisor's NBR and once as the Excel Bible's line linked to a B&C policy, is now listed and can be merged. It used to say \"different kinds of fee (Life Ins and Life Ins)\".", roles:['management','admin']} ]},
   {id:'2026-12-16i', date:'2026-12-16', items:[ {text:"🔎 <b>Bible → Duplicates → Find a client</b>: type a client's name (in any order) to see all their lines. Tick two to see exactly why they aren't listed as the same fee (e.g. different amounts, advisors, dates, or both paid), and merge them into one line if they are. A Life Ins line linked to a B&C policy, and an advisor with two records under the same name, now count like any other.", roles:['management','admin']} ]},
@@ -21513,7 +21514,7 @@ function renderNbrStmts(el){
    total, offered, grand, src:'excel'|'auto'|'manual', at, byName}. Rows brought in from the Excel keep its figures
    exactly as they were (its own totals included). New rows are worked out from the Bible: automatically on the 1st
    (as at the last day of the month before) and the 15th, the first time Admin or Management open the dashboard on or
-   after those days, or by hand with "Add today's figures". */
+   after those days. */
 const PPL_COLS = [['comm','Commercial'], ['er','ER'], ['gi','Gen Ins'], ['life','Life Ins'], ['mums','Mums Fee'], ['proc','Proc Fee'], ['pt','Prod trf'],
   ['remo','Remo & F/Adv'], ['sec','Sec Loan / Bridging'], ['sols','Sols Fee'], ['val','Val Fee']];
 // Bible products (as banked by product) into the Excel's columns. Clawbacks, admin fees and Wills aren't in it.
@@ -21605,84 +21606,6 @@ function nbrPplFixDates(list){
     const fits = d=> asc ? (!p || d >= p) && (!n || d <= n) : (!p || d <= p) && (!n || d >= n);
     if(!fits(x.d) && fits(x.alt)){ x.was = x.d; x.d = x.alt; x.swapped = true; }
   });
-}
-function nbrPplParse(aoa, K=PPL_K.w){
-  const norm = s=> String(s==null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim();
-  const NAMES = {'commercial':'comm', 'er':'er', 'gi':'gi', 'gen ins':'gi', 'gen insurance':'gi', 'life ins':'life', 'mums fee':'mums', 'proc fee':'proc', 'prod trf':'pt', 'prod tfr':'pt',
-    'remo & f/adv':'remo', 'remo':'remo', 'sec loan / bridging':'sec', 'sec loan':'sec', 'sols fee':'sols', 'sols fee / val fee':'sols', 'val fee':'val',
-    'total exc offers':'total', 'offered':'offered', 'grand total':'grand', 'info date':'info', 'date':'info', 'chart date':'chart'};
-  const POS = K.offered ? ['info', 'chart', ...PPL_COLS.map(c=> c[0]), 'total', 'offered', 'grand'] : ['info', ...PPL_C_COLS.filter(([k])=> k!=='comm').map(c=> c[0]), 'grand'];
-  const money = v=>{
-    if(typeof v==='number') return nbrRound(v);
-    const s = String(v==null ? '' : v).replace(/[£,\s ]/g, ''); if(!s || /^[-–—]+$/.test(s)) return null;
-    const x = parseFloat(s.replace(/^\((.*)\)$/, '-$1')); return isFinite(x) ? nbrRound(x) : null;
-  };
-  let map = POS; const out = [];
-  aoa.forEach(r=>{
-    const cells = r || [];
-    if(cells.some(c=> norm(c)==='info date' || norm(c)==='date')){ map = cells.map((c, i)=> norm(c) ? (NAMES[norm(c)] || null) : (POS[i] || null)); return; }
-    const at = k=>{ const i = map.indexOf(k); return i<0 ? undefined : cells[i]; };
-    const infoRaw = at('info'), _i = nbrPplDate(infoRaw); if(!_i.d) return;
-    const v = {}; K.cols.forEach(([k])=>{ const x = money(at(k)); if(x!=null) v[k] = x; });
-    const sum = nbrRound(Object.values(v).reduce((s, a)=> s + a, 0));
-    if(!K.offered){ const g = money(at('grand')); out.push({_i, infoRaw, v, grand: g!=null ? g : sum}); return; }
-    const total = money(at('total')), offered = money(at('offered')), grand = money(at('grand')), chartRaw = at('chart');
-    out.push({_i, infoRaw, chartRaw, _c: nbrPplDate(chartRaw), v, total: total!=null ? total : sum, offered, grand: grand!=null ? grand : (offered!=null ? nbrRound((total!=null ? total : sum) + offered) : null)});
-  });
-  // Put dates the wrong way round right (from the dates either side); a chart date typed as the info date goes with it.
-  nbrPplFixDates(out.map(r=> r._i)); nbrPplFixDates(out.filter(r=> r._c && r._c.d && r.chartRaw!==r.infoRaw).map(r=> r._c));
-  const dateRe = /\d{1,2}\s*\/+\s*\d{1,2}\s*\/+\s*\d{2,4}/;
-  return out.map(({_i, _c, infoRaw, chartRaw, ...r})=>{
-    const info = _i.d, text = typeof infoRaw==='number' ? fmtDateSlash(info) : String(infoRaw).replace(/\s+/g, ' ').trim();
-    // wasDate: the date as Excel had it, when that was the wrong way round (a row brought in before on it is replaced).
-    const row = {...r, info, infoText: _i.swapped ? text.replace(dateRe, fmtDateSlash(info)) : text, wasDate: _i.swapped ? _i.was : null};
-    if(K.offered) row.chart = _c && _c.d ? (chartRaw===infoRaw ? info : _c.d) : '';
-    return row;
-  });
-}
-function nbrPplImport(rows, from, K=PPL_K.w, bdInfo=null){
-  if(!rows.length){ toast(`No rows found${from ? ' in '+from : ''}: it needs the ${K.offered ? 'INFO DATE' : 'Date'} column and the figures.`, 'error'); return; }
-  const have = nbrPplRows(K), dates = new Set(rows.map(r=> r.info)), clash = have.filter(r=> dates.has(r.info));
-  const ds = rows.map(r=> r.info).sort(), lo = ds[0], hi = ds[ds.length-1];
-  // Rows brought in from the Excel before, within these dates but not in it now (e.g. a date read the wrong way round then): this replaces them.
-  const was = new Set(rows.map(r=> r.wasDate).filter(Boolean));
-  const stale = have.filter(r=> r.src==='excel' && !dates.has(r.info) && ((r.info >= lo && r.info <= hi) || was.has(r.info)));
-  const withBd = rows.filter(r=> r.bd && r.bd.length).length;
-  const span = `${fmtDateSlash(lo)} to ${fmtDateSlash(hi)}`;
-  if(!confirm(`Bring in ${rows.length} row${rows.length===1 ? '' : 's'} (${span})${bdInfo ? `, with the advisor breakdown for ${withBd} of them` : ''}?`
-    + (clash.length ? `\n\n${clash.length} date${clash.length===1 ? ' is' : 's are'} already here and will be replaced with the Excel's figures.` : '')
-    + (stale.length ? `\n\n${stale.length} row${stale.length===1 ? '' : 's'} brought in from the Excel before, on dates that aren't in it now (e.g. a date that was read the wrong way round), will be removed.` : '')
-    + (bdInfo && bdInfo.of > bdInfo.matched ? `\n\n${bdInfo.of - bdInfo.matched} advisor breakdown${bdInfo.of - bdInfo.matched===1 ? '' : 's'} didn't match a date here and won't be brought in.` : ''))) return;
-  const up = {}, now = Date.now();
-  [...clash, ...stale].forEach(r=> up[K.path+'/'+r.id] = null);
-  // The Excel's breakdown for that date when it has one; otherwise one already on that date (pasted, or worked out here) is kept.
-  rows.forEach(({wasDate, ...r})=>{ const old = clash.find(o=> o.info===r.info && o.bd), bd = r.bd && r.bd.length ? r.bd : null;
-    up[K.path+'/x'+r.info] = nbrClean({...r, offered: r.offered, grand: r.grand, src: 'excel', at: now, byName: currentUser.name, bd: bd || (old ? old.bd : null), bdSrc: bd ? 'excel' : old ? old.bdSrc : null}); });
-  nbrWrite(up).then(()=> toast(`${K.name}: ${rows.length} row${rows.length===1 ? '' : 's'} brought in${bdInfo ? `, ${withBd} with their advisor breakdown` : ''}.`, 'success')).catch(e=> toast('Could not save: '+e.message, 'error'));
-}
-function nbrPplFile(file, K=PPL_K.w){
-  if(!file) return;
-  const csv = /\.csv$/i.test(file.name);
-  Promise.all([loadXlsx(), csv ? file.text() : file.arrayBuffer()]).then(([X, data])=>{
-    const wb = csv ? X.read(String(data).replace(/^﻿/, ''), {type:'string', raw:true}) : X.read(data, {type:'array'});
-    // The tab's sheet (e.g. "Written Business Pipe", "COMP not Banked"; or the first with an INFO DATE / Date heading), and
-    // its advisor breakdowns sheet if the workbook has one (e.g. "Pipe-breakdown", "Comp-breakdown").
-    const aoa = sn=> X.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:true, defval:''});
-    const has = sn=> aoa(sn).some(r=> (r||[]).some(c=> (K.offered ? /^\s*info date\s*$/i : /^\s*(info )?date\s*$/i).test(String(c))));
-    const hist = wb.SheetNames.filter(s=> !/break/i.test(s));
-    const sn = hist.find(s=> K.sheet.test(s) && has(s)) || hist.find(has) || wb.SheetNames[0];
-    const rows = nbrPplParse(aoa(sn), K), bs = wb.SheetNames.find(s=> K.bdSheet.test(s));
-    const bdInfo = bs ? nbrPplAttachBd(rows, nbrPplBdBlocks(aoa(bs)), K) : null;
-    nbrPplImport(rows, file.name, K, bdInfo);
-  }).catch(e=> toast('Could not read the file: '+e.message, 'error'));
-}
-function nbrPplPaste(K=PPL_K.w){
-  openNbrForm({title: `Paste the periodic pipeline: ${K.name}`, saveLabel: 'Bring in', wide: true,
-    body: `<p class="field-hint" style="margin-top:0">In the Excel, select the rows (headings included) and copy them, then paste here.</p>
-      <div class="field"><textarea id="pplPaste" rows="12" style="width:100%; font-family:monospace; font-size:12px;" placeholder="${K.offered ? 'INFO DATE&#9;CHART DATE&#9;Commercial&#9;ER&#9;…' : 'Date&#9;GI&#9;ER&#9;Life Ins&#9;…'}"></textarea></div>`,
-    onSave: ()=>{ const t = document.getElementById('pplPaste').value; const rows = nbrPplParse(t.split(/\r?\n/).map(l=> l.split('\t')), K);
-      if(!rows.length){ toast(`No rows found: copy the ${K.offered ? 'INFO DATE' : 'Date'} column and the figures.`, 'error'); return false; }
-      setTimeout(()=> nbrPplImport(rows, '', K), 50); return true; }});
 }
 // Add or change a row by hand (a new one starts with today's figures from the Bible).
 function nbrPplEdit(id, K=PPL_K.w){
@@ -21999,24 +21922,6 @@ function nbrPplBdBlocks(aoa){
 function nbrPplBdParse(text){
   return nbrPplBdBlocks(String(text || '').split(/\r?\n/).map(l=> l.split('\t'))).flatMap(b=> b.rows);
 }
-/* Each breakdown onto its row: the row whose date, chart date or "as at" date is the breakdown's, or within 3 days of it
-   (the Excel's breakdown is dated the month end; its row the day it was taken). The Excel sometimes has two breakdowns
-   with the same date (the month end, and the mid-month one dated wrongly), so one whose advisors add up to the row's
-   total is matched first (and up to 20 days apart); then the nearest. Each row takes one. */
-function nbrPplAttachBd(rows, blocks, K=PPL_K.w){
-  const day = iso=> Date.parse(iso + 'T12:00:00Z') / 864e5;
-  const asAt = t=>{ const m = String(t || '').match(/as at\s*(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})/i); if(!m) return ''; const y = m[3].length===2 ? 2000 + +m[3] : +m[3];
-    return `${y}-${String(+m[2]).padStart(2,'0')}-${String(+m[1]).padStart(2,'0')}`; };
-  const pairs = [], sum = b=> b.rows.reduce((t, a)=> t + (a.t!=null ? n0(a.t) : Object.values(a.v || {}).reduce((x, y)=> x + n0(y), 0)), 0);
-  blocks.forEach((b, bi)=>{ if(!b.d || !b.rows.length) return; const bt = sum(b);
-    rows.forEach((r, ri)=>{ const ds = [r.info, r.chart, asAt(r.infoText)].filter(Boolean).map(d=> Math.abs(day(d) - day(b.d))).filter(isFinite);
-      const dist = Math.min(...ds), rt = K.offered ? r.total : r.grand, same = rt!=null && Math.abs(n0(rt) - bt) < 1;
-      if(dist <= 3 || (same && dist <= 20)) pairs.push({bi, ri, dist: (same ? 0 : 100) + dist}); }); });
-  pairs.sort((a, b)=> a.dist - b.dist);
-  const usedB = new Set(), usedR = new Set();
-  pairs.forEach(p=>{ if(usedB.has(p.bi) || usedR.has(p.ri)) return; usedB.add(p.bi); usedR.add(p.ri); rows[p.ri].bd = blocks[p.bi].rows; });
-  return {matched: usedB.size, of: blocks.filter(b=> b.d && b.rows.length).length};
-}
 function nbrPplBdPaste(id, K=PPL_K.w){
   const r = (NBR_PPLD[K.key] || {})[id]; if(!r) return;
   openNbrForm({title: `Advisor breakdown: ${r.infoText || fmtDateSlash(r.info)}`, saveLabel: 'Save', wide: true,
@@ -22053,7 +21958,7 @@ function renderNbrPpl(){
     : `<td>${esc(r.infoText || fmtDateSlash(r.info))}</td>${cols.map(([k])=> `<td class="num">${money((r.v || {})[k])}</td>`).join('')}<td class="num b">${money(r.grand)}</td>`;
   const table = rows.length ? `<div class="nml-table-wrap"><table class="nml-table nbr-table ppl-table"><thead><tr><th class="ppl-x" aria-label="Advisor breakdown"></th>${head}</tr></thead>
       <tbody>${rows.map(r=> `<tr class="nbr-click ${r.src==='auto' ? 'ppl-auto' : ''} ${open.has(r.id) ? 'ppl-open' : ''}" data-ppl="${esc(r.id)}" title="${esc(r.src==='auto' ? `Worked out from the Bible automatically${r.at ? ' on '+fmtDateSlash(aiqDate(r.at)) : ''}` : r.src==='excel' ? 'From the Excel' : `Added by ${r.byName || 'hand'}`)}${r.editedBy ? esc(` · changed by ${r.editedBy}`) : ''}. Click to change it."><td class="ppl-x"><button type="button" class="ppl-tog" data-ppl-tog="${esc(r.id)}" aria-expanded="${open.has(r.id)}" title="${open.has(r.id) ? 'Hide' : 'Show'} the advisor breakdown">${open.has(r.id) ? '−' : '+'}</button></td>${cells(r)}</tr>${open.has(r.id) ? bdRow(r) : ''}`).join('')}</tbody></table></div>`
-    : `<div class="nml-empty">No rows${S.year ? ' for '+esc(S.year) : ''} yet. Bring in the Excel's ${W ? 'periodic pipeline' : 'Completed not Banked sheet'} (or paste it), or add today's figures from the Bible.</div>`;
+    : `<div class="nml-empty">No rows${S.year ? ' for '+esc(S.year) : ''} yet. They're added from the Bible automatically on the 1st and the 15th.</div>`;
   const note = W ? `On regular dates, what's been written but not yet completed or paid. Each product is the PIPE (not yet offered, completed or paid; NPWs left out), <b>Total exc Offers</b> adds them up, <b>Offered</b> is what's offered or has terms issued but isn't completed or paid, and <b>GRAND TOTAL</b> is both. New rows are added from the Bible automatically on the 1st (as at the month end) and the 15th`
     : `On regular dates, what's completed (or on risk) but not yet banked: the Bible's Completed lines (not yet paid; NPWs and clawbacks left out), by product, and the <b>Grand Total</b>. New rows are added from the Bible automatically on the 1st (dated the last day of the month before) and the 15th`;
   const cards = !N ? '' : W ? `<div class="stat-grid nbr-paid-cards"><div class="stat-card"><div class="sv">${nbrMoney(N.total)}</div><div class="sl">Total exc Offers right now</div></div><div class="stat-card"><div class="sv">${nbrMoney(N.offered)}</div><div class="sl">Offered right now</div></div><div class="stat-card accent"><div class="sv">${nbrMoney(N.grand)}</div><div class="sl">GRAND TOTAL right now</div></div></div>`
@@ -22062,15 +21967,10 @@ function renderNbrPpl(){
     <div class="nbr-toolbar nbr-filters">
       <label>Year <select id="pplYear"><option value="" ${!S.year ? 'selected' : ''}>All years</option>${years.map(y=> `<option value="${y}" ${y===S.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
       <span class="nbr-spacer"></span>
-      <button type="button" class="btn btn-primary btn-sm" id="pplAdd" ${N ? '' : 'disabled title="The Bible is still loading"'}>+ Add today's figures</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="pplAddAt" ${N ? '' : 'disabled title="The Bible is still loading"'}>+ Add figures for a date</button>
-      <label class="btn btn-secondary btn-sm"><input type="file" id="pplFile" accept=".xlsx,.xls,.csv" class="hidden">Bring in from Excel</label>
-      <button type="button" class="btn btn-secondary btn-sm" id="pplPasteBtn">Paste from Excel</button>
       ${rows.length ? '<button type="button" class="btn btn-secondary btn-sm" id="pplXl">⬇ Download to Excel</button>' : ''}
     </div>
     <p class="field-hint nbr-bib-note">${note}, the first time someone in Admin or Management opens the dashboard on or after those days. Newest at the top. Press <b>+</b> on a row for its advisor breakdown; click a row to change or delete it.</p>
     ${N ? `${cards}
-      ${(n=> n ? `<p class="ppl-dupnote">⚠ <b>${n}</b> fee${n===1 ? ' looks' : 's look'} like ${n===1 ? "it's" : "they're"} in the Bible twice, so ${n===1 ? 'it counts' : 'they count'} twice here. <button type="button" class="linkish" id="pplDups">Check them in Bible → Duplicates</button></p>` : '')(nbrDupPairs().length)}
       <div class="ppl-now" aria-label="${W ? 'Pipeline' : 'Completed not banked'} by product right now">${cols.map(([k, l])=> `<div class="ppl-np ${N.v[k] ? '' : 'ppl-zero'}"><span>${esc(l)}</span><b>${nbrMoney(N.v[k])}</b></div>`).join('')}</div>
       <p class="field-hint ppl-now-note">By product right now: ${W ? 'written but not yet offered, completed or paid (they add up to Total exc Offers)' : 'completed but not yet paid (they add up to the Grand Total)'}. These and the boxes above update as soon as the Bible changes.
         <button type="button" class="btn btn-secondary btn-sm ppl-now-bd-btn" id="pplNowBd" aria-expanded="${!!S.nowBd}">${S.nowBd ? 'Hide the advisor breakdown' : 'View Advisor Breakdown'}</button></p>
@@ -22079,11 +21979,6 @@ function renderNbrPpl(){
     ${table}`;
   bindTabs();
   document.getElementById('pplYear').addEventListener('change', e=>{ S.year = e.target.value; renderNbrPpl(); });
-  document.getElementById('pplAdd').addEventListener('click', ()=> nbrPplEdit(null, K));
-  document.getElementById('pplAddAt').addEventListener('click', ()=> nbrPplAtForm(null, K));
-  const pd = document.getElementById('pplDups'); if(pd) pd.addEventListener('click', ()=>{ nbrUI.bibView = 'dups'; goPage('nbrBible'); window.scrollTo(0, 0); });
-  document.getElementById('pplFile').addEventListener('change', e=>{ const f = e.target.files[0]; e.target.value = ''; nbrPplFile(f, K); });
-  document.getElementById('pplPasteBtn').addEventListener('click', ()=> nbrPplPaste(K));
   const nb = document.getElementById('pplNowBd'); if(nb) nb.addEventListener('click', ()=>{ S.nowBd = !S.nowBd; renderNbrPpl(); });
   const xl = document.getElementById('pplXl'); if(xl) xl.addEventListener('click', ()=> nbrPplDownload(rows, K));
   el.querySelectorAll('[data-ppl-tog]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); const id = b.dataset.pplTog; open.has(id) ? open.delete(id) : open.add(id); renderNbrPpl(); }));

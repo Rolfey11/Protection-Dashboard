@@ -8966,6 +8966,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
 
 const WHATS_NEW = [
   {id:'2026-12-16b', date:'2026-12-16', items:[ {text:"👤 <b>Periodic pipeline</b>: in any date's advisor breakdown (press <b>+</b> on the row), click an advisor's name to see the leads behind their figures. Rows added from now on keep their leads exactly as they were. For earlier rows and ones from the Excel, the leads are rebuilt from the Bible as at that date. In the right-now breakdown, a name lists all their leads too.", roles:['management','admin']} ]},
+  {id:'2026-12-16j', date:'2026-12-16', items:[ {text:"👯 <b>Bible → Duplicates</b>: a Life Ins fee that's in the Bible twice, once from the advisor's NBR and once as the Excel Bible's line linked to a B&C policy, is now listed and can be merged. It used to say \"different kinds of fee (Life Ins and Life Ins)\".", roles:['management','admin']} ]},
   {id:'2026-12-16i', date:'2026-12-16', items:[ {text:"🔎 <b>Bible → Duplicates → Find a client</b>: type a client's name (in any order) to see all their lines. Tick two to see exactly why they aren't listed as the same fee (e.g. different amounts, advisors, dates, or both paid), and merge them into one line if they are. A Life Ins line linked to a B&C policy, and an advisor with two records under the same name, now count like any other.", roles:['management','admin']} ]},
   {id:'2026-12-16h', date:'2026-12-16', items:[ {text:"👯 <b>Bible → Duplicates</b>: the pairs no longer overlap each other. Lines with the same client, amount and app date are always offered to merge. If their addresses or completion dates differ, the pair says so to check first. Without the same app date, lines for different properties (e.g. \"Garden Flat\" and \"Flat 4\" at the same postcode) or completed more than a month apart aren't listed.", roles:['management','admin']} ]},
   {id:'2026-12-16g', date:'2026-12-16', items:[ {text:"👯 <b>Bible → Duplicates</b> now only lists a pair when the amount is exactly the same (and the same client, with the names either way round). A Mums Fee paid in parts (£100 Initial and the Comp) is no longer listed, and the <i>Check these</i> list has gone.", roles:['management','admin']} ]},
@@ -22166,12 +22167,16 @@ function nbrDupPairs(){
   if(nbrDupMemo.ver===nbrVer && nbrDupMemo.pairs) return nbrDupMemo.pairs;
   const pairs = nbrDupFind(); nbrDupMemo = {ver:nbrVer, pairs}; return pairs;
 }
+// The kind of fee a line is, for telling duplicates: by its product. A Life Ins line linked to a B&C policy is tagged
+// 'bc' (it's on the B&C register), but it's still a Life Ins fee, the same as the advisor's NBR line for it (tagged
+// 'prot'). Only General Insurance is B&C's own ('bc').
+const nbrDupKind = l=> nbrProdKind(l.product) || l.kind || '';
 // Why two Bible lines aren't offered as the same fee: [] when they are. The Duplicates list and "Find a client" both use it.
 function nbrDupWhyNot(a, b, ida, idb){
   const AM = nbrAdvMap(), r = [];
   // The same person: codes folded into their owner, or two advisor records with the same name.
   const own = id=>{ const o = id && AM[id] ? nbrPplOwner(id) : (id || ''); return o ? String(nbrAdvName(o) || o).trim().toLowerCase() : ''; };
-  const ka = a.kind || nbrProdKind(a.product), kb = b.kind || nbrProdKind(b.product);
+  const ka = nbrDupKind(a), kb = nbrDupKind(b);
   const names = l=> [...nbrNameToks(l.client)].sort().join(' '), pc = l=> nbrPc(l.address, l.entry && NBR_ENT[l.entry] ? NBR_ENT[l.entry].notes : '');
   const paidOf = l=> nbrLineExtraPays(l).length ? 'parts' : (l.datePaid || '') + '|' + (n0(l.paid) ? nbrRound(l.paid) : '');
   if(own(a.adv)!==own(b.adv)) r.push(`different advisors (${a.adv ? nbrAdvName(a.adv) : 'none'} and ${b.adv ? nbrAdvName(b.adv) : 'none'})`);
@@ -22202,7 +22207,7 @@ function nbrDupFind(){
   // Grouped by advisor, kind of fee, amount and names, so only likely pairs are compared.
   Object.entries(NBR_BIB).forEach(([id, l])=>{
     if(!l || l.npw || l.covers || l.coveredBy || nbrIsClawback(l)) return;
-    const k = l.kind || nbrProdKind(l.product), toks = nbrNameToks(l.client); if(!k || k==='bc' || toks.size < 2) return;
+    const k = nbrDupKind(l), toks = nbrNameToks(l.client); if(!k || k==='bc' || toks.size < 2) return;
     const g = own(l.adv)+'|'+k+'|'+nbrRound(l.amount)+'|'+[...toks].sort().join(' ');
     (groups[g] || (groups[g] = [])).push({id, l});
   });
@@ -22236,7 +22241,7 @@ function nbrDupMerge(keepId, dropId){
   upd['bible/'+dropId] = null; upd[`bible/${keepId}/updatedAt`] = Date.now(); upd[`bible/${keepId}/updatedBy`] = currentUser.name;
   return nbrWrite(upd);
 }
-const nbrDupLineIs = l=> l && !l.covers && !l.coveredBy && (l.kind || nbrProdKind(l.product))!=='bc';
+const nbrDupLineIs = l=> l && !l.covers && !l.coveredBy && nbrDupKind(l)!=='bc';
 function nbrDupFindHtml(){
   const q = [...nbrNameToks(nbrUI.dupQ || '')];
   if(!q.length) return '<p class="field-hint" style="margin:6px 0 0">Type a client\'s name (the names in any order) to see all their lines, then tick two to see why they aren\'t listed as the same fee, and merge them if they are.</p>';
@@ -22250,7 +22255,7 @@ function nbrDupFindHtml(){
   let pair = '';
   if(sel.length===2){
     const a = {id: sel[0], l: NBR_BIB[sel[0]]}, b = {id: sel[1], l: NBR_BIB[sel[1]]}, why = nbrDupWhyNot(a.l, b.l, a.id, b.id);
-    const can = nbrDupLineIs(a.l) && nbrDupLineIs(b.l) && (a.l.kind || nbrProdKind(a.l.product))===(b.l.kind || nbrProdKind(b.l.product)) && !(a.l.entry && b.l.entry && a.l.entry!==b.l.entry);
+    const can = nbrDupLineIs(a.l) && nbrDupLineIs(b.l) && nbrDupKind(a.l)===nbrDupKind(b.l) && !(a.l.entry && b.l.entry && a.l.entry!==b.l.entry);
     const [keep, drop] = nbrDupKeep(a, b);
     pair = `<div class="nbr-dup-why">${why.length ? `<b>Not listed as the same fee because:</b><ul>${why.map(w=> `<li>${esc(w)}</li>`).join('')}</ul>` : '<b>These two are listed as the same fee</b> (below).'}
       ${can ? `<div class="nbr-dup-acts"><button type="button" class="btn btn-primary btn-sm" data-dup-merge="${esc(keep.id+'|'+drop.id)}">Merge into one line</button><button type="button" class="btn btn-secondary btn-sm" data-dup-merge="${esc(drop.id+'|'+keep.id)}">Merge, keeping the other</button></div>

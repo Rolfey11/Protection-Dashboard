@@ -2272,6 +2272,8 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .nur-need-list .nur-row input[type=checkbox]{width:15px; height:15px;}
 .nur-need-list .nur-row-l{font-size:13px; font-weight:500;}
 @media (max-width:640px){.nur-need-list{grid-template-columns:1fr;}}
+.ppl-diff{margin:14px 0; padding:12px 16px; border:1px solid var(--border); border-radius:12px; background:var(--surface);}
+.ppl-diff ul{margin:6px 0 0; padding-left:20px; display:flex; flex-direction:column; gap:6px; font-size:13.5px; color:var(--text);}
 .nur-advpick{display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px;} .nur-advpick .field{flex:1; min-width:200px; margin:0;}
 .nur-row input[type=checkbox]{width:20px; height:20px; accent-color:var(--green); flex:none; margin:0; cursor:pointer;}
 .nur-row-ic{width:20px; display:grid; place-items:center; flex:none;} .nur-row-ic svg{width:16px; height:16px; stroke:var(--brand);}
@@ -8952,6 +8954,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-16a', date:'2026-12-16', items:[ {text:"🔎 <b>Periodic pipeline</b>: under the right-now advisor breakdown, <b>If it doesn't match the Excel</b> shows why the figures can be more than the Excel's. It shows the money on lines made from advisors' NBRs that the Excel Bible hasn't got yet (and the total without them), fees that look like they're on the Bible twice, and when the Excel Bible was last uploaded. <i>See them</i> lists the lines.", roles:['management','admin']} ]},
   {id:'2026-12-15f', date:'2026-12-15', items:[ {text:"📊 <b>Nurture &amp; Retention → Funnel</b> (Management): follows the enquiries that came in during a period. It shows how many were spoken to, had an appointment, were submitted, offered, completed and paid, where the biggest drop is, how long each step takes and why they didn't go ahead. Break it down by source (with what each enquiry has been worth), adviser and admin, and compare with the period before.", roles:['management']} ]},
   {id:'2026-12-15e', date:'2026-12-15', items:[ {text:"📄 <b>Nurture &amp; Retention</b>: the documents still needed on an enquiry are now a compact two-column list, with smaller tick boxes, so more fits on the screen.", roles:['management','admin']} ]},
   {id:'2026-12-15d', date:'2026-12-15', items:[ {text:"🧑‍💼 <b>Nurture &amp; Retention</b>: <b>With Adviser</b> is gone. Every enquiry gets its adviser when it's created or allocated (the Adviser box is now required), and the adviser is notified. An enquiry without one asks for it first when you open it. Cases that were With Adviser are now in Nurture.", roles:['management','admin']} ]},
@@ -21734,9 +21737,45 @@ function nbrPplBreak(K=PPL_K.w){
   return Object.values(by).map(r=>{ const v = {}; Object.entries(r.v).forEach(([k, a])=>{ if(nbrRound(a)) v[k] = nbrRound(a); });
     return nbrClean({id:r.id, n:r.n, v, F:nbrRound(r.F) || null, G:nbrRound(r.G) || null, o:nbrRound(r.o) || null}); }).sort((a, b)=> NBR_COLL(a.n, b.n));
 }
+/* Why the right-now figures can be more than the Excel's for the same day. The Excel's pipeline is worked out from the
+   Excel Bible; the dashboard's from its own Bible, which also has a line for every fee on an advisor's NBR as soon as
+   it's entered. Until a Bible upload matches such a line to the Excel Bible's row for it, the Excel can't count it.
+   When an upload adds the Excel's row as a new line instead (the names or amount didn't match), the fee is here twice.
+   And anything marked in the Excel (offered, completed, paid) since the last Bible upload is still in the pipe here. */
+function nbrPplNotInXl(l){ return !!(l && l.entry && !l.inBible); }
+// Pairs [NBR line not in the Excel Bible, a line for the same fee with no NBR link]: same person, kind of fee and
+// amount (within £1), and the same client by name.
+function nbrPplDups(items){
+  const other = items.filter(x=> !x.l.entry), used = new Set(), out = [];
+  items.filter(x=> nbrPplNotInXl(x.l)).forEach(a=>{
+    const ta = nbrNameToks(a.l.client), ka = nbrProdKind(a.product);
+    const b = other.find(o=> !used.has(o.lid + (o.off ? '|o' : '')) && o.key===a.key && o.off===a.off && nbrProdKind(o.product)===ka && Math.abs(n0(o.value) - n0(a.value)) < 1 && nbrNameScore(ta, nbrNameToks(o.l.client)) >= 2);
+    if(b){ used.add(b.lid + (b.off ? '|o' : '')); out.push([a, b]); }
+  });
+  return out;
+}
+function nbrPplDiffHtml(K=PPL_K.w){
+  const items = nbrPplItems(K), nx = items.filter(x=> nbrPplNotInXl(x.l)), dups = nbrPplDups(items);
+  const sum = L=> nbrRound(L.reduce((t, x)=> t + n0(x.value), 0)), main = items.filter(x=> !x.off), nxMain = nx.filter(x=> !x.off);
+  const nCases = new Set(nx.map(x=> x.l.entry)).size, upAt = NBR_CFG && NBR_CFG.bibUpAt, upBy = NBR_CFG && NBR_CFG.bibUpBy;
+  const totLbl = K.offered ? 'Total exc Offered' : 'the Grand Total';
+  const see = col=> `<button type="button" class="linkish" data-ppl-cell="" data-ppl-col="${col}">See them</button>`;
+  return `<div class="ppl-diff"><h3 class="nbr-h2">If it doesn't match the Excel</h3>
+    <p class="field-hint" style="margin-top:0">These figures come from the dashboard's Bible, the Excel's from the Excel Bible. They differ when:</p>
+    <ul>
+      <li>${nx.length ? `<b>${nbrMoney(sum(nx))}</b> is on <b>${nx.length}</b> line${nx.length===1 ? '' : 's'} made from ${nCases} advisor NBR case${nCases===1 ? '' : 's'} that the Excel Bible hasn't got yet (no Bible upload has matched them), so the Excel can't count ${nx.length===1 ? 'it' : 'them'}. Without them, ${totLbl} would be <b>${nbrMoney(sum(main) - sum(nxMain))}</b>. ${see('x')}`
+        : 'Every line made from an advisor\'s NBR is matched to the Excel Bible.'}</li>
+      <li>${dups.length ? `<b>${dups.length}</b> fee${dups.length===1 ? ' looks' : 's look'} like ${dups.length===1 ? 'it is' : 'they are'} on the Bible twice: once from the advisor's NBR and once from a Bible upload (same person, fee and amount, and the same client), so <b>${nbrMoney(sum(dups.map(d=> d[1])))}</b> is counted twice. Open one and delete the copy, or correct the name or amount so the next upload matches them. ${see('d')}`
+        : 'No fees look like they\'re on the Bible twice.'}</li>
+      <li>Offers, completions and payments marked in the Excel since the last Bible upload are still in the pipeline here until it's uploaded again.${upAt ? ` The Excel Bible was last uploaded on <b>${esc(fmtDateSlash(aiqDate(upAt)))}</b>${upBy ? ' by '+esc(upBy) : ''}.` : ' (The dashboard records the date of each Bible upload from now on.)'}</li>
+    </ul></div>`;
+}
 // The Bible lines behind a figure in the right-now breakdown (a person's row, or the Grand Total row when key is '').
+// col 'x': lines from NBRs not in the Excel Bible yet; 'd': the fees that look like they're on the Bible twice (in pairs).
 function nbrPplCellLines(key, col, K=PPL_K.w){
+  if(col==='d') return nbrPplDups(nbrPplItems(K)).flat().filter(x=> !key || x.key===key);
   const list = nbrPplItems(K).filter(x=>{ if(key && x.key!==key) return false;
+    if(col==='x') return nbrPplNotInXl(x.l);
     if(col==='a') return true; if(col==='o') return x.off; if(x.off) return false; return col==='t' || (col==='F' || col==='G' ? x.o===col : x.k===col); });
   return list.sort((a, b)=> NBR_COLL(a.key, b.key) || String(a.l.client || '').localeCompare(String(b.l.client || '')));
 }
@@ -21769,7 +21808,7 @@ function nbrPplBdHtml(bd, asAt, live, K=PPL_K.w){
 function nbrPplCellHtml(K=PPL_K.w){
   const c = nbrPplS(K).cell; if(!c) return '';
   const lines = nbrPplCellLines(c.key, c.col, K), AM = nbrAdvMap();
-  const colName = c.col==='a' ? 'Grand Total' : c.col==='t' ? (K.offered ? 'Total exc Offered' : 'Grand Total') : c.col==='F' ? 'Frimley' : c.col==='G' ? 'Gurkha' : c.col==='o' ? 'Offered Pipe' : ((PPL_BD_COLS.find(([k])=> k===c.col) || [])[1] || c.col);
+  const colName = c.col==='x' ? 'From NBRs, not in the Excel Bible yet' : c.col==='d' ? 'Possibly on the Bible twice' : c.col==='a' ? 'Grand Total' : c.col==='t' ? (K.offered ? 'Total exc Offered' : 'Grand Total') : c.col==='F' ? 'Frimley' : c.col==='G' ? 'Gurkha' : c.col==='o' ? 'Offered Pipe' : ((PPL_BD_COLS.find(([k])=> k===c.col) || [])[1] || c.col);
   const who = c.key ? (c.key.startsWith('n:') ? c.key.slice(2) : nbrAdvName(c.key)) : 'Everyone';
   const advOf = l=> l.adv && AM[l.adv] ? nbrAdvName(l.adv) : '';
   return `<div class="ppl-cell-lines"><h3 class="nbr-h2">${esc(who)} · ${esc(colName)} · ${lines.length} line${lines.length===1 ? '' : 's'} <button type="button" class="linkish" id="pplCellClose">Close</button></h3>
@@ -21894,7 +21933,7 @@ function renderNbrPpl(){
       <div class="ppl-now" aria-label="${W ? 'Pipeline' : 'Completed not banked'} by product right now">${cols.map(([k, l])=> `<div class="ppl-np ${N.v[k] ? '' : 'ppl-zero'}"><span>${esc(l)}</span><b>${nbrMoney(N.v[k])}</b></div>`).join('')}</div>
       <p class="field-hint ppl-now-note">By product right now: ${W ? 'written but not yet offered, completed or paid (they add up to Total exc Offers)' : 'completed but not yet paid (they add up to the Grand Total)'}. These and the boxes above update as soon as the Bible changes.
         <button type="button" class="btn btn-secondary btn-sm ppl-now-bd-btn" id="pplNowBd" aria-expanded="${!!S.nowBd}">${S.nowBd ? 'Hide the advisor breakdown' : 'View Advisor Breakdown'}</button></p>
-      ${S.nowBd ? `<div class="ppl-now-bd">${nbrPplBdHtml(nbrPplBreak(K), 'right now', true, K)}${nbrPplCellHtml(K)}</div>` : ''}` : ''}
+      ${S.nowBd ? `<div class="ppl-now-bd">${nbrPplBdHtml(nbrPplBreak(K), 'right now', true, K)}${nbrPplDiffHtml(K)}${nbrPplCellHtml(K)}</div>` : ''}` : ''}
     ${nbrPplChart(rows.length >= 2 ? rows : all, K)}
     ${table}`;
   bindTabs();
@@ -23327,6 +23366,8 @@ function nbrRunUpload(){
       // Worked out just before each file is written, so a later file sees what the earlier ones saved.
       const r = up.kind==='nbr' ? nbrNbrUploadPatches(it, up.toBible, made) : up.kind==='bc' ? nbrBcUploadPatches(it, up.toBible) : up.kind==='wills' ? nbrWillsUploadPatches(it)
         : it.mode==='fill' ? nbrBibleFillPatches(it) : nbrBibleUploadPatches(it);
+      // When the Excel Bible was last brought in (the periodic pipeline's comparison with the Excel says so).
+      if(up.kind==='bible'){ r.updates['config/bibUpAt'] = Date.now(); r.updates['config/bibUpBy'] = currentUser.name; }
       if(up.kind==='bc'){ nbrUI.bcOffice = r.office; nbrUI.bcYear = r.year; nbrUI.bcMonth = null; }
       return nbrWriteChunks(r.updates, it).then(()=> r.uncheck ? nbrUncheck(r.uncheck) : null)
         .then(()=>{ it.state = 'done'; it.msg = r.msg.charAt(0).toUpperCase() + r.msg.slice(1); ok++; if(r.adv) last = r; })

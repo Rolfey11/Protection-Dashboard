@@ -8954,6 +8954,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
 
 const WHATS_NEW = [
   {id:'2026-12-16b', date:'2026-12-16', items:[ {text:"👤 <b>Periodic pipeline</b>: in any date's advisor breakdown (press <b>+</b> on the row), click an advisor's name to see the leads behind their figures. Rows added from now on keep their leads exactly as they were. For earlier rows and ones from the Excel, the leads are rebuilt from the Bible as at that date. In the right-now breakdown, a name lists all their leads too.", roles:['management','admin']} ]},
+  {id:'2026-12-16c', date:'2026-12-16', items:[ {text:"🧩 <b>Bible upload</b>: a fee in the Bible twice is now joined up. That's the line made from the advisor's NBR (left as Written) plus a separate line an earlier upload added for the same client, fee and amount, e.g. because the Excel Bible had its period in the wrong year. The next upload puts the Excel's lender, offer, completion and payment on the NBR's line, removes the copy, and from then on matches that row to it by its app date, so it no longer shows as written and unpaid in the pipeline.", roles:['management','admin']} ]},
   {id:'2026-12-15f', date:'2026-12-15', items:[ {text:"📊 <b>Nurture &amp; Retention → Funnel</b> (Management): follows the enquiries that came in during a period. It shows how many were spoken to, had an appointment, were submitted, offered, completed and paid, where the biggest drop is, how long each step takes and why they didn't go ahead. Break it down by source (with what each enquiry has been worth), adviser and admin, and compare with the period before.", roles:['management']} ]},
   {id:'2026-12-15e', date:'2026-12-15', items:[ {text:"📄 <b>Nurture &amp; Retention</b>: the documents still needed on an enquiry are now a compact two-column list, with smaller tick boxes, so more fits on the screen.", roles:['management','admin']} ]},
   {id:'2026-12-15d', date:'2026-12-15', items:[ {text:"🧑‍💼 <b>Nurture &amp; Retention</b>: <b>With Adviser</b> is gone. Every enquiry gets its adviser when it's created or allocated (the Adviser box is now required), and the adviser is notified. An enquiry without one asks for it first when you open it. Cases that were With Adviser are now in Nurture.", roles:['management','admin']} ]},
@@ -22576,10 +22577,11 @@ function nbrFillPreview(it){
       ${matched ? `<li><b>${matched}</b> row${n(matched)} match a Bible line already here: <b>${M.fill.length}</b> will be updated to match the Excel Bible${M.same ? `, ${M.same} already the same` : ''}.</li>` : ''}
       ${M.link.length ? `<li><b>${M.link.length}</b> row${n(M.link.length)} match an NBR case or B&amp;C policy that has no Bible line yet: they'll be added and linked to it.</li>` : ''}
       ${M.paidAdded ? `<li><b>${M.paidAdded}</b> date${n(M.paidAdded)} paid will be added to these, so they show as Banked on the Salesboard.</li>` : ''}
-      ${Object.keys(M.joined || {}).length ? `<li><b>${Object.keys(M.joined).length}</b> fee${n(Object.keys(M.joined).length)} ${Object.keys(M.joined).length===1 ? 'is' : 'are'} in the Bible twice: once as the NBR's line, and again as separate lines from an earlier upload (e.g. a £100 Initial and a £495 Comp beside the £595 line). The copies are joined into the NBR's line as its parts, with their payments.</li>` : ''}
+      ${Object.keys(M.joined || {}).length ? `<li><b>${Object.keys(M.joined).length}</b> fee${n(Object.keys(M.joined).length)} ${Object.keys(M.joined).length===1 ? 'is' : 'are'} in the Bible twice: once as the NBR's line, and again as a separate line, or lines, from an earlier upload (e.g. the whole fee with its period in another year, or a £100 Initial and a £495 Comp beside the £595 line). The copies are joined into the NBR's line, with their offer, completion and payment details, and removed.</li>` : ''}
       ${(M.split || []).some(x=> x.lower!=null) ? (k=> `<li><b>${k}</b> fee${n(k)} ${k===1 ? 'is' : 'are'} lower in the Excel Bible than on the NBR (e.g. a Mums Fee reduced): ${k===1 ? 'it takes' : 'they take'} the Excel's amount, with its rows as the parts.</li>`)(M.split.filter(x=> x.lower!=null).length) : ''}
       ${(M.uncombined || []).length ? `<li><b>${M.uncombined.length}</b> fee${n(M.uncombined.length)} had joined two different clients' cases into one line (one client's names are all in the other's, e.g. a third person on one application). ${M.uncombined.length===1 ? "It's" : "They're"} split back into separate lines.</li>` : ''}
       ${(rb=> rb.length ? `<li><b>${rb.length}</b> line${n(rb.length)} had been matched to another client's row by an earlier upload (similar names, same amount). ${rb.length===1 ? "It's" : "They're"} put back to ${rb.length===1 ? 'its' : 'their'} own client, and the rows go to the right lines.</li>` : '')(Object.keys(M.restored || {}).filter(k=> !(M.uncombined || []).some(u=> u.id===k || u.bad.includes(k))))}
+      ${(M.keptMonth || []).length ? `<li><b>${M.keptMonth.length}</b> row${n(M.keptMonth.length)} ${M.keptMonth.length===1 ? 'has its' : 'have their'} period in the Excel Bible more than 3 months from the advisor's NBR case it matches (by the app date: e.g. the year typed wrong). The NBR's period is kept; worth correcting it in the Excel Bible: ${M.keptMonth.slice(0, 10).map(x=> `${esc(x.client || '')} (Excel ${esc(nbrYmLabel(x.month))}, NBR ${esc(nbrYmLabel(x.here))})`).join('; ')}${M.keptMonth.length > 10 ? '…' : ''}.</li>` : ''}
       ${!matched && !M.link.length ? `<li>No rows match the cases or Bible lines already here. Check each code above is matched to the right advisor.</li>` : ''}
       ${M.skipped ? `<li>${M.skipped} row${n(M.skipped)} left out (codes set to "Leave these lines out").</li>` : ''}
     </ul>
@@ -22900,6 +22902,13 @@ function nbrNameScore(a, b){
   return hit===1 && contained ? 1 : 0;
 }
 const nbrMonthNo = ym=> ym ? (+ym.slice(0,4))*12 + (+ym.slice(5,7)) : null;
+/* The same fee can have its period typed in the wrong year (e.g. April 2025 for a case written in April 2026). When
+   both have an app date within a month of each other, they're near enough in time to be the same fee, whatever the
+   periods say. */
+function nbrAppNear(a, b){
+  const d = v=>{ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; };
+  const x = d(a), y = d(b); return x!=null && y!=null && Math.abs(x - y) <= 31*864e5;
+}
 // The postcode in an address or NBR notes ("56 Abbotsbury, RG12 8QX" → RG128QX): it tells a client's cases apart when
 // they have more than one property. '' when there isn't one.
 function nbrPc(...texts){ for(const t of texts){ const m = String(t || '').toUpperCase().match(/\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/); if(m) return m[1]+m[2]; } return ''; }
@@ -22964,7 +22973,9 @@ function nbrBibleMatch(it){
      instead of matching. The rows then keep matching their own copies, and the NBR's line stays unpaid for good. Where
      separate lines for the same client (and the same property, by postcode) add up to exactly the NBR line's fee, they
      become that line's parts: the Initial (or the first paid) is the line's own payment, the others its payment lines,
-     and the copies go. */
+     and the copies go. The copy can also be the whole fee: one line for the same client and the same amount (an earlier
+     upload that didn't match it, e.g. its period was in the wrong year). Its Excel details (lender, offer, completion,
+     payment) go onto the NBR's line, which keeps its own period, and the copy goes. */
   const joined = {}, gone = new Set(), loose = {};
   Object.entries(NBR_BIB).forEach(([id, l0])=>{
     if(!l0) return; const l = lineBack(id, l0);
@@ -22976,9 +22987,11 @@ function nbrBibleMatch(it){
     if(!l0) return; const l = lineBack(id, l0), e = l.entry ? NBR_ENT[l.entry] : null;
     if(!e || !l.kind || l.covers || l.coveredBy || l.npw || nbrLineAnyPaid(l) || nbrLineExtraPays(l).length) return;
     const amt = nbrRound(l.amount), toks = nbrNameToks(l.client), m = nbrMonthNo(l.month), pc = nbrPc(l.address, e.notes);
-    const c = (loose[l.adv+'|'+l.kind] || []).filter(x=> !gone.has(x.id) && x.amt < amt - 0.005 && nbrNameScore(toks, x.toks)===3 && (m==null || x.m==null || Math.abs(m - x.m) <= 3) && !nbrPcClash(pc, x.pc))
+    const close = x=> m==null || x.m==null || Math.abs(m - x.m) <= 3 || nbrAppNear(l.appDate, x.l.appDate);
+    const mine = (loose[l.adv+'|'+l.kind] || []).filter(x=> !gone.has(x.id) && nbrNameScore(toks, x.toks)===3 && close(x) && !nbrPcClash(pc, x.pc))
       .sort((a, b)=> (b.pc===pc) - (a.pc===pc) || a.id.localeCompare(b.id));
-    let pick = null;
+    const c = mine.filter(x=> x.amt < amt - 0.005), whole = mine.find(x=> Math.abs(x.amt - amt) < 0.01);
+    let pick = whole ? [whole] : null;
     for(let i=0; i<c.length && !pick; i++) for(let j=i+1; j<c.length && !pick; j++){ if(Math.abs(c[i].amt + c[j].amt - amt) < 0.01) pick = [c[i], c[j]]; }
     for(let i=0; i<c.length && !pick; i++) for(let j=i+1; j<c.length && !pick; j++) for(let k=j+1; k<c.length && !pick; k++){ if(Math.abs(c[i].amt + c[j].amt + c[k].amt - amt) < 0.01) pick = [c[i], c[j], c[k]]; }
     if(!pick) return;
@@ -22997,13 +23010,13 @@ function nbrBibleMatch(it){
     const l = lineNow(id, l0);
     const k = l.kind || nbrProdKind(l.product) || 'x:'+String(l.product||'').toLowerCase();
     const g = k==='bc' ? 'bc:'+nbrLineOffice(l) : l.adv; if(!g) return; // B&C lines are matched by office
-    add(g+'|'+k, {type:'line', id, l, toks:nbrNameToks(l.client), m:nbrMonthNo(l.month), amt:nbrRound(l.amount), pc:nbrPc(l.address, l.entry && NBR_ENT[l.entry] ? NBR_ENT[l.entry].notes : '')});
+    add(g+'|'+k, {type:'line', id, l, toks:nbrNameToks(l.client), m:nbrMonthNo(l.month), amt:nbrRound(l.amount), pc:nbrPc(l.address, l.entry && NBR_ENT[l.entry] ? NBR_ENT[l.entry].notes : ''), ad:l.appDate || ''});
   });
   const nbrYears = {};
   Object.entries(NBR_ENT).forEach(([id,e])=>{
     if(!e || !e.adv) return;
     (nbrYears[e.adv] || (nbrYears[e.adv] = new Set())).add(String(e.month||'').slice(0,4));
-    NBR_CATS.forEach(([k])=>{ const amt = nbrRound(e[k]); if(amt && !linked.has(id+'|'+k)) add(e.adv+'|'+k, {type:'entry', id, k, e, toks:nbrNameToks(e.client), m:nbrMonthNo(e.month), amt, pc:nbrPc(e.notes)}); });
+    NBR_CATS.forEach(([k])=>{ const amt = nbrRound(e[k]); if(amt && !linked.has(id+'|'+k)) add(e.adv+'|'+k, {type:'entry', id, k, e, toks:nbrNameToks(e.client), m:nbrMonthNo(e.month), amt, pc:nbrPc(e.notes), ad:e.appSub || ''}); });
   });
   // B&C policies with no Bible line yet.
   const bcLinked = new Set(Object.values(NBR_BIB).filter(l=> l && l.bc).map(l=> l.bc)), bcYears = new Set();
@@ -23017,24 +23030,31 @@ function nbrBibleMatch(it){
   const pairs = [], rows = p.lines.map((l, i)=>{
     const adv = advOf(l.code), kind = nbrProdKind(l.product) || 'x:'+String(l.product||'').toLowerCase();
     const grp = adv===null ? null : kind==='bc' ? 'bc:'+(l.office || officeOfCode(l.code)) : adv;
-    return {i, l, adv, grp, fee:nbrProdKind(l.product), kind, toks:nbrNameToks(l.client), m:nbrMonthNo(l.month), amt:nbrRound(l.amount), pc:nbrPc(l.address)};
+    return {i, l, adv, grp, fee:nbrProdKind(l.product), kind, toks:nbrNameToks(l.client), m:nbrMonthNo(l.month), amt:nbrRound(l.amount), pc:nbrPc(l.address), ad:l.appDate || ''};
   });
-  // Index each advisor + fee list by month, so a row is only compared with targets up to 3 months either side.
-  const byMonth = {};
-  Object.entries(targets).forEach(([key, list])=> list.forEach((t, ti)=>{ t.ti = ti; const mk = key+'|'+(t.m==null ? '' : t.m); (byMonth[mk] || (byMonth[mk] = [])).push(t); }));
-  const near = (key, m)=> m==null ? (targets[key] || []) : [-3,-2,-1,0,1,2,3].flatMap(d=> byMonth[key+'|'+(m+d)] || []).concat(byMonth[key+'|'] || []);
+  // Index each advisor + fee list by month, so a row is only compared with targets up to 3 months either side, and by
+  // the month of its app date, so a period typed in the wrong year still finds the fee with the same app date.
+  const byMonth = {}, byApp = {};
+  Object.entries(targets).forEach(([key, list])=> list.forEach((t, ti)=>{ t.ti = ti; const mk = key+'|'+(t.m==null ? '' : t.m); (byMonth[mk] || (byMonth[mk] = [])).push(t);
+    const am = nbrMonthNo(String(t.ad || '').slice(0, 7)); if(am!=null) (byApp[key+'|'+am] || (byApp[key+'|'+am] = [])).push(t); }));
+  const near = (key, m, ad)=>{
+    const out = m==null ? (targets[key] || []) : [-3,-2,-1,0,1,2,3].flatMap(d=> byMonth[key+'|'+(m+d)] || []).concat(byMonth[key+'|'] || []);
+    const am = nbrMonthNo(String(ad || '').slice(0, 7)); if(am==null || m==null) return out;
+    const seen = new Set(out); return out.concat([-1,0,1].flatMap(d=> byApp[key+'|'+(am+d)] || []).filter(t=> !seen.has(t) && seen.add(t)));
+  };
+  const apart = (r, t)=> r.m==null || t.m==null ? 2 : Math.abs(r.m - t.m) <= 3 ? Math.abs(r.m - t.m) : 3;
   rows.forEach(r=>{
     if(!r.grp) return;
     const mine = [];
-    near(r.grp+'|'+r.kind, r.m).forEach(t=>{
+    near(r.grp+'|'+r.kind, r.m, r.ad).forEach(t=>{
       const ti = t.ti;
-      if(r.m!=null && t.m!=null && Math.abs(r.m - t.m) > 3) return;
+      if(r.m!=null && t.m!=null && Math.abs(r.m - t.m) > 3 && !nbrAppNear(r.ad, t.ad)) return;
       const name = nbrNameScore(r.toks, t.toks), same = Math.abs(r.amt - t.amt) < 0.01;
       if(!name || (name===1 && !same)) return;
       // The same name always beats a partial one, whatever the amounts (a fee in parts never has its line's amount).
       // …and for a client with more than one property, the same postcode beats a different one.
       const pcs = r.pc && t.pc ? (r.pc===t.pc ? 40 : -40) : 0;
-      mine.push({name, p:{r:r.i, t:r.grp+'|'+r.kind+'|'+ti, target:t, score: (name===3 ? 100 : 0) + name*10 + (same ? 15 : 0) + pcs - (r.m!=null && t.m!=null ? Math.abs(r.m - t.m) : 2) + (t.type==='line' ? 1 : 0)}});
+      mine.push({name, p:{r:r.i, t:r.grp+'|'+r.kind+'|'+ti, target:t, score: (name===3 ? 100 : 0) + name*10 + (same ? 15 : 0) + pcs - apart(r, t) + (t.type==='line' ? 1 : 0)}});
     });
     // A row whose client is here under exactly that name is only ever matched to that client (if its line is taken by
     // another of the client's rows, it's a part payment on it, never someone else's line).
@@ -23113,7 +23133,7 @@ function nbrBibleMatch(it){
     pick.forEach(x=> tDone.add(key+'|'+x.ti));
     combine.set(r0, {row:r, members:[t, ...pick]});
   });
-  const out = {fill:[], same:0, link:[], extra:[], unmatched:[], skipped:0, paidAdded:0, split:[], paysAdded:0, combine:[], restored, joined, uncombined};
+  const out = {fill:[], same:0, link:[], extra:[], unmatched:[], skipped:0, paidAdded:0, split:[], paysAdded:0, combine:[], restored, joined, uncombined, keptMonth:[]};
   split.forEach(sp=> out.split.push(sp));
   combine.forEach(c=> out.combine.push(c));
   rows.forEach(r=>{
@@ -23126,7 +23146,10 @@ function nbrBibleMatch(it){
       // The Excel Bible's details win wherever it has them, so the line reads as the Excel's row (client as the Excel writes it,
       // dates, provider, when / how, date paid…). What's only here (e.g. a payment the Excel hasn't got yet) is kept.
       NBR_EXCEL_FIELDS.forEach(f=>{ if(nbrBlank(l[f])) return; const num = f==='paid'; if(num ? Math.abs(n0(l[f]) - n0(t.l[f])) >= 0.01 || nbrBlank(t.l[f]) : String(l[f])!==String(t.l[f]==null ? '' : t.l[f])) set[f] = num ? nbrRound(l[f]) : l[f]; });
-      if(!l.npw && l.month && l.month!==t.l.month) set.month = l.month;
+      // The period follows the Excel's, except on a line made from an NBR case when the Excel's is more than 3 months away
+      // (matched by the app date: e.g. the year typed wrong in the Excel). The NBR's period stays, and the row is listed.
+      if(!l.npw && l.month && l.month!==t.l.month){
+        if(t.l.entry && Math.abs(nbrMonthNo(l.month) - nbrMonthNo(t.l.month)) > 3) out.keptMonth.push({...l, here:t.l.month}); else set.month = l.month; }
       if(!t.l.inBible) set.inBible = true;
       if(nbrBibleProductFix(t.l, l)) set.product = l.product;
       // The amount: a Mums Fee row for less than the line (e.g. its £100 Initial, the rest not in the Bible yet) keeps the row's

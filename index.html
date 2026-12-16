@@ -1361,9 +1361,9 @@ body:not(.mode-com) .com-only{display:none !important;}
 .nur-h .ico{width:16px; height:16px; color:var(--brand);}
 .nur-count{background:var(--bg); border:1px solid var(--border); border-radius:999px; font-size:12px; padding:1px 9px; color:var(--text-muted); font-weight:600;}
 .nur-list{display:flex; flex-direction:column; gap:8px;}
-.nur-task{display:flex; gap:12px; align-items:center; background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--brand); border-radius:12px; padding:11px 14px; cursor:pointer;}
+.nur-task{display:flex; gap:12px; align-items:center; background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--brand); border-radius:12px; padding:10px 14px; cursor:pointer;}
 .nur-task:hover, .nur-task:focus-visible{border-color:var(--brand); outline:none;}
-.nur-task.over{border-left-color:var(--red); background:var(--red-bg);}
+.nur-task.over{border-left-color:var(--red);}
 .nur-task.warn{border-left-color:var(--amber);}
 .nur-task.enq{border-left-color:var(--blue); cursor:default;}
 .nur-task-ic{flex:none; width:32px; height:32px; border-radius:10px; display:grid; place-items:center; background:var(--bg); color:var(--brand);}
@@ -1371,7 +1371,7 @@ body:not(.mode-com) .com-only{display:none !important;}
 .nur-task-ic .ico{width:16px; height:16px;}
 .nur-task-main{flex:1; min-width:0;}
 .nur-task-top{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
-.nur-task-what{font-size:13.5px; margin-top:3px;}
+.nur-task-what{font-size:13.5px; margin-top:2px; color:var(--text-muted);}
 .nur-task-meta{font-size:12px; color:var(--text-muted); margin-top:3px; overflow-wrap:anywhere;}
 .nur-task-side{display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end;}
 .nur-when{font-size:12.5px; font-weight:600; color:var(--text-muted); white-space:nowrap;}
@@ -1382,15 +1382,6 @@ body:not(.mode-com) .com-only{display:none !important;}
 .nur-soon-item{border:1px solid var(--border); background:var(--surface); border-radius:10px; padding:7px 11px; font:inherit; font-size:12.5px; cursor:pointer; color:var(--text);}
 .nur-soon-item span{color:var(--text-muted);}
 @media (max-width:700px){ .nur-task{flex-wrap:wrap;} .nur-task-side{width:100%; justify-content:flex-start;} }
-.nur-chase{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin:12px 0;}
-.nur-chase-step{border:1px solid var(--border); border-radius:10px; padding:7px 8px; background:var(--surface); display:flex; flex-direction:column; gap:2px; font-size:12px;}
-.nur-chase-step span{color:var(--text-muted);}
-.nur-chase-step small{color:var(--text-faint); line-height:1.3;}
-.nur-chase-step.done{background:var(--green-bg); border-color:var(--green);}
-.nur-chase-step.done b::after{content:' ✓'; color:var(--green);}
-.nur-chase-step.now{border-color:var(--brand); box-shadow:0 0 0 2px var(--brand-tint);}
-.nur-chase-step.over{border-color:var(--red); background:var(--red-bg);}
-@media (max-width:700px){ .nur-chase{grid-template-columns:repeat(2, minmax(0,1fr));} }
 .nur-acts{flex-wrap:wrap;}
 .nur-actions, .nur-docs{display:flex; flex-direction:column; gap:6px; margin:6px 0 8px;}
 .nur-docs{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 14px;}
@@ -2238,7 +2229,7 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .nfn-take{border-left:3px solid var(--brand); padding:4px 0 4px 12px; font-size:13.5px; color:var(--text); margin:12px 0 0;}
 @media (max-width:640px){.nfn-row{grid-template-columns:100px minmax(0,1fr) 44px; gap:8px;} .nfn-step{padding-left:108px;} .nfn-num span{display:none;} .nfn-two{grid-template-columns:1fr;} .nfn-bl{grid-template-columns:minmax(0,1fr) 80px 64px;}}
 /* Nurture case: the client card, the Next step panel (one job at a time) and tabs. */
-.nur-client{display:flex; align-items:center; gap:14px; padding:14px 16px; border:1px solid var(--border); border-radius:14px; background:var(--surface);}
+.nur-client{display:flex; align-items:center; gap:14px; padding:11px 16px; border:1px solid var(--border); border-radius:14px; background:var(--surface);}
 .nur-av{width:44px; height:44px; border-radius:50%; background:var(--brand-tint); color:var(--brand); display:grid; place-items:center; font:700 15px var(--fh); flex:none;}
 .nur-cl{flex:1; min-width:0;} .nur-cl > b{display:block; font:600 16px var(--fh); color:var(--text);} .nur-cl > div{font-size:13px; color:var(--text-muted); margin-top:2px; overflow-wrap:anywhere;}
 .nur-qbs{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;}
@@ -2248,21 +2239,20 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 @media (prefers-reduced-motion: reduce){.nur-next.flash{animation:none;}}
 .nur-qbs .btn svg, .nur-next .btn svg{width:15px; height:15px; vertical-align:-2px;}
 @media (max-width:640px){.nur-client{flex-wrap:wrap;} .nur-qbs{width:100%; justify-content:flex-start;}}
-.nur-track{padding:16px 4px 14px;}
-.nur-next{border:2px solid color-mix(in srgb, var(--brand) 28%, var(--surface)); border-radius:16px; background:var(--surface); overflow:hidden;}
-.nur-next-hd{display:flex; align-items:center; gap:14px; padding:14px 18px; background:var(--brand-tint);}
+.nur-track{padding:14px 4px 12px;}
+.nur-next{border:1px solid var(--border-2); border-left:5px solid var(--brand); border-radius:14px; background:var(--surface); overflow:hidden;}
+.nur-next-hd{display:flex; align-items:flex-start; gap:14px; padding:18px 20px 2px;}
 .nur-next-hd > div{flex:1; min-width:0;}
-.nur-next-ic{width:40px; height:40px; border-radius:12px; background:var(--brand); display:grid; place-items:center; flex:none;} .nur-next-ic svg{width:20px; height:20px; stroke:#fff;}
-.nur-next-hd small{display:block; font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--brand);}
-.nur-next-hd h3{margin:2px 0 0; font:600 18px var(--fh); color:var(--text);}
-.nur-next-hd p{margin:2px 0 0; font-size:13px; color:var(--text-muted);}
-.nur-next.due{border-color:color-mix(in srgb, var(--amber) 50%, var(--surface));} .nur-next.due .nur-next-hd{background:var(--amber-bg);} .nur-next.due .nur-next-ic{background:var(--amber);} .nur-next.due .nur-next-hd small{color:var(--amber);}
-.nur-next.bad{border-color:color-mix(in srgb, var(--red) 40%, var(--surface));} .nur-next.bad .nur-next-hd{background:var(--red-bg);} .nur-next.bad .nur-next-ic{background:var(--red);} .nur-next.bad .nur-next-hd small{color:var(--red);}
-.nur-next.good{border-color:color-mix(in srgb, var(--green) 45%, var(--surface));} .nur-next.good .nur-next-hd{background:var(--green-bg);} .nur-next.good .nur-next-ic{background:var(--green);} .nur-next.good .nur-next-hd small{color:var(--green);}
-.nur-next-bd{padding:14px 18px 18px; display:flex; flex-direction:column; gap:14px;}
+
+.nur-next-hd small{display:block; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted);}
+.nur-next-hd h3{margin:3px 0 0; font:600 20px var(--fh); color:var(--text);}
+.nur-next-hd p{margin:4px 0 0; font-size:14px; color:var(--text-muted);}
+.nur-next.due{border-left-color:var(--amber);} .nur-next.due .nur-next-hd small{color:var(--amber);}
+.nur-next.bad{border-left-color:var(--red);} .nur-next.bad .nur-next-hd small{color:var(--red);}
+.nur-next.good{border-left-color:var(--green);} .nur-next.good .nur-next-hd small{color:var(--green);}
+.nur-next-bd{padding:14px 20px 18px; display:flex; flex-direction:column; gap:14px;}
 .nur-next-bd .inline-form{margin:0 !important; padding:0; border:0; background:none; box-shadow:none;}
 .nur-next-bd .op-title{display:none !important;}
-.nur-next-bd .nur-chase{margin:0;} .nur-next-bd .nur-chase-step small{display:none;}
 .nur-list{display:flex; flex-direction:column;}
 .nur-row{display:flex; align-items:center; gap:12px; padding:9px 0; border-bottom:1px solid var(--border);}
 .nur-row:last-child{border-bottom:0;}
@@ -2284,7 +2274,6 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .nbr-dup-why{margin:12px 0; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--surface); font-size:13.5px;}
 .nbr-dup-why ul{margin:6px 0 0; padding-left:20px;}
 .nbr-dup-warn{color:var(--amber) !important; font-weight:600;}
-.ppl-dupnote{margin:10px 0; padding:9px 12px; border-radius:10px; background:var(--amber-bg); color:var(--text); font-size:13.5px;}
 .nur-advpick{display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px;} .nur-advpick .field{flex:1; min-width:200px; margin:0;}
 .nur-row input[type=checkbox]{width:20px; height:20px; accent-color:var(--green); flex:none; margin:0; cursor:pointer;}
 .nur-row-ic{width:20px; display:grid; place-items:center; flex:none;} .nur-row-ic svg{width:16px; height:16px; stroke:var(--brand);}
@@ -2298,7 +2287,7 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .nur-dots span.d{background:var(--green-bg); color:var(--green);} .nur-dots span.n{background:var(--amber-bg); color:var(--amber);}
 .nur-q h4{font:600 15px var(--fh); margin:0 0 10px; color:var(--text);}
 .nur-choices{display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px;}
-.nur-ch{text-align:left; padding:12px 14px; border-radius:12px; border:1.5px solid var(--border-2); background:var(--surface); cursor:pointer; font:inherit; color:var(--text); display:flex; flex-direction:column; gap:2px;}
+.nur-ch{text-align:left; padding:13px 16px; border-radius:12px; border:1.5px solid var(--border-2); background:var(--surface); cursor:pointer; font:inherit; color:var(--text); display:flex; flex-direction:column; gap:2px;}
 .nur-ch b{font-size:14.5px;} .nur-ch span{font-size:12.5px; color:var(--text-muted);}
 .nur-ch:hover{border-color:var(--brand-light); box-shadow:var(--shadow-sm);}
 .nur-ch:disabled{opacity:.6; cursor:wait;}
@@ -2306,7 +2295,31 @@ details[open].cmt-panel>summary::after{content:"Hide"}
 .nur-ch.good{border-color:color-mix(in srgb, var(--green) 45%, var(--surface));} .nur-ch.good b{color:var(--green);}
 .nur-ch.bad{border-color:color-mix(in srgb, var(--red) 35%, var(--surface));} .nur-ch.bad b{color:var(--red);}
 .nur-note{margin:0;} .nur-note textarea{min-height:64px;}
-.nur-foot{display:flex; gap:8px;}
+.nur-foot{display:flex; gap:8px; align-items:center;}
+.nur-quiet{display:flex; flex-wrap:wrap; gap:4px 18px;} .nur-quiet .linkish, .nur-foot .linkish{font-size:13px; color:var(--text-muted);}
+.nur-then, .nur-last{margin:0; font-size:12.5px; color:var(--text-muted);} .nur-last{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.nur-foot-note{font-size:12.5px; color:var(--text-muted);}
+.nur-contact{display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:14px; color:var(--text-muted);} .nur-contact .tel-link{margin-right:0;} .nur-contact .btn svg{width:14px; height:14px; vertical-align:-2px;}
+/* Everything else about the case, folded away: one line each until it's opened. */
+.nur-acc{margin-top:16px; border:1px solid var(--border); border-radius:14px; overflow:hidden; background:var(--surface);}
+.nur-acc-h{display:flex; align-items:center; gap:12px; width:100%; padding:12px 16px; border:0; border-top:1px solid var(--border); background:none; font:inherit; font-size:13.5px; color:var(--text); cursor:pointer; text-align:left;}
+.nur-acc section:first-child .nur-acc-h{border-top:0;} .nur-acc-h:hover{background:var(--bg);}
+.nur-acc-h b{font-weight:600; flex:none;} .nur-acc-h span{flex:1; min-width:0; color:var(--text-muted); font-size:12.5px; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.nur-acc-h i{font-style:normal; color:var(--text-faint); transition:transform .15s;} .nur-acc section.open .nur-acc-h i{transform:rotate(90deg);}
+.nur-acc .nur-tabp{padding:4px 16px 16px;}
+.nur-hist-more{margin:12px 0 0 41px; font-size:12.5px;}
+.nur-task-more{font-size:12px; color:var(--text-muted); margin-left:6px;}
+.nur-grp{font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--text-muted); margin:18px 0 8px;} .nur-grp.bad{color:var(--red);}
+.nur-bar{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:4px;} .nur-bar > p{margin:0; flex:1; font-size:14px; color:var(--text-muted);} .nur-bar > p b{color:var(--text);}
+details.nur-later{margin-top:22px;} details.nur-later summary{cursor:pointer; font-size:13.5px; font-weight:600; color:var(--text-muted);} details.nur-later .nur-soon{margin-top:10px;}
+.nur-log{display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:12.5px; color:var(--text-muted);}
+.nur-sub{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin:16px 0 6px; font-size:14px;} .nur-sub:first-child{margin-top:0;} .nur-sub span{font-size:12.5px; color:var(--text-muted);}
+/* The history: conversations and notes stand out; ticks and moves are small print. */
+#nurAudit .audit-item.minor{margin-bottom:9px;}
+#nurAudit .audit-item.minor .audit-icon{height:20px; background:none; border-color:transparent; color:var(--text-faint);} #nurAudit .audit-item.minor .audit-icon .ico{width:12px; height:12px;}
+#nurAudit .audit-item.minor .audit-line{top:20px; bottom:-9px;} #nurAudit .audit-item.minor .audit-content{padding-top:1px;}
+#nurAudit .audit-item.minor .audit-text{font-size:12px; font-weight:400; color:var(--text-muted);} #nurAudit .audit-item.minor .audit-meta{display:inline; margin-left:0;}
+#nurAudit .audit-said{font-weight:400; margin-top:2px;}
 .nur-tabs{display:flex; gap:2px; border-bottom:1px solid var(--border); margin-top:18px; overflow-x:auto;}
 .nur-tab{flex:none; padding:10px 14px; border:0; border-bottom:2px solid transparent; margin-bottom:-1px; background:none; font:inherit; font-weight:600; font-size:13px; color:var(--text-muted); cursor:pointer;}
 .nur-tab.on{color:var(--brand); border-bottom-color:var(--brand);}
@@ -3799,7 +3812,7 @@ body.yr-open{overflow:hidden;}
     <!-- ============= NURTURE & RETENTION: Today and Nurture (Admin + Management) ============= -->
     <div id="page-nurToday" class="hidden">
       <div class="page-head">
-        <div><h1>Today</h1><p class="sub">What the Nurture &amp; Retention team needs to do today, from the Admin SLA: new enquiries, chases, appointments and follow-ups.</p></div>
+        <div><h1>Today</h1><p class="sub">Open a client, do the step it shows, move on to the next.</p></div>
         <button class="btn btn-primary" id="nurNewBtn2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New enquiry</button>
       </div>
       <div id="nurTodayBody"></div>
@@ -8965,6 +8978,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-16l', date:'2026-12-16', items:[ {text:"🧹 <b>Periodic pipeline</b>: the <i>Add today's figures</i>, <i>Add figures for a date</i>, <i>Bring in from Excel</i> and <i>Paste from Excel</i> buttons have gone, and so has the note about fees in the Bible twice. Rows are still added from the Bible automatically on the 1st and the 15th, a row can still be recalculated from its advisor breakdown, and the possible duplicates are still under <b>Bible → Duplicates</b>.", roles:['management','admin']} ]},
+  {id:'2026-12-16k', date:'2026-12-16', items:[ {text:"🪜 <b>Nurture &amp; Retention</b> is now one step at a time. Open a client and it shows the one thing to do, in plain words, with one or two buttons (<b>We spoke</b> / <b>No answer</b>, <b>It went ahead</b> / <b>No show</b>, <b>Write the email</b>, <b>Done</b>). Everything else (Still needed, Details, Texts &amp; emails, AIP) is folded into a line each: click one to open it. When a client is up to date, <b>Next</b> takes you to the next one on Today. <b>Today</b> is one line per client, Overdue first.", roles:['management','admin']} ]},
   {id:'2026-12-16b', date:'2026-12-16', items:[ {text:"👤 <b>Periodic pipeline</b>: in any date's advisor breakdown (press <b>+</b> on the row), click an advisor's name to see the leads behind their figures. Rows added from now on keep their leads exactly as they were. For earlier rows and ones from the Excel, the leads are rebuilt from the Bible as at that date. In the right-now breakdown, a name lists all their leads too.", roles:['management','admin']} ]},
   {id:'2026-12-16j', date:'2026-12-16', items:[ {text:"👯 <b>Bible → Duplicates</b>: a Life Ins fee that's in the Bible twice, once from the advisor's NBR and once as the Excel Bible's line linked to a B&C policy, is now listed and can be merged. It used to say \"different kinds of fee (Life Ins and Life Ins)\".", roles:['management','admin']} ]},
   {id:'2026-12-16i', date:'2026-12-16', items:[ {text:"🔎 <b>Bible → Duplicates → Find a client</b>: type a client's name (in any order) to see all their lines. Tick two to see exactly why they aren't listed as the same fee (e.g. different amounts, advisors, dates, or both paid), and merge them into one line if they are. A Life Ins line linked to a B&C policy, and an advisor with two records under the same name, now count like any other.", roles:['management','admin']} ]},
@@ -17495,7 +17510,6 @@ function nurRenderVisible(){
 function nurCases(){ return Object.entries(NUR).filter(([, c])=> c && !c.deleted).map(([id, c])=> ({id, ...c})); }
 function nurName(c){ return c.clientName || '(no name)'; }
 function nurFirst(c){ return String(c.clientName || '').trim().split(/\s+/)[0] || 'there'; }
-function nurStage(c){ return NUR_STAGES.find(s=> s[0]===(c.stage||'new')) || NUR_STAGES[0]; }
 function nurOpen(c){ return !!c && !c.deleted && c.stage!=='lost' && c.stage!=='submitted'; }
 function nurPhones(c){ return [c.phone, c.phone2].filter(Boolean); }
 function nurEmails(c){ return [c.email, c.email2].filter(Boolean); }
@@ -17524,6 +17538,15 @@ function nurDocsOut(c){ return NUR_DOCS.filter(([k])=> !(c.docs && c.docs[k])); 
 function nurDue(c){ return nurOpen(c) && !!c.followUpDate && isCallOverdue(c.followUpDate, c.followUpTime); }
 // Every open case past New Enquiries needs its next step booked (an appointment or a reminder).
 function nurNeedsBooking(c){ return nurOpen(c) && !c.followUpDate && ((c.stage||'new')!=='new' || !!c.contactAt); }
+
+/* ---- The last time we talked to the client and what was said, and the actions still open. */
+function nurSaid(e){ if(e.said) return String(e.said); const t = String(e.text || ''), i = t.indexOf(' - '); return i < 0 ? '' : t.slice(i + 3); }
+function nurIsTalk(e){ return !!e && (!!e.talk || (e.via==='appointment' && e.meeting==='spoke') || (e.type==='call' && /^(Called, spoke to client|Client got in touch|AIP check-in)/.test(e.text || ''))); }
+function nurLastTalk(c){ return Object.values(c.audit || {}).filter(nurIsTalk).sort((a, b)=> n0(b.at) - n0(a.at))[0] || null; }
+function nurOpenActs(c){ return Object.entries(c.actions || {}).map(([k, a])=> ({k, ...a})).filter(a=> a.text && !a.done); }
+const nurClip = (t, n)=>{ t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+// Sent before an adviser appointment: the IDD, and the appointment and fact-find links.
+const NUR_PRE = ['idd', 'links'];
 
 /* ---- What's due on a case, today or before: [{k, label, due, time, over}] */
 function nurTasks(c){
@@ -17743,16 +17766,22 @@ function openNurNew(pre={}, inboxIt=null){
 /* ---- The Today page */
 function nurWho(){ if(nurState.who==null) nurState.who = currentUser.role==='management' ? 'all' : 'mine'; return nurState.who; }
 function nurWhoOk(c){ const w = nurWho(); return w==='all' ? true : w==='mine' ? nurMine(c) : c.adminId===w; }
-function nurTaskRow(c, t){
-  const ph = nurPhones(c)[0];
+// Today's work, a row per client: its most pressing job first, anything else due on it counted after.
+function nurTodayRows(list){
+  const byUrgent = (a, b)=> (b.over - a.over) || a.due.localeCompare(b.due) || String(a.time||'99').localeCompare(String(b.time||'99')), rows = [];
+  list.forEach(c=>{ const ts = nurTasks(c).sort(byUrgent); if(ts.length) rows.push({c, t:ts[0], more:ts.slice(1)}); });
+  return rows.sort((a, b)=> byUrgent(a.t, b.t) || n0(a.c.createdAt) - n0(b.c.createdAt));
+}
+function nurTaskRow(c, t, more){
+  more = more || [];
+  // The button says what opening it is for: call, record the appointment, book the next step.
+  const btn = t.k==='appointment' ? (t.over ? 'Record it' : 'Open') : t.k==='book' ? 'Book' : t.k==='sms' ? 'Read' : t.k==='action' ? 'Open' : nurPhones(c)[0] ? 'Call' : 'Open';
   const when = t.time && (t.k==='appointment' || t.k==='reminder') ? (t.due===todayISO() ? `Today ${t.time}` : `${fmtDateSlash(t.due)} ${t.time}`) : t.due < todayISO() ? `Due ${fmtDateSlash(t.due)}` : 'Today';
   return `<div class="nur-task ${t.over ? 'over' : ''}" data-nur-open="${esc(c.id)}" data-nur-task="${esc(t.k)}" role="button" tabindex="0">
-    <span class="nur-task-ic" aria-hidden="true">${ico(t.icon || 'note')}</span>
-    <div class="nur-task-main"><div class="nur-task-top"><b>${esc(nurName(c))}</b><span class="nur-chip">${esc(nurStage(c)[1])}</span>${c.type ? `<span class="nur-chip soft">${esc(c.type)}</span>` : ''}</div>
-      <div class="nur-task-what">${esc(t.label)}</div>
-      <div class="nur-task-meta">${[c.adminName ? 'Admin: '+esc(c.adminName) : 'Not allocated', c.advisorName ? 'Adviser: '+esc(c.advisorName) : '', nurChasing(c) ? `${n0(c.chaseN)} of 5 chases done` : ''].filter(Boolean).join(' · ')}</div></div>
+    <div class="nur-task-main"><div class="nur-task-top"><b>${esc(nurName(c))}</b>${nurWho()==='mine' ? '' : `<span class="nur-task-meta" style="margin:0">${esc(c.adminName || 'Not allocated')}</span>`}</div>
+      <div class="nur-task-what">${esc(t.label)}${more.length ? `<span class="nur-task-more">+ ${more.length} more</span>` : ''}</div></div>
     <div class="nur-task-side"><span class="nur-when ${t.over ? 'bad' : ''}">${esc(t.whenText || (t.over && t.due < todayISO() ? overdueText(t.due, t.time || '') : when))}</span>
-      ${ph ? `<button type="button" class="btn btn-secondary btn-sm" title="Open the case to record the call">${ico('phone')} Call</button>` : ''}</div>
+      <button type="button" class="btn btn-secondary btn-sm" title="Open the case">${btn}</button></div>
   </div>`;
 }
 /* ---- The week view: what's coming up on the next 5 working days from today (‹ › move 5 working
@@ -17808,9 +17837,7 @@ function renderNurToday(){
   startNurListener();
   if(!nurLoaded){ el.innerHTML = '<div class="nml-empty">Loading…</div>'; return; }
   const today = todayISO(), all = nurCases(), mine = all.filter(nurWhoOk);
-  const rows = [];
-  mine.forEach(c=> nurTasks(c).forEach(t=> rows.push({c, t})));
-  rows.sort((a, b)=> (b.t.over - a.t.over) || a.t.due.localeCompare(b.t.due) || String(a.t.time||'99').localeCompare(String(b.t.time||'99')) || n0(a.c.createdAt) - n0(b.c.createdAt));
+  const rows = nurTodayRows(mine), late = rows.filter(r=> r.t.over), now = rows.filter(r=> !r.t.over);
   const inbox = nurInboxItems(), enq = inbox.filter(it=> !nurTextItem(it)), texts = inbox.filter(nurTextItem);
   // Coming up: the next 5 working days.
   const soon = []; const lim = (()=>{ const d = new Date(); let n = 0; while(n < 5){ d.setDate(d.getDate()+1); if(nurWork(d)) n++; } return isoDay(d); })();
@@ -17819,26 +17846,24 @@ function renderNurToday(){
   const opts = [['mine', 'Mine (and not allocated)'], ['all', 'Everyone'], ...nurAdmins().map(([id, u])=> [id, u.name])];
   const enqHtml = enq.length ? `<section class="nur-sec"><h2 class="nur-h">${ico('inbox')} Website enquiries to allocate <span class="nur-count">${enq.length}</span></h2>
     <div class="nur-list">${enq.map(it=>{ const f = nurEnquiryFields(it.x.fields || it.x); return `<div class="nur-task enq">
-      <span class="nur-task-ic" aria-hidden="true">${ico('inbox')}</span>
       <div class="nur-task-main"><div class="nur-task-top"><b>${esc(f.name || '(no name)')}</b>${f.type ? `<span class="nur-chip soft">${esc(f.type)}</span>` : ''}</div>
         <div class="nur-task-what">${esc([f.phone, f.email, f.postcode].filter(Boolean).join(' · ') || 'No contact details')}</div>
         ${f.message ? `<div class="nur-task-meta">${esc(f.message.slice(0, 240))}</div>` : ''}</div>
       <div class="nur-task-side"><span class="nur-when">${it.at ? esc(timeAgo(it.at)) : ''}</span><button type="button" class="btn btn-primary btn-sm" data-nur-alloc="${esc(it.k+'|'+it.id)}">Allocate</button><button type="button" class="btn btn-ghost btn-sm" data-nur-dismiss="${esc(it.k+'|'+it.id)}" title="Remove it (spam or a duplicate)">Dismiss</button></div>
     </div>`; }).join('')}</div></section>` : '';
   const textHtml = texts.length ? `<section class="nur-sec"><h2 class="nur-h">${ico('message')} Texts from numbers not on a case <span class="nur-count">${texts.length}</span></h2>
-    <div class="nur-list">${texts.map(it=> `<div class="nur-task"><span class="nur-task-ic" aria-hidden="true">${ico('message')}</span><div class="nur-task-main"><div class="nur-task-top"><b>${esc(it.x.from || 'Unknown number')}</b></div><div class="nur-task-what">${esc(String(it.x.body || '').slice(0, 400))}</div></div>
+    <div class="nur-list">${texts.map(it=> `<div class="nur-task"><div class="nur-task-main"><div class="nur-task-top"><b>${esc(it.x.from || 'Unknown number')}</b></div><div class="nur-task-what">${esc(String(it.x.body || '').slice(0, 400))}</div></div>
       <div class="nur-task-side"><span class="nur-when">${it.at ? esc(timeAgo(it.at)) : ''}</span><button type="button" class="btn btn-secondary btn-sm" data-nur-newfrom="${esc(it.k+'|'+it.id)}">New enquiry</button><button type="button" class="btn btn-ghost btn-sm" data-nur-dismiss="${esc(it.k+'|'+it.id)}">Dismiss</button></div></div>`).join('')}</div></section>` : '';
   el.innerHTML = `
-    <div class="nur-today-head">
-      <div class="stat-grid nur-stats">${statCard(rows.filter(r=> r.t.over).length, 'Overdue', 'bad')}${statCard(rows.length, 'To do today')}${statCard(mine.filter(c=> nurOpen(c) && (c.stage||'new')==='new').length, 'New enquiries open')}${statCard(enq.length, 'Website enquiries waiting', enq.length ? 'warn' : '')}</div>
-      <div class="nur-head-tools"><div class="sib-view nur-view" role="group" aria-label="View"><button type="button" data-nur-view="day" aria-pressed="${nurState.view!=='week'}">Today</button><button type="button" data-nur-view="week" aria-pressed="${nurState.view==='week'}">Week</button></div>
+    <div class="nur-bar"><p>${rows.length ? `<b>${rows.length}</b> client${rows.length===1 ? '' : 's'} to do${late.length ? `, <b>${late.length}</b> overdue` : ''}. Start at the top.` : 'Nothing due.'}</p>
+      <div class="sib-view nur-view" role="group" aria-label="View"><button type="button" data-nur-view="day" aria-pressed="${nurState.view!=='week'}">Today</button><button type="button" data-nur-view="week" aria-pressed="${nurState.view==='week'}">Week</button></div>
       <label class="nur-who">Showing <select id="nurWho">${opts.map(([v, t])=> `<option value="${esc(v)}" ${v===who ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
-    </div>
     ${nurState.view==='week' ? nurWeekHtml(mine) : `${enqHtml}${textHtml}
-    <section class="nur-sec"><h2 class="nur-h">${ico('check')} To do today <span class="nur-count">${rows.length}</span></h2>
-      ${rows.length ? `<div class="nur-list">${rows.map(r=> nurTaskRow(r.c, r.t)).join('')}</div>` : '<div class="nml-empty">Nothing due. Nice work.</div>'}</section>
-    ${soon.length ? `<section class="nur-sec"><h2 class="nur-h">${ico('calendar')} Coming up (next 5 working days) <span class="nur-count">${soon.length}</span></h2>
-      <div class="nur-soon">${soon.sort((a, b)=> a.d.localeCompare(b.d)).map(x=> `<button type="button" class="nur-soon-item" data-nur-open="${esc(x.c.id)}"><b>${esc(fmtDate(x.d))}</b> ${esc(nurName(x.c))} <span>${esc(x.c.followUpDate ? (fuKind(x.c)==='reminder' ? 'Reminder' : 'Appointment') : 'Day '+nurChaseStep(x.c).day+' chase')}</span></button>`).join('')}</div></section>` : ''}
+    ${late.length ? `<h2 class="nur-grp bad">Overdue · ${late.length}</h2><div class="nur-list">${late.map(r=> nurTaskRow(r.c, r.t, r.more)).join('')}</div>` : ''}
+    ${now.length ? `<h2 class="nur-grp">Today · ${now.length}</h2><div class="nur-list">${now.map(r=> nurTaskRow(r.c, r.t, r.more)).join('')}</div>` : ''}
+    ${rows.length ? '' : '<div class="nml-empty">Nothing due. Nice work.</div>'}
+    ${soon.length ? `<details class="nur-later"><summary>Coming up in the next 5 working days · ${soon.length}</summary>
+      <div class="nur-soon">${soon.sort((a, b)=> a.d.localeCompare(b.d)).map(x=> `<button type="button" class="nur-soon-item" data-nur-open="${esc(x.c.id)}"><b>${esc(fmtDate(x.d))}</b> ${esc(nurName(x.c))} <span>${esc(x.c.followUpDate ? (fuKind(x.c)==='reminder' ? 'Reminder' : 'Appointment') : 'Day '+nurChaseStep(x.c).day+' chase')}</span></button>`).join('')}</div></details>` : ''}
     `}`;
   document.getElementById('nurWho').addEventListener('change', e=>{ nurState.who = e.target.value; renderNurToday(); });
   el.querySelectorAll('[data-nur-view]').forEach(b=> b.addEventListener('click', ()=>{ nurState.view = b.dataset.nurView; nurState.weekOff = 0; try{ localStorage.setItem('plt_nurView', nurState.view); }catch(e){} renderNurToday(); }));
@@ -17856,7 +17881,7 @@ function renderNurToday(){
 
 /* ---- The Nurture page: the pots */
 function nurCardHtml(c){
-  const due = nurDue(c), step = nurChaseStep(c), tasks = nurTasks(c), docs = nurDocsOut(c).length;
+  const due = nurDue(c), step = nurChaseStep(c), tasks = nurTasks(c);
   const next = c.stage==='lost' ? `<div class="lc-sub com-next bad">Not proceeding: ${esc(c.lostReason || '')}</div>`
     : c.stage==='submitted' ? `<div class="lc-sub"><span class="com-done">Submitted ${esc(fmtDate(c.submittedAt))}</span>${c.advisorName ? '<span class="lc-sep">·</span>'+esc(c.advisorName) : ''}</div>`
     : c.followUpDate ? `<div class="lc-sub com-next ${due ? 'bad' : ''}">${fuKind(c)==='reminder' ? '🔔' : '📅'} ${esc(fuKind(c)==='reminder' ? 'Reminder' : (APPT_TYPES[c.apptType] || 'Appointment'))} · ${due ? esc(overdueText(c.followUpDate, c.followUpTime)) : esc(bookingWhen(c))}</div>`
@@ -17865,10 +17890,8 @@ function nurCardHtml(c){
   return `<div class="lead-card ${tasks.some(t=> t.over) ? 'overdue' : ''}" data-nur-id="${esc(c.id)}" tabindex="0" role="button">
     <div class="lc-top"><div class="lc-name">${esc(nurName(c))}</div>${c.smsUnread ? `<span class="lc-att" title="Text reply waiting">${ico('message')}</span>` : ''}${nurChasing(c) && n0(c.chaseN) ? `<span class="lc-att" title="${n0(c.chaseN)} of 5 chases done">${ico('phone')}${n0(c.chaseN)}</span>` : ''}
       <span class="lc-avatar ${c.adminId ? '' : 'none'}" style="--av:${advisorTone(c.adminId || '')}" title="Admin: ${esc(c.adminName || 'not allocated')}">${esc(c.adminName ? initials(c.adminName) : '?')}</span></div>
-    <div class="lc-sub"><span class="com-cat">${esc(c.type || '')}</span><span class="lc-sep">·</span>${esc(c.source || '')}${c.clientType==='existing' ? '<span class="lc-sep">·</span>Existing' : ''}</div>
-    ${c.advisorName && c.stage!=='submitted' ? `<div class="lc-sub">Adviser: ${esc(c.advisorName)}</div>` : ''}
+    <div class="lc-sub"><span class="com-cat">${esc(c.type || '')}</span>${c.advisorName && c.stage!=='submitted' ? `<span class="lc-sep">·</span>${esc(c.advisorName)}` : ''}</div>
     ${next}
-    ${nurOpen(c) && c.stage==='nurture' && docs ? `<div class="lc-sub" style="color:var(--text-faint)">${docs} document${docs===1 ? '' : 's'} / step${docs===1 ? '' : 's'} outstanding</div>` : ''}
   </div>`;
 }
 function renderNur(){
@@ -17890,7 +17913,7 @@ function renderNur(){
   Object.entries(LISTS).forEach(([k, [bid, lbl, , f]])=>{ const btn = document.getElementById(bid); btn.textContent = nurState.list===k ? '← Back to the pots' : `${lbl} (${list.filter(f).length})`; btn.setAttribute('aria-pressed', String(nurState.list===k)); });
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   document.getElementById('nurStats').innerHTML = statCard(list.filter(nurOpen).length, 'Open enquiries') + statCard(list.filter(c=> nurChasing(c)).length, 'Not spoken to yet', 'warn')
-    + statCard(list.filter(c=> nurOpen(c) && !c.advisorId).length, 'No adviser yet', 'warn') + statCard(list.filter(c=> c.stage==='submitted' && n0(c.submittedAt) >= monthStart.getTime()).length, 'Submitted this month', 'good');
+    + statCard(list.filter(c=> nurTasks(c).some(t=> t.over)).length, 'Overdue', 'bad') + statCard(list.filter(c=> c.stage==='submitted' && n0(c.submittedAt) >= monthStart.getTime()).length, 'Submitted this month', 'good');
   if(nurState.list){
     const [, lbl, col, f, sort] = LISTS[nurState.list], ls = list.filter(f).sort(sort);
     pots.innerHTML = `<div class="pot" style="--pot:${col}; grid-column:1/-1;"><div class="pot-head"><div class="pot-head-title"><h3>${esc(lbl)}</h3></div><span class="pot-count">${ls.length}</span></div>
@@ -18139,7 +18162,9 @@ function renderNurSettings(){
 /* ---- The case window */
 function openNurCase(id, wiz){
   if(!NUR[id] || NUR[id].deleted) return;
-  nurOpenId = id; nurAct = wiz && nurOpen({id, ...NUR[id]}) ? {stage:'wiz1', w:{}} : null; nurEditOpen = false;
+  nurOpenId = id; nurAct = null; nurEditOpen = false; nurTab = ''; nurHistAll = false;
+  // Opened from Today: when its step is done, the next client is one press away.
+  nurQueue = !!wiz;
   renderNurCase();
   document.getElementById('nurDeleteBtn').classList.toggle('hidden', currentUser.role!=='management');
   openModal('nurOverlay');
@@ -18147,65 +18172,57 @@ function openNurCase(id, wiz){
   if(NUR[id].smsUnread) db.ref(`nurture/cases/${id}/smsUnread`).remove().catch(()=>{});
 }
 function nurCalLead(c){ return {...c, _nur:true, clientName:nurName(c), clientEmails:nurEmails(c), advisorName: c.apptWithName || c.advisorName || ''}; }
-// The answers to the panel's question: [key, title, what it does, tone].
-function nurWhatOpts(c, due){
-  if(due && fuKind(c)==='appointment') return [['went', 'Yes, it went ahead', 'Then choose what happens next', 'yes'], ['noshow', 'No answer / no show', 'Rebook it, or back to chasing', ''], ['notattempted', 'Didn\'t happen', 'It wasn\'t attempted: say why', '']];
-  const aip = nurAipNext(c), step = nurChaseStep(c), lost = ['lost', 'Not proceeding', 'Asks for the reason', 'bad'];
-  if(step && !due){
-    const counts = nurChaseDue(c) <= todayISO(), stay = nurWhereOpts(c, {what:'noanswer'}).find(o=> o.k==='stay');
-    return [['spoke', 'Yes, we spoke', 'Then choose what happens next', 'yes'], ['inbound', `${nurFirst(c)} got in touch`, 'They called, emailed or texted us', ''],
-      ['noanswer', 'Not yet', !counts ? `Doesn't count yet: Day ${step.day} is ${fmtDate(nurChaseDue(c))}` : stay ? `Saves Day ${step.day} · ${stay.d}` : 'Closes it: no contact after Day 10', ''], lost];
-  }
-  return [['spoke', 'Spoke to the client', 'Then choose what happens next', 'yes'], ['noanswer', step ? `Called · no answer (Day ${step.day})` : 'Called · no answer', step ? 'Counts as this day\'s chase' : 'Then set the next step', ''],
-    ['inbound', 'Client got in touch', 'They called, emailed or texted us', ''], ...(aip && aip.date <= todayISO() ? [['aip', `AIP check-in ${aip.n+1} of 3 done`, 'You checked in with the client', '']] : []), lost];
-}
 function nurWhereOpts(c, w){
-  const st = c.stage || 'new', contact = ['spoke', 'inbound', 'went'].includes(w.what) || !!c.contactAt, o = [];
-  const lostO = {k:'lost', h:'Not proceeding', d:'Asks for the reason', tone:'bad'};
-  const submitO = {k:'submit', h:'Submitted to the lender', d:'Adds it to the NBR and the Bible · hands over to Compliance & Progression', tone:'good'};
+  const st = c.stage || 'new', contact = ['spoke', 'inbound', 'went'].includes(w.what) || !!c.contactAt, o = [], adv = c.advisorName || 'the adviser';
+  const lostO = {k:'lost', h:'Not proceeding', d:'Asks for the reason', tone:'bad', quiet:true};
+  const submitO = {k:'submit', h:'Submitted to the lender', d:'Hands over to Compliance & Progression', tone:'good'};
   if(st==='new'){
     if(!contact && (w.what==='noanswer' || w.what==='msg')){
       const last = n0(c.chaseN) >= NUR_CHASE.length - 1 && w.what==='noanswer' && nurChaseDue(c) <= todayISO();
       if(!last){ const nx = NUR_CHASE[Math.min(n0(c.chaseN) + (w.what==='noanswer' && nurChaseDue(c) <= todayISO() ? 1 : 0), NUR_CHASE.length-1)]; o.push({k:'stay', h:'Keep chasing', d:`Day ${nx.day} comes up on ${fmtDate(nurDayDate(c, nx.day))}`}); }
-      o.push({k:'remind', h:'Call back at a set time', d:'Set a reminder · stays in New Enquiries'});
+      o.push({k:'remind', h:'Call back at a set time', d:'Set a reminder'});
       o.push(last ? {k:'lost', h:'Close it: no contact after Day 10', d:'Final email sent · not proceeding', tone:'bad'} : lostO);
       return o;
     }
-    o.push({k:'appt', h:'Book an appointment', d:'With an adviser or MAPA · moves to Appointments'});
-    o.push({k:'nurture', h:'Not ready yet', d:'Set a follow-up · moves to Nurture'});
-    o.push({k:'remind', h:'Call back later', d:'Set a reminder · stays in New Enquiries'});
+    // The workflow's question: is the client ready to speak to an adviser?
+    o.push({k:'appt', h:'Yes: book the appointment', d:`With ${adv}`, tone:'yes'});
+    o.push({k:'nurture', h:'Not yet: keep in touch', d:'Agree a follow-up date'});
+    o.push({k:'remind', h:'Call back later', d:'Set a reminder'});
     o.push(lostO); return o;
   }
   if(st==='appt'){
-    o.push({k:'appt', h:'Book or rebook', d:'An appointment or a reminder · stays in Appointments'});
-    o.push({k:'nurture', h:'Gather documents', d:'Set a follow-up · moves to Nurture'});
-    o.push(lostO); return o;
+    // After the adviser's appointment the case comes back to be prepared: documents and the fact-find.
+    const prep = {k:'nurture', h:'Prepare the case', d:'Collect the documents and fact-find'}, book = {k:'appt', h: w.what==='went' ? 'Another appointment' : 'Book or rebook', d:'An appointment or a reminder'};
+    o.push(...(w.what==='went' ? [prep, book] : [book, prep]), lostO); return o;
   }
   if(st==='nurture'){
-    o.push({k:'nurture', h:'Follow up later', d:'A reminder or an appointment · stays in Nurture'});
-    o.push({k:'appt', h:'Book an appointment', d:'Ready to see an adviser · moves to Appointments'});
+    o.push({k:'nurture', h:'Follow up later', d:'A reminder or an appointment'});
+    o.push({k:'appt', h:'Book an appointment', d:`With ${adv}`});
     o.push(submitO); o.push(lostO); return o;
   }
   return [lostO];
 }
 // What step 1 writes to the history, and the fields it changes.
 function nurWhatEntry(c, w, due){
-  const note = (w.note || '').trim(), tail = note ? ' - '+note : '', patch = {}, today = todayISO();
+  const note = (w.note || '').trim(), tail = note ? ' - '+note : '', patch = {}, today = todayISO(), said = note ? {said:note} : {};
   if(due && fuKind(c)==='appointment' && ['went', 'noshow', 'notattempted'].includes(w.what)){
     if(w.what==='went' && !c.contactAt) patch.contactAt = Date.now();
     Object.assign(patch, COM_CLEAR_BOOKING, {apptWithId:null, apptWithName:null});
     return {patch, entry:{type: w.what==='notattempted' ? 'status' : 'call', via:'appointment', meeting: w.what==='went' ? 'spoke' : w.what==='noshow' ? 'noanswer' : 'notattempted', apptType:c.apptType || null,
-      text:`Outcome of ${(APPT_TYPES[c.apptType] || 'appointment').toLowerCase()} (${bookingWhen(c)}): ${{went:'Went ahead', noshow:'No answer / no show', notattempted:'Didn\'t happen'}[w.what]}${tail}`}};
+      text:`Outcome of ${(APPT_TYPES[c.apptType] || 'appointment').toLowerCase()} (${bookingWhen(c)}): ${{went:'Went ahead', noshow:'No answer / no show', notattempted:'Didn\'t happen'}[w.what]}${tail}`, ...(w.what==='went' ? {talk:true} : {}), ...said}};
   }
   if(w.what==='book' || !w.what) return {patch, entry:null};
-  if(w.what==='spoke' || w.what==='inbound'){ if(!c.contactAt) patch.contactAt = Date.now(); return {patch, entry:{type:'call', text:`${w.what==='spoke' ? 'Called, spoke to client' : 'Client got in touch'}${tail}`}}; }
-  if(w.what==='aip'){ const a = nurAipNext(c); patch.aipChecks = n0(c.aipChecks) + 1; return {patch, entry:{type:'call', text:`AIP check-in ${a ? a.n+1 : ''} of 3${tail}`}}; }
+  if(w.what==='spoke' || w.what==='inbound'){ if(!c.contactAt) patch.contactAt = Date.now();
+    const a = nurAipNext(c);
+    if(a && a.date <= today){ patch.aipChecks = n0(c.aipChecks) + 1; return {patch, entry:{type:'call', talk:true, ...said, text:`AIP check-in ${a.n+1} of ${NUR_AIP_DAYS.length}: ${w.what==='spoke' ? 'spoke to client' : 'client got in touch'}${tail}`}}; }
+    return {patch, entry:{type:'call', talk:true, ...said, text:`${w.what==='spoke' ? 'Called, spoke to client' : 'Client got in touch'}${tail}`}}; }
+  if(w.what==='aip'){ const a = nurAipNext(c); patch.aipChecks = n0(c.aipChecks) + 1; return {patch, entry:{type:'call', talk:true, ...said, text:`AIP check-in ${a ? a.n+1 : ''} of 3${tail}`}}; }
   if(w.what==='noanswer' || w.what==='msg'){
     const step = nurChaseStep(c), counts = !!step && nurChaseDue(c) <= today && (w.what==='noanswer');
     if(counts){ patch.chaseN = n0(c.chaseN) + 1; patch.chaseLast = today; }
     const acts = Object.entries(w.acts || {}).filter(([, on])=> on).map(([a])=> NUR_ACT_LABEL[a].toLowerCase());
     const what = w.what==='noanswer' ? 'Called, no answer' : (w.ch==='email' ? 'Email sent' : 'Text sent');
-    return {patch, entry:{type: w.what==='noanswer' ? 'call' : (w.ch==='email' ? 'email' : 'text'), chase: counts ? step.day : null, text:`${counts ? `Day ${step.day} chase: ` : ''}${what}${acts.length ? ' ('+acts.join(', ')+')' : ''}${tail}`}};
+    return {patch, entry:{type: w.what==='noanswer' ? 'call' : (w.ch==='email' ? 'email' : 'text'), chase: counts ? step.day : null, ...said, text:`${counts ? `Day ${step.day} chase: ` : ''}${what}${acts.length ? ' ('+acts.join(', ')+')' : ''}${tail}`}};
   }
   return {patch, entry:null};
 }
@@ -18213,12 +18230,6 @@ function nurNoteNeeded(c, w, due){ return (!!due && w.what!=='book') || w.what==
 function nurStepsHtml(c){
   const st = c.stage || 'new', lost = st==='lost', idx = NUR_STAGES.findIndex(s=> s[0]===st);
   return `<ol class="ld-steps" aria-label="Stage">${NUR_STAGES.map(([k, l], i)=> `<li class="${!lost && (i < idx) ? 'done' : !lost && i===idx ? 'now' : ''}">${esc(l)}</li>`).join('')}</ol>`;
-}
-function nurChaseHtml(c){
-  if(!nurChasing(c)) return '';
-  const n = n0(c.chaseN), today = todayISO();
-  return `<div class="nur-chase" aria-label="Unanswered enquiry contact schedule">${NUR_CHASE.map((s, i)=>{ const d = nurDayDate(c, s.day), done = i < n, now = i===n;
-    return `<div class="nur-chase-step ${done ? 'done' : now ? (d < today ? 'over' : d===today ? 'now' : '') : ''}"><b>Day ${s.day}</b><span>${esc(fmtDate(d))}</span><small>${esc(s.what)}</small></div>`; }).join('')}</div>`;
 }
 function nurComposeHtml(c){
   const kind = nurAct.kind, T = nurTemplates(kind==='sms' ? 'sms' : 'email'), keys = Object.keys(T);
@@ -18267,82 +18278,96 @@ function nurLostHtml(c, def){
     <div style="display:flex; gap:8px;"><button class="btn btn-danger btn-sm" id="nurLostSave">Save: Not proceeding</button><button class="btn btn-ghost btn-sm" data-nur-cancel="1">Cancel</button></div>
   </div>`;
 }
-// What the case needs now: the top of the Next step panel.
-function nurHeadFor(c, due){
-  const step = nurChaseStep(c), today = todayISO();
-  if(due && fuKind(c)==='appointment') return {ic:'calendar', tone:'due', k:`${bookingWhen(c)} · record how it went`, t:`${APPT_TYPES[c.apptType] || 'Appointment'}${c.apptWithName ? ' with '+c.apptWithName : ''}`, s:c.followUpNote || ''};
-  if(due) return {ic:'clock', tone:'due', k:`Reminder due · ${bookingWhen(c)}`, t:c.followUpNote || 'Reminder', s:''};
-  if(step){ const d = nurChaseDue(c); return {ic:'phone', tone: d < today ? 'due' : '', k: d < today ? `Overdue · was due ${fmtDate(d)}` : d===today ? 'Do this today' : `Next chase · ${fmtDate(d)}`, t:`Day ${step.day} chase`, s:step.what}; }
-  const tasks = nurTasks(c);
-  if(tasks.length){ const t = tasks[0]; return {ic:t.icon, tone: t.over ? 'due' : '', k: t.over ? 'Overdue' : t.k==='appointment' && t.time ? `Today at ${t.time}` : 'Do this today', t:t.label, s:tasks.slice(1).map(x=> x.label).join(' · ')}; }
-  if(c.followUpDate) return {ic: fuKind(c)==='reminder' ? 'clock' : 'calendar', k:'Next step booked', t:`${fuKindLabel(c)} · ${bookingWhen(c)}`, s:[c.apptWithName ? 'With '+c.apptWithName : '', c.followUpNote].filter(Boolean).join(' · ')};
-  return {ic:'checkCircle', k:nurStage(c)[1], t:'Nothing due', s:'Log anything that happens below'};
+const NUR_TODO = {vm:'Leave a voicemail', email:'Send the email', text:'Send the text', final:'Send the final email: no further contact'};
+/* ---- The one thing to do on a case now, in plain words: {k, tone, when, t (the step), s (a line of help),
+   opts [key, label, tone] the big buttons, links [key, label] the quiet ones, then: what else is due after it}.
+   log: the colleague asked to log a call when nothing was due. */
+function nurStep(c, log){
+  const today = todayISO(), first = nurFirst(c), ph = nurPhones(c)[0], tasks = nurTasks(c), step = nurChaseStep(c), fu = c.followUpDate ? fuKind(c) : '';
+  const call = ph ? `Call ${first} on ${ph}` : `Get in touch with ${first}`, appt = `${APPT_TYPES[c.apptType] || 'Appointment'}${c.apptWithName ? ' with '+c.apptWithName : ''}`;
+  const talk = [['spoke', 'We spoke', 'yes'], ['noanswer', 'No answer', '']], more = [['inbound', `${first} got in touch`], ['lost', 'Not proceeding']], quiet = [['log', 'Log a call'], ['lost', 'Not proceeding']];
+  const late = d=> d < today ? {tone:'due', when:`Overdue · was due ${fmtDate(d)}`} : {tone:'', when:'Today'};
+  const rest = t=> tasks.filter(x=> x!==t && x.k!=='sms').map(x=> x.label.replace(/^Action: /, ''));
+  const of = k=> tasks.find(t=> t.k===k);
+  if(log) return {k:'log', tone:'', when:'Log a call', t:call, s:'', opts:talk, links:[...more, ['back', 'Cancel']], then:[], talk:true};
+  if(fu==='appointment' && nurDue(c)) return {k:'appointment', tone:'due', when:bookingWhen(c), t:'How did the appointment go?', s:appt, opts:[['went', 'It went ahead', 'yes'], ['noshow', 'No show', '']], links:[['notattempted', 'It didn\'t happen'], ['lost', 'Not proceeding']], then:rest(of('appointment'))};
+  if(fu==='reminder' && isoDay(c.followUpDate) <= today) return {k:'reminder', ...late(isoDay(c.followUpDate)), t:c.followUpNote || `Follow up with ${first}`, s:call, opts:talk, links:more, then:rest(of('reminder')), talk:true};
+  if(step && nurChaseDue(c) <= today) return {k:'chase', ...late(nurChaseDue(c)), t:call, s:`Day ${step.day} · attempt ${n0(c.chaseN) + 1} of ${NUR_CHASE.length}`, opts:talk, links:more, then:rest(of('chase')), talk:true};
+  const t = tasks.find(x=> ['aip', 'action', 'aipexp', 'book'].includes(x.k));
+  if(t && t.k==='aip') return {k:'aip', ...late(t.due), t:`AIP check-in ${n0(c.aipChecks) + 1} of ${NUR_AIP_DAYS.length}`, s:`${call} to see how they're getting on.`, opts:talk, links:more, then:rest(t), talk:true};
+  if(t && t.k==='action') return {k:'action', aid:t.aid, ...late(t.due), t:t.label.replace(/^Action: /, ''), s:'An action for the Nurture team', opts:[['actdone', 'Done', 'yes']], links:quiet, then:rest(t)};
+  if(t && t.k==='aipexp') return {k:'aipexp', tone:'due', when:t.whenText || 'AIP', t:'The AIP is running out', s:`Agree what happens next with ${c.advisorName || 'the adviser'}.`, opts:[['aipexpdone', 'Agreed with the adviser', 'yes']], links:quiet, then:rest(t)};
+  if(t && t.k==='book') return {k:'book', tone:'due', when:'Today', t:'Book the next step', s:`Nothing is booked for ${first}.`, where:true, opts:[], links:[['log', 'Log a call first']], then:[]};
+  if(fu==='appointment' && NUR_PRE.some(k=> !(c.docs && c.docs[k]))) return {k:'pre', tone:'', when:`Before ${bookingWhen(c)}`, t:'Send the appointment email', s:`The IDD and the fact-find links go out before the ${appt.charAt(0).toLowerCase() + appt.slice(1)}.`,
+    opts:[...(nurEmails(c).length ? [['prewrite', 'Write the email', 'yes']] : []), ['predone', 'Already sent', '']], links:quiet, then:[]};
+  const next = fu ? `${fu==='reminder' ? 'Reminder' : appt} · ${bookingWhen(c)}${c.followUpNote ? ' · '+c.followUpNote : ''}` : step ? `Day ${step.day} chase · ${fmtDate(nurChaseDue(c))}` : '';
+  return {k:'idle', tone:'good', when:'Up to date', t:'Nothing to do right now', s: next ? 'Next: '+next : '', opts:[], links:[['log', 'Log a call or an update'], ['lost', 'Not proceeding']], then:[]};
 }
-const NUR_TODO = {vm:'Leave a voicemail', email:'Email', text:'Text', final:'Final email: no further contact'};
-// The Next step panel: one job at a time, for the stage the case is at.
+// The step card: one job at a time.
 function nurPanelHtml(c){
-  const open = nurOpen(c), st = c.stage || 'new', due = nurDue(c) ? c : null, first = nurFirst(c), today = todayISO();
+  const open = nurOpen(c), st = c.stage || 'new', due = nurDue(c) ? c : null, first = nurFirst(c);
+  const links = l=> l.length ? `<div class="nur-quiet">${l.join('')}</div>` : '';
   let h, body = '';
   if(!open){
-    h = st==='lost' ? {ic:'xCircle', tone:'bad', k:'Not proceeding', t:c.lostReason || 'Not proceeding', s:[c.lostDetail, c.nextDealYm ? 'Next deal ends '+sibMonthLong(c.nextDealYm) : ''].filter(Boolean).join(' · ')}
-      : {ic:'checkCircle', tone:'good', k:`Submitted ${fmtDate(c.submittedAt)}`, t:'Submitted to the lender', s:`${c.nbrEntryId ? 'On the NBR · ' : ''}Handed over to Compliance & Progression`};
+    h = st==='lost' ? {tone:'bad', k:'Not proceeding', t:c.lostReason || 'Not proceeding', s:[c.lostDetail, c.nextDealYm ? 'Next deal ends '+sibMonthLong(c.nextDealYm) : ''].filter(Boolean).join(' · ')}
+      : {tone:'good', k:`Submitted ${fmtDate(c.submittedAt)}`, t:'Submitted to the lender', s:`${c.nbrEntryId ? 'On the NBR · ' : ''}Handed over to Compliance & Progression`};
     h.btn = '<button type="button" class="btn btn-secondary btn-sm" id="nurReopen">Reopen</button>';
+  } else if(nurAct.stage==='wizNo'){
+    // No answer on a chase day: leave the messages, then save the day.
+    const w = nurAct.w, step = nurChaseStep(c), counts = nurChaseDue(c) <= todayISO(), opts = nurWhereOpts(c, w), main = opts.find(o=> o.k==='stay') || opts.find(o=> o.k==='lost');
+    if(!w.acts){ w.acts = {}; step.acts.forEach(a=> w.acts[a] = false); }
+    h = {k:`No answer · Day ${step.day}`, t:`Leave ${first} a message`, s: counts ? 'Tick what you\'ve done, then save.' : `This doesn't count as Day ${step.day} yet: that's ${fmtDate(nurChaseDue(c))}.`};
+    body = `<div class="nur-list">${step.acts.map(a=> `<div class="nur-row ${w.acts[a] ? 'done' : ''}"><input type="checkbox" id="nwAct_${a}" data-nw-act="${a}" ${w.acts[a] ? 'checked' : ''}><label class="nur-row-l" for="nwAct_${a}">${esc(NUR_TODO[a])}</label>${a==='text' ? `<button type="button" class="btn btn-secondary btn-sm" data-nw-send="sms">Write it</button>` : a==='email' || a==='final' ? `<button type="button" class="btn btn-secondary btn-sm" data-nw-send="email" data-tpl="${a==='final' ? 'final' : 'day1'}">Write it</button>` : ''}</div>`).join('')}</div>
+      <div class="nur-foot"><button type="button" class="btn btn-primary" data-nw-where="${main.k}">${main.k==='stay' ? 'Save' : 'Save and close the enquiry'}</button><span class="nur-foot-note">${esc(main.k==='stay' ? main.d : 'No contact after Day 10')}</span></div>
+      ${links(['<button type="button" class="linkish" data-nw="back">← Back</button>', ...(opts.some(o=> o.k==='remind') ? ['<button type="button" class="linkish" data-nw-where="remind">Call back at a set time</button>'] : [])])}`;
   } else if(nurAct.stage==='wiz2'){
     const w = nurAct.w, need = nurNoteNeeded(c, w, due);
-    const OUT = {spoke:`You spoke to ${first}`, inbound:`${first} got in touch`, noanswer:'Called · no answer', aip:'AIP check-in done', went:'It went ahead', noshow:'No answer / no show', notattempted:'It didn\'t happen'};
-    h = {ic:'checkCircle', k:OUT[w.what] || 'Update', t:'What happens next?', s:'Pick one: it moves the case for you'};
-    body = `<div class="field nur-note"><label for="nwNote">${w.what==='notattempted' ? 'Why didn\'t it happen?' : ['spoke', 'inbound', 'went', 'aip'].includes(w.what) ? 'What did you talk about?' : 'Note'} <span class="wiz-req">${need ? `(at least ${MEETING_NOTE_MIN} characters)` : '(optional)'}</span></label><textarea id="nwNote" rows="2" maxlength="2000">${esc(w.note || '')}</textarea></div>
-      <div class="nur-choices">${nurWhereOpts(c, w).map(o=> `<button type="button" class="nur-ch ${o.tone || ''}" data-nw-where="${o.k}"><b>${esc(o.h)}</b><span>${esc(o.d)}</span></button>`).join('')}</div>
-      <div class="nur-foot"><button type="button" class="btn btn-ghost btn-sm" data-nw="back">← Back</button></div>`;
+    const OUT = {spoke:`You spoke to ${first}`, inbound:`${first} got in touch`, noanswer:'No answer', went:'It went ahead', noshow:'No show', notattempted:'It didn\'t happen'};
+    const opts = nurWhereOpts(c, w), ready = st==='new' && opts.some(o=> o.k==='appt');
+    h = {k:OUT[w.what] || 'Update', t: ready ? `Is ${first} ready to speak to an adviser?` : 'What happens next?', s:''};
+    body = `<div class="field nur-note"><label for="nwNote">${w.what==='notattempted' ? 'Why didn\'t it happen?' : ['spoke', 'inbound', 'went'].includes(w.what) ? 'What did you talk about?' : 'Note'} <span class="wiz-req">${need ? `(at least ${MEETING_NOTE_MIN} characters)` : '(optional)'}</span></label><textarea id="nwNote" rows="2" maxlength="2000">${esc(w.note || '')}</textarea></div>
+      <div class="nur-choices">${opts.filter(o=> !o.quiet).map(o=> `<button type="button" class="nur-ch ${o.tone || ''}" data-nw-where="${o.k}"><b>${esc(o.h)}</b><span>${esc(o.d)}</span></button>`).join('')}</div>
+      ${links(['<button type="button" class="linkish" data-nw="back">← Back</button>', ...opts.filter(o=> o.quiet).map(o=> `<button type="button" class="linkish" data-nw-where="${o.k}">${esc(o.h)}</button>`)])}`;
   } else if(['schedule', 'lost', 'sms', 'email'].includes(nurAct.stage)){
-    const sg = nurAct.stage, T = {schedule: nurAct.kind==='appointment' ? ['calendar', 'Book the appointment'] : ['clock', 'Set a reminder'], lost:['xCircle', 'Not proceeding'], sms:['message', 'Send a text'], email:['mail', 'Email the client']}[sg];
-    h = {ic:T[0], tone: sg==='lost' ? 'bad' : '', k:'Next step', t:T[1], s: sg==='schedule' && nurAct.toLbl ? 'Moves to '+nurAct.toLbl : sg==='lost' ? 'Asks for the reason, then closes the case' : ''};
+    const sg = nurAct.stage, T = {schedule: nurAct.kind==='appointment' ? 'Book the appointment' : 'Set a reminder', lost:'Not proceeding', sms:'Send a text', email:'Email the client'}[sg];
+    h = {tone: sg==='lost' ? 'bad' : '', k:'Next step', t:T, s: sg==='schedule' && nurAct.toLbl ? 'Moves to '+nurAct.toLbl : sg==='lost' ? 'Asks for the reason, then closes the case' : ''};
     body = sg==='schedule' ? nurScheduleHtml(c) : sg==='lost' ? nurLostHtml(c, nurAct.def) : nurComposeHtml(c);
   } else if(!c.advisorId){
     // Every enquiry has its adviser from the start: one without asks for it first.
     const mapas = nurMapas();
-    h = {ic:'users', tone:'due', k:'First step', t:'Choose the adviser', s:'Every enquiry has its adviser (MAPA) from the start'};
+    h = {tone:'due', k:'First step', t:'Choose the adviser', s:'Every enquiry has its adviser (MAPA) from the start'};
     body = mapas.length ? `<div class="nur-advpick"><div class="field"><label for="nurAdvPick">Adviser</label><select id="nurAdvPick"><option value="">Choose…</option>${mapas.map(([uid, u])=> `<option value="${esc(uid)}">${esc(u.name)}</option>`).join('')}</select></div><button type="button" class="btn btn-primary btn-sm" id="nurAdvSave">Save the adviser</button></div>
       <p class="field-hint" style="margin:0">They get a notification. Then the next step shows here.</p>` : '<p class="mt-sub" style="margin:0">No MAPAs are set up yet. Management can add them in Settings.</p>';
   } else {
-    const w = nurAct.w || (nurAct.w = {}), step = nurChaseStep(c), chase = !!step && !due, parts = [];
-    if(chase && !w.acts){ w.acts = {}; step.acts.forEach(a=> w.acts[a] = false); }
-    h = nurHeadFor(c, due);
-    if(chase){
-      const ph = nurPhones(c)[0];
-      parts.push(nurChaseHtml(c));
-      parts.push(`<div class="nur-list">${ph ? `<div class="nur-row"><span class="nur-row-ic">${ico('phone')}</span><span class="nur-row-l">Call<small>${nurPhones(c).map(p=> esc(p)).join(' · ')}</small></span></div>` : ''}
-        ${step.acts.map(a=> `<div class="nur-row ${w.acts[a] ? 'done' : ''}"><input type="checkbox" id="nwAct_${a}" data-nw-act="${a}" ${w.acts[a] ? 'checked' : ''}><label class="nur-row-l" for="nwAct_${a}">${esc(NUR_TODO[a])}</label>${a==='text' ? `<button type="button" class="btn btn-secondary btn-sm" data-nw-send="sms">${ico('message')} Write the text</button>` : a==='email' || a==='final' ? `<button type="button" class="btn btn-secondary btn-sm" data-nw-send="email" data-tpl="${a==='final' ? 'final' : 'day1'}">${ico('mail')} Write the email</button>` : ''}</div>`).join('')}</div>`);
-    }
-    if(st==='nurture'){
-      const out = nurDocsOut(c), n = NUR_DOCS.length - out.length;
-      parts.push(`<div><div class="nur-need-hd"><b>${out.length ? `Still needed from ${esc(first)}` : 'All the documents are in'}</b><span>${n} of ${NUR_DOCS.length} in${out.length && nurPhones(c).length ? ` · <button type="button" class="linkish" data-nur-ask="1">ask by text</button>` : ''}</span></div><div class="nur-prog"><i style="width:${Math.round(n / NUR_DOCS.length * 100)}%"></i></div>
-        ${out.length ? `<div class="nur-list nur-need-list">${out.map(([k, l])=> `<div class="nur-row"><input type="checkbox" id="nwDoc_${k}" data-nur-doc="${k}"><label class="nur-row-l" for="nwDoc_${k}">${esc(l)}</label></div>`).join('')}</div>` : ''}</div>`);
-    }
-    if(c.aipDate) parts.push(`<div class="nur-mini"><div class="nur-mini-hd">AIP</div><div>Done <b>${esc(fmtDate(c.aipDate))}</b>${c.aipExpiry ? ` · expires <b>${esc(fmtDate(c.aipExpiry))}</b>` : ''}</div>
-      <div class="nur-dots">${NUR_AIP_DAYS.map((d, i)=>{ const dt = nurAddDays(c.aipDate, d), done = i < n0(c.aipChecks), now = !done && dt <= today; return `<span class="${done ? 'd' : now ? 'n' : ''}">${done ? '✓ ' : ''}Day ${d}${now ? ' · due' : ''}</span>`; }).join('')}</div></div>`);
-    const q = due && fuKind(c)==='appointment' ? 'Did it go ahead?' : chase ? `Did you get hold of ${first}?` : 'What happened?';
-    parts.push(`<div class="nur-q"><h4>${esc(q)}</h4><div class="nur-choices">${nurWhatOpts(c, due).map(([k, t, d, tone])=> `<button type="button" class="nur-ch ${tone}" data-nw-what="${k}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join('')}</div></div>`);
-    body = parts.join('');
+    const w = nurAct.w || (nurAct.w = {}), sp = nurStep(c, !!nurAct.log), parts = [];
+    if(sp.where) w.what = 'book'; else if(w.what==='book') delete w.what;
+    h = {tone:sp.tone, k:sp.when, t:sp.t, s:sp.s};
+    const btns = sp.where ? nurWhereOpts(c, w).filter(o=> !o.quiet).map(o=> `<button type="button" class="nur-ch" data-nw-where="${o.k}"><b>${esc(o.h)}</b><span>${esc(o.d)}</span></button>`)
+      : sp.opts.map(([k, l, tone])=> `<button type="button" class="nur-ch ${tone}" data-nw-what="${k}" ${sp.aid ? `data-aid="${esc(sp.aid)}"` : ''}><b>${esc(l)}</b></button>`);
+    if(btns.length) parts.push(`<div class="nur-choices">${btns.join('')}</div>`);
+    // The next client on Today, once this one is up to date.
+    const nx = sp.k==='idle' && nurQueue ? nurTodayRows(nurCases().filter(nurWhoOk)).find(r=> r.c.id!==c.id) : null;
+    if(nx) parts.push(`<div><button type="button" class="btn btn-primary" id="nurNextBtn" data-id="${esc(nx.c.id)}">Next: ${esc(nurName(nx.c))} →</button></div>`);
+    parts.push(links(sp.links.map(([k, l])=> `<button type="button" class="linkish" data-nw-what="${k}">${esc(l)}</button>`)));
+    const last = sp.talk ? nurLastTalk(c) : null, said = last ? nurSaid(last) : '';
+    if(last) parts.push(`<p class="nur-last" title="${esc(said)}">Last spoke ${esc(fmtDate(last.at))}${said ? ': '+esc(nurClip(said, 200)) : ''}</p>`);
+    if(sp.then.length) parts.push(`<p class="nur-then">Then: ${sp.then.map(esc).join(' · ')}</p>`);
+    body = parts.filter(Boolean).join('');
   }
-  return `<section class="nur-next ${h.tone || ''}" aria-label="Next step"><div class="nur-next-hd"><span class="nur-next-ic" aria-hidden="true">${ico(h.ic)}</span><div><small>${esc(h.k)}</small><h3>${esc(h.t)}</h3>${h.s ? `<p>${esc(h.s)}</p>` : ''}</div>${h.btn || ''}</div>${body ? `<div class="nur-next-bd">${body}</div>` : ''}</section>`;
+  return `<section class="nur-next ${h.tone || ''}" aria-label="Next step"><div class="nur-next-hd"><div><small>${esc(h.k)}</small><h3>${esc(h.t)}</h3>${h.s ? `<p>${esc(h.s)}</p>` : ''}</div>${h.btn || ''}</div>${body ? `<div class="nur-next-bd">${body}</div>` : ''}</section>`;
 }
-// Under the name: the enquiry type and the one status that matters.
+// Under the name: the enquiry type, and anything that's wrong with the case.
 function nurSumHtml(c){
-  const st = c.stage || 'new', step = nurChaseStep(c), today = todayISO(), pill = (t, tone)=> `<span class="nur-pill ${tone}">${esc(t)}</span>`, out = [];
+  const st = c.stage || 'new', pill = (t, tone)=> `<span class="nur-pill ${tone}">${esc(t)}</span>`, out = [];
   if(c.type) out.push(`<span class="com-cat">${esc(c.type)}</span>`);
   if(st==='lost') out.push(pill('Not proceeding', 'bad'));
   else if(st==='submitted') out.push(pill('Submitted', 'good'));
-  else if(step){ const d = nurChaseDue(c); out.push(pill(`Day ${step.day} of the chase${d < today ? ' · overdue' : ''}`, d < today ? 'bad' : 'blue')); }
-  else if(c.followUpDate){ const over = nurDue(c), now = isoDay(c.followUpDate)===today, what = fuKind(c)==='reminder' ? 'Reminder' : (APPT_TYPES[c.apptType] || 'Appointment');
-    out.push(pill(`${what} ${now ? 'today'+(c.followUpTime ? ' '+c.followUpTime : '') : bookingWhen(c)}${over ? ' · passed' : ''}`, over ? 'bad' : now ? 'amber' : '')); }
-  else if(nurNeedsBooking(c)) out.push(pill('Nothing booked', 'bad'));
   if(!c.adminId) out.push(pill('Not allocated', 'bad'));
   if(nurOpen(c) && !c.advisorId) out.push(pill('No adviser yet', 'bad'));
-  if(c.advisorName) out.push(`<span>Adviser: ${esc(c.advisorName)}</span>`);
   return out.join(' ');
 }
-let nurTab = 'details';
+// The open section under the step ('' = all folded away), whether the history shows everything, and whether the case was opened from Today.
+let nurTab = '', nurHistAll = false, nurQueue = false;
 function renderNurCase(){
   const c0 = NUR[nurOpenId]; if(!c0 || c0.deleted){ closeModal('nurOverlay', true); return; }
   const id = nurOpenId, c = {id, ...c0}, open = nurOpen(c), st = c.stage || 'new';
@@ -18353,19 +18378,21 @@ function renderNurCase(){
   const keepHtml = document.getElementById('nurMsgHtml') ? document.getElementById('nurMsgHtml').innerHTML : null;
   document.getElementById('nurCaseName').textContent = nurName(c) + (c.clientName2 ? ' & ' + c.clientName2 : '');
   document.getElementById('nurCaseSum').innerHTML = nurSumHtml(c);
-  // The client: who they are, and the ways to reach them.
-  const ph = nurPhones(c)[0], ini = nurName(c).split(/\s+/).filter(Boolean).slice(0, 2).map(x=> x[0]).join('').toUpperCase() || '?';
-  const client = `<div class="nur-client"><div class="nur-av" aria-hidden="true">${esc(ini)}</div><div class="nur-cl"><b>${esc(nurName(c))}${c.clientName2 ? ' &amp; '+esc(c.clientName2) : ''}</b>
-      <div>${[...nurPhones(c).map(p=> `<span class="tel-link">${esc(p)}</span>`), ...nurEmails(c).map(e=> esc(e))].join(' · ') || 'No phone or email yet: add them in Details'}</div></div>
-    ${open ? `<div class="nur-qbs">${ph ? `<button type="button" class="btn btn-primary btn-sm" data-nur-call="1" title="Record the call in the next step">${ico('phone')} Call</button>` : ''}<button type="button" class="btn btn-secondary btn-sm" data-nur-act="sms">${ico('message')} Text</button><button type="button" class="btn btn-secondary btn-sm" data-nur-act="email">${ico('mail')} Email</button></div>` : ''}</div>`;
-  // Everything else, a tab at a time.
+  // How to reach them, on one line.
+  const client = `<div class="nur-contact"><span>${[...nurPhones(c).map(p=> `<span class="tel-link">${esc(p)}</span>`), ...nurEmails(c).map(e=> esc(e))].join(' · ') || 'No phone or email yet: add them in Details'}</span><span class="nur-spacer"></span>
+    ${open ? `<button type="button" class="btn btn-ghost btn-sm" data-nur-act="sms">${ico('message')} Text</button><button type="button" class="btn btn-ghost btn-sm" data-nur-act="email">${ico('mail')} Email</button>` : ''}</div>`;
+  // Everything else, folded away: a line each, opened one at a time.
   const docs = c.docs || {}, docsIn = NUR_DOCS.length - nurDocsOut(c).length;
   const actions = Object.entries(c.actions || {}).map(([k, a])=> ({k, ...a})).filter(a=> a.text).sort((a, b)=> (!!a.done - !!b.done) || String(a.due || '9').localeCompare(String(b.due || '9')));
   const msgs = Object.values(c.audit || {}).filter(e=> e && (e.sms || e.type==='email')).sort((a, b)=> n0(a.at) - n0(b.at)).slice(-30);
   const aipTab = /purchase/i.test(c.type || '') || !!c.aipDate;
-  const TABS = [['details', 'Details', ''], ['docs', 'Documents', `${docsIn}/${NUR_DOCS.length}`], ['actions', 'Actions', String(actions.filter(a=> !a.done).length)], ['msgs', 'Texts & emails', String(msgs.length)], ...(aipTab ? [['aip', 'AIP', c.aipDate ? '✓' : '']] : [])];
+  const docsOut = NUR_DOCS.length - docsIn, actsOpen = actions.filter(a=> !a.done).length, plural = (n, w)=> `${n} ${w}${n===1 ? '' : 's'}`;
+  const TABS = [['need', 'Still needed', [docsOut ? plural(docsOut, 'document') : '', actsOpen ? plural(actsOpen, 'action') : ''].filter(Boolean).join(' · ') || 'Nothing'],
+    ['details', 'Details', [c.source, c.adminName ? 'Admin: '+c.adminName : 'Not allocated', c.advisorName ? 'Adviser: '+c.advisorName : ''].filter(Boolean).join(' · ')],
+    ['msgs', 'Texts & emails', msgs.length ? String(msgs.length) : 'None yet'],
+    ...(aipTab ? [['aip', 'AIP', c.aipDate ? `Done ${fmtDate(c.aipDate)}${c.aipExpiry ? ' · expires '+fmtDate(c.aipExpiry) : ''}` : 'Not done yet']] : [])];
   if(nurEditOpen) nurTab = 'details';
-  if(!TABS.some(t=> t[0]===nurTab)) nurTab = 'details';
+  if(!TABS.some(t=> t[0]===nurTab)) nurTab = '';
   const kv = (l, v)=> `<span>${l}</span><b>${v}</b>`;
   const tabBody = {
     details: () => nurEditOpen ? `<div class="inline-form"><div class="op-title" style="font-weight:700; margin-bottom:10px;">Edit details</div>
@@ -18378,26 +18405,31 @@ function renderNurCase(){
         ${kv('Admin', c.adminName ? esc(c.adminName) : '<span style="color:var(--red)">Not allocated</span>')}${kv('Adviser', esc(c.advisorName || '—'))}${kv('Came in', esc(fmtDate(c.createdAt)) + (c.createdAt ? ' '+esc(new Date(n0(c.createdAt)).toTimeString().slice(0, 5)) : ''))}${kv('Created by', esc(c.createdByName || '—'))}
         ${c.nextDealYm ? kv('Next deal ends', esc(sibMonthLong(c.nextDealYm))) : ''}</div>
         <button type="button" class="btn btn-ghost btn-sm" id="nurEditBtn" style="margin-top:10px">✎ Edit details</button>`,
-    docs: () => `<div class="nur-docs">${NUR_DOCS.map(([k, l])=> `<label class="nur-doc ${docs[k] ? 'done' : ''}"><input type="checkbox" data-nur-doc="${k}" ${docs[k] ? 'checked' : ''} ${open ? '' : 'disabled'}><span>${esc(l)}</span>${docs[k] ? `<small>${esc(docs[k].byName || '')} ${esc(fmtDateSlash(docs[k].at))}</small>` : ''}</label>`).join('')}</div>`,
-    actions: () => `<p class="mt-sub" style="margin:0 0 8px">Who's doing what, by when.</p>
-      ${actions.length ? `<div class="nur-actions">${actions.map(a=> `<label class="nur-action ${a.done ? 'done' : a.due && a.due < todayISO() ? 'over' : ''}"><input type="checkbox" data-nur-actdone="${esc(a.k)}" ${a.done ? 'checked' : ''} ${open ? '' : 'disabled'}><span>${esc(a.text)}</span><small>${a.owner==='adviser' ? 'Adviser' : 'Nurture team'}${a.due ? ' · by '+esc(fmtDateSlash(a.due)) : ''}${a.done ? ' · done '+esc(a.doneByName || '') : ''}</small></label>`).join('')}</div>` : '<p class="mt-sub" style="margin:4px 0 8px">No actions yet.</p>'}
-      ${open ? `<div class="nur-action-add"><input type="text" id="nurActText" maxlength="300" placeholder="e.g. Chase P60 from the client"><select id="nurActOwner" aria-label="Who"><option value="nurture">Nurture team</option><option value="adviser">Adviser</option></select><input type="date" id="nurActDue" aria-label="By when"><button type="button" class="btn btn-secondary btn-sm" id="nurActAdd">Add</button></div>` : ''}`,
+    need: () => `<div class="nur-sub"><b>Documents and steps</b><span>${docsIn} of ${NUR_DOCS.length} in${open && docsIn < NUR_DOCS.length ? `${nurPhones(c).length ? ' · <button type="button" class="linkish" data-nur-ask="sms">ask by text</button>' : ''}${nurEmails(c).length ? ' · <button type="button" class="linkish" data-nur-ask="email">ask by email</button>' : ''}` : ''}</span></div>
+      <div class="nur-prog"><i style="width:${Math.round(docsIn / NUR_DOCS.length * 100)}%"></i></div>
+      <div class="nur-docs">${NUR_DOCS.map(([k, l])=> `<label class="nur-doc ${docs[k] ? 'done' : ''}"><input type="checkbox" data-nur-doc="${k}" ${docs[k] ? 'checked' : ''} ${open ? '' : 'disabled'}><span>${esc(l)}</span>${docs[k] ? `<small>${esc(docs[k].byName || '')} ${esc(fmtDateSlash(docs[k].at))}</small>` : ''}</label>`).join('')}</div>
+      <div class="nur-sub"><b>Actions</b><span>Who's doing what, by when</span></div>
+      ${actions.length ? `<div class="nur-actions">${actions.map(a=> `<label class="nur-action ${a.done ? 'done' : a.due && a.due < todayISO() ? 'over' : ''}"><input type="checkbox" data-nur-actdone="${esc(a.k)}" ${a.done ? 'checked' : ''} ${open ? '' : 'disabled'}><span>${esc(a.text)}</span><small>${a.owner==='adviser' ? esc(c.advisorName || 'Adviser') : 'Nurture team'}${a.due ? ' · by '+esc(fmtDateSlash(a.due)) : ''}${a.done ? ' · done '+esc(a.doneByName || '') : ''}</small></label>`).join('')}</div>` : '<p class="mt-sub" style="margin:4px 0 8px">No actions yet. Add what the adviser has asked for, or what we need to do.</p>'}
+      ${open ? `<div class="nur-action-add"><input type="text" id="nurActText" maxlength="300" placeholder="e.g. Chase P60 from the client"><select id="nurActOwner" aria-label="Who"><option value="nurture">Nurture team</option><option value="adviser">${esc(c.advisorName || 'Adviser')}</option></select><input type="date" id="nurActDue" aria-label="By when"><button type="button" class="btn btn-secondary btn-sm" id="nurActAdd">Add</button></div>` : ''}`,
     msgs: () => msgs.length ? `<div class="nur-thread">${msgs.map(e=> `<div class="nur-msg ${e.inbound ? 'in' : 'out'}"><div>${e.sms ? esc(String(e.text || '').replace(/^Text (sent|from the client[^:]*): ?/, '')) : `${ico('mail')} <b>${esc(e.emailSubject || 'Email')}</b>${e.emailTo ? ' · to '+esc(e.emailTo) : ''}`}</div><small>${e.inbound ? 'Client' : esc(e.byName || '')} · ${esc(timeAgo(e.at))}</small></div>`).join('')}</div>`
       : '<p class="mt-sub" style="margin:0">No texts or emails yet. Use Text or Email at the top.</p>',
     aip: () => `<div class="nbr-grid nur-aip"><div class="field"><label for="nurAipDate">AIP done</label><input type="date" id="nurAipDate" value="${esc(c.aipDate || '')}" ${open ? '' : 'disabled'}></div><div class="field"><label for="nurAipExp">AIP expires</label><input type="date" id="nurAipExp" value="${esc(c.aipExpiry || '')}" ${open ? '' : 'disabled'}></div>
       ${open ? '<div class="field" style="align-self:end"><button type="button" class="btn btn-secondary btn-sm" id="nurAipSave">Save AIP</button></div>' : ''}</div>
       ${c.aipDate ? `<p class="mt-sub" style="margin:0">Check-ins: ${NUR_AIP_DAYS.map((d, i)=> `${i < n0(c.aipChecks) ? '✓' : '○'} day ${d} (${esc(fmtDate(nurAddDays(c.aipDate, d)))})`).join(' · ')}${c.aipExpiry ? ` · expiry reminder from ${esc(fmtDate(nurAddDays(c.aipExpiry, -14)))}${c.aipExpiryDone ? ' (dealt with)' : open ? ' <button type="button" class="linkish" id="nurAipExpDone">mark dealt with</button>' : ''}` : ''}</p>` : '<p class="mt-sub" style="margin:0">Purchase AIPs: check in 10, 20 and 40 days after it\'s done, and agree what next with the adviser before it expires. Keep collecting bank statements, ID, payslips and deposit proof meanwhile.</p>'}`,
-  }[nurTab]();
+  };
   document.getElementById('nurLeft').innerHTML = `${client}
-    ${st==='lost' ? '' : `<div class="nur-track">${nurStepsHtml(c)}</div>`}
+    ${st==='lost' ? '<div style="height:14px"></div>' : `<div class="nur-track">${nurStepsHtml(c)}</div>`}
     ${nurPanelHtml(c)}
-    <div class="nur-tabs" role="tablist">${TABS.map(([k, l, n])=> `<button type="button" role="tab" class="nur-tab ${k===nurTab ? 'on' : ''}" data-nur-tab="${k}" aria-selected="${k===nurTab}">${esc(l)}${n ? `<em>${esc(n)}</em>` : ''}</button>`).join('')}</div>
-    <div class="nur-tabp" role="tabpanel">${tabBody}</div>`;
+    <div class="nur-acc">${TABS.map(([k, l, sum])=> `<section class="${k===nurTab ? 'open' : ''}"><button type="button" class="nur-acc-h" data-nur-tab="${k}" aria-expanded="${k===nurTab}"><b>${esc(l)}</b><span>${k===nurTab ? '' : esc(sum)}</span><i aria-hidden="true">›</i></button>${k===nurTab ? `<div class="nur-tabp">${tabBody[k]()}</div>` : ''}</section>`).join('')}</div>`;
   document.getElementById('nurNoteBox').innerHTML = `<div class="field"><textarea id="nurNote" maxlength="2000" rows="2" aria-label="Add a note" placeholder="Add a note… e.g. Client is selling first; call back once they're under offer"></textarea></div><button type="button" class="btn btn-secondary btn-sm" id="nurNoteSave">Add note</button>`;
   Object.entries(keep).forEach(([k, v])=>{ const el = document.getElementById(k); if(el && el.closest('#nurOverlay') && !el.readOnly) el.value = v; });
   if(keepHtml!=null && document.getElementById('nurMsgHtml')) document.getElementById('nurMsgHtml').innerHTML = keepHtml;
-  const entries = Object.values(c.audit || {}).filter(Boolean).sort((x, y)=> n0(y.at) - n0(x.at));
-  document.getElementById('nurAudit').innerHTML = entries.length ? entries.map(e=> `<div class="audit-item"><div class="audit-icon t-${esc(e.type)}">${auditIcon(e.type)}</div><div class="audit-line"></div><div class="audit-content"><div class="audit-text">${esc(e.text || '')}</div><div class="audit-meta">${esc(e.byName || '')} · ${esc(fmtDate(e.at))} ${esc(new Date(n0(e.at)).toTimeString().slice(0,5))}</div></div></div>`).join('') : '<div class="nml-empty">No history yet.</div>';
+  const isMinor = e=> ['other', 'status', 'detail'].includes(e.type);
+  const all = Object.values(c.audit || {}).filter(Boolean).sort((x, y)=> n0(y.at) - n0(x.at)), hidden = all.filter(isMinor).length, entries = nurHistAll ? all : all.filter(e=> !isMinor(e));
+  document.getElementById('nurAudit').innerHTML = (entries.length ? entries.map(e=>{ const said = e.type==='call' || e.via==='appointment' ? nurSaid(e) : '', t = String(e.text || ''), head = said && t.endsWith(' - '+said) ? t.slice(0, -said.length - 3) : '';
+      return `<div class="audit-item ${isMinor(e) ? 'minor' : ''}"><div class="audit-icon t-${esc(e.type)}">${auditIcon(e.type)}</div><div class="audit-line"></div><div class="audit-content"><div class="audit-text">${head ? `${esc(head)}<div class="audit-said">${esc(said)}</div>` : esc(t)}</div><div class="audit-meta">${esc(e.byName || '')} · ${esc(fmtDate(e.at))} ${esc(new Date(n0(e.at)).toTimeString().slice(0,5))}</div></div></div>`; }).join('') : '<div class="nml-empty">No calls or notes yet.</div>')
+    + (hidden ? `<div class="nur-hist-more"><button type="button" class="linkish" id="nurHistToggle">${nurHistAll ? 'Show calls and notes only' : `Show everything (${hidden} more)`}</button></div>` : '');
+  const ht = document.getElementById('nurHistToggle'); if(ht) ht.addEventListener('click', ()=>{ nurHistAll = !nurHistAll; renderNurCase(); });
   nurWire(c);
 }
 function nurWire(c){
@@ -18409,15 +18441,8 @@ function nurWire(c){
   left.querySelectorAll('[data-nur-cancel]').forEach(b=> b.addEventListener('click', ()=>{ nurAct = nurAct && nurAct.back ? nurAct.back : null; rerender(); }));
   left.querySelectorAll('[data-nur-act]').forEach(b=> b.addEventListener('click', ()=>{
     const k = b.dataset.nurAct;
-    nurAct = nurAct && nurAct.stage===k ? (nurAct.back || null) : {stage:k, kind:k, back: nurAct && nurAct.stage && nurAct.stage.startsWith('wiz') ? nurAct : null};
+    nurAct = nurAct && nurAct.stage===k ? (nurAct.back || null) : {stage:k, kind:k, back: nurAct && nurAct.stage && nurAct.stage.startsWith('wiz') && !nurAct.log ? nurAct : null};
     rerender();
-  }));
-  left.querySelectorAll('[data-nur-call]').forEach(b=> b.addEventListener('click', ()=>{
-    if(!nurAct || !nurAct.stage || !nurAct.stage.startsWith('wiz')) nurAct = {stage:'wiz1', w:{}};
-    rerender();
-    const p = document.querySelector('#nurLeft .nur-next'); if(!p) return;
-    p.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
-    p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash');
   }));
   on('nurAdvSave', function(){
     const to = document.getElementById('nurAdvPick').value;
@@ -18426,7 +18451,8 @@ function nurWire(c){
     nurUpdate(id, {advisorId:to, advisorName:name, assignedAt:Date.now()}, [{type:'assigned', text:`Adviser: ${name}`}])
       .then(()=> nurNotifyAdv(c, to)).then(()=> toast(`${name} is the adviser, and has been told.`, 'success')).catch(fail(this));
   });
-  left.querySelectorAll('[data-nur-tab]').forEach(b=> b.addEventListener('click', ()=>{ nurTab = b.dataset.nurTab; if(nurTab!=='details') nurEditOpen = false; rerender(); }));
+  left.querySelectorAll('[data-nur-tab]').forEach(b=> b.addEventListener('click', ()=>{ nurTab = nurTab===b.dataset.nurTab ? '' : b.dataset.nurTab; if(nurTab!=='details') nurEditOpen = false; rerender(); }));
+  on('nurNextBtn', function(){ openNurCase(this.dataset.id, true); });
   const w = nurAct && nurAct.w, due = nurDue(c) ? c : null;
   const keepNote = ()=>{ const n = document.getElementById('nwNote'); if(n && w) w.note = n.value; };
   // On to the chosen next step: save it, or open the form it needs.
@@ -18441,21 +18467,40 @@ function nurWire(c){
     else if(ch==='nurture') nurAct = {stage:'schedule', kind:'reminder', kindChoice:true, to:'nurture', toLbl: c.stage==='nurture' ? '' : label('nurture'), prelude, back};
     else if(ch==='remind') nurAct = {stage:'schedule', kind:'reminder', to:null, prelude, back};
     else if(ch==='lost') nurAct = {stage:'lost', prelude, back, def: n0(c.chaseN) >= NUR_CHASE.length - 1 && !c.contactAt ? NUR_LOST[0] : ''};
-    else if(ch==='submit'){ nurSubmit(c, prelude); return; }
+    else if(ch==='submit'){
+      // A quality handover: say what's still outstanding, and pass it on in the history.
+      const out = [...nurDocsOut(c).map(([, l])=> l), ...nurOpenActs(c).map(a=> `${a.text} (${a.owner==='adviser' ? c.advisorName || 'adviser' : 'Nurture team'})`)];
+      if(out.length){
+        if(!confirm(`Still outstanding on this case:\n\n${out.map(x=> '• '+x).join('\n')}\n\nHand it over anyway? Compliance & Progression will see this list in the history.`)) return;
+        prelude.entries.push({type:'other', text:`Outstanding at handover: ${out.join('; ')}`});
+      }
+      nurSubmit(c, prelude); return;
+    }
     rerender();
   };
   left.querySelectorAll('[data-nw-what]').forEach(b=> b.addEventListener('click', ()=>{
     const k = b.dataset.nwWhat;
     if(k==='lost'){ nurAct = {stage:'lost', prelude:{patch:{}, entries:[]}, back:nurAct, def:''}; rerender(); return; }
+    if(k==='log'){ nurAct = {stage:'wiz1', w:{}, log:true}; rerender(); return; }
+    if(k==='back'){ nurAct = null; rerender(); return; }
+    const tick = ks=> Object.fromEntries(ks.filter(x=> !(c.docs && c.docs[x])).map(x=> [`docs/${x}`, {at:Date.now(), byName:currentUser.name}]));
+    // Steps that are done in one press.
+    if(k==='actdone'){ const aid = b.dataset.aid, a = (c.actions || {})[aid] || {}; b.disabled = true;
+      nurUpdate(id, {[`actions/${aid}/done`]: Date.now(), [`actions/${aid}/doneByName`]: currentUser.name}, [{type:'other', text:`Done: ${a.text || ''}`}]).then(()=> toast('Done.', 'success')).catch(fail(b)); return; }
+    if(k==='aipexpdone'){ b.disabled = true; nurUpdate(id, {aipExpiryDone:Date.now()}, [{type:'other', text:'AIP expiry: next action agreed with the adviser'}]).catch(fail(b)); return; }
+    if(k==='predone'){ b.disabled = true; nurUpdate(id, tick(NUR_PRE), NUR_PRE.filter(x=> !(c.docs && c.docs[x])).map(x=> ({type:'other', text:`${NUR_DOCS.find(d=> d[0]===x)[1]}: done`}))).catch(fail(b)); return; }
+    if(k==='prewrite'){ nurAct = {stage:'email', kind:'email', tpl:'links', back:nurAct, docs:NUR_PRE.slice(), tick:null}; rerender(); return; }
     w.what = k;
-    // Chasing and still no answer: save the day's chase straight away (or close it after Day 10).
-    if(k==='noanswer' && nurChaseStep(c) && !due){ go(nurWhereOpts(c, w).some(o=> o.k==='stay') ? 'stay' : 'lost', b); return; }
+    // Chasing and no answer: on to the messages to leave, then save the day.
+    if(k==='noanswer' && nurChaseStep(c) && !due){ nurAct.stage = 'wizNo'; rerender(); return; }
     nurAct.stage = 'wiz2'; rerender();
     const n = document.getElementById('nwNote'); if(n) n.focus();
   }));
   left.querySelectorAll('[data-nw-act]').forEach(b=> b.addEventListener('change', ()=>{ w.acts[b.dataset.nwAct] = b.checked; b.closest('.nur-row').classList.toggle('done', b.checked); }));
-  left.querySelectorAll('[data-nw-send]').forEach(b=> b.addEventListener('click', ()=>{ const k = b.dataset.nwSend; nurAct = {stage:k, kind:k, tpl: k==='sms' ? (nurChaseStep(c) && nurChaseStep(c).day >= 6 ? 'day6' : 'day1') : b.dataset.tpl, back:nurAct, tick: k==='sms' ? 'text' : b.dataset.tpl==='final' ? 'final' : 'email'}; rerender(); }));
-  left.querySelectorAll('[data-nur-ask]').forEach(b=> b.addEventListener('click', ()=>{ nurAct = {stage:'sms', kind:'sms', tpl:'docs', back:nurAct}; rerender(); }));
+  left.querySelectorAll('[data-nw-send]').forEach(b=> b.addEventListener('click', ()=>{ const k = b.dataset.nwSend; const pre = (b.dataset.docs || '').split(',').filter(Boolean);
+    nurAct = {stage:k, kind:k, tpl: k==='sms' ? (nurChaseStep(c) && nurChaseStep(c).day >= 6 ? 'day6' : 'day1') : b.dataset.tpl, back:nurAct, docs:pre, tick: pre.length ? null : k==='sms' ? 'text' : b.dataset.tpl==='final' ? 'final' : 'email'}; rerender(); }));
+  left.querySelectorAll('[data-nur-ask]').forEach(b=> b.addEventListener('click', ()=>{ const k = b.dataset.nurAsk==='email' ? 'email' : 'sms'; nurAct = {stage:k, kind:k, tpl:'docs', back:nurAct};
+    rerender(); const p = document.querySelector('#nurLeft .nur-next'); if(p) p.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'}); }));
   const nwBack = left.querySelector('[data-nw="back"]'); if(nwBack) nwBack.addEventListener('click', ()=>{ keepNote(); nurAct.stage = 'wiz1'; rerender(); });
   left.querySelectorAll('[data-nw-where]').forEach(b=> b.addEventListener('click', ()=>{
     keepNote();
@@ -18476,7 +18521,10 @@ function nurWire(c){
       if(!subj){ document.getElementById('nurSubj').classList.add('missing'); toast('Add a subject.', 'error'); return; }
       if(!text){ toast('Write the message first.', 'error'); return; }
       const leftover = (subj+'\n'+text).match(/\[[^\]\n]{1,300}\]/); if(leftover){ toast(`Please fill in or remove "${leftover[0]}" before sending.`, 'error'); return; }
-      const log = via=> nurUpdate(id, {}, [{type:'email', text:`Email ${via==='gmail' ? 'sent' : 'opened in Gmail'} to ${to}: ${subj}`, emailVia:via, emailTo:to, emailSubject:subj, emailBody:text, ...(tplName ? {emailTemplate:tplName} : {})}]);
+      // Sent from "Before the appointment": the IDD and the links are ticked with it.
+      const pre = (nurAct.docs || []).filter(k=> !(c.docs && c.docs[k]));
+      const log = via=> nurUpdate(id, Object.fromEntries(pre.map(k=> [`docs/${k}`, {at:Date.now(), byName:currentUser.name}])),
+        [{type:'email', text:`Email ${via==='gmail' ? 'sent' : 'opened in Gmail'} to ${to}: ${subj}`, emailVia:via, emailTo:to, emailSubject:subj, emailBody:text, ...(tplName ? {emailTemplate:tplName} : {})}, ...pre.map(k=> ({type:'other', text:`${NUR_DOCS.find(d=> d[0]===k)[1]}: done`}))]);
       if(gApiOn()){
         this.disabled = true; this.textContent = 'Sending…';
         return gToken(G_MAIL, [G_SET]).then(tok=> gmailSend(tok, {to:[to], subject:subj, body:text, html}))
@@ -21466,7 +21514,7 @@ function renderNbrStmts(el){
    total, offered, grand, src:'excel'|'auto'|'manual', at, byName}. Rows brought in from the Excel keep its figures
    exactly as they were (its own totals included). New rows are worked out from the Bible: automatically on the 1st
    (as at the last day of the month before) and the 15th, the first time Admin or Management open the dashboard on or
-   after those days, or by hand with "Add today's figures". */
+   after those days. */
 const PPL_COLS = [['comm','Commercial'], ['er','ER'], ['gi','Gen Ins'], ['life','Life Ins'], ['mums','Mums Fee'], ['proc','Proc Fee'], ['pt','Prod trf'],
   ['remo','Remo & F/Adv'], ['sec','Sec Loan / Bridging'], ['sols','Sols Fee'], ['val','Val Fee']];
 // Bible products (as banked by product) into the Excel's columns. Clawbacks, admin fees and Wills aren't in it.
@@ -21558,84 +21606,6 @@ function nbrPplFixDates(list){
     const fits = d=> asc ? (!p || d >= p) && (!n || d <= n) : (!p || d <= p) && (!n || d >= n);
     if(!fits(x.d) && fits(x.alt)){ x.was = x.d; x.d = x.alt; x.swapped = true; }
   });
-}
-function nbrPplParse(aoa, K=PPL_K.w){
-  const norm = s=> String(s==null ? '' : s).toLowerCase().replace(/\s+/g, ' ').trim();
-  const NAMES = {'commercial':'comm', 'er':'er', 'gi':'gi', 'gen ins':'gi', 'gen insurance':'gi', 'life ins':'life', 'mums fee':'mums', 'proc fee':'proc', 'prod trf':'pt', 'prod tfr':'pt',
-    'remo & f/adv':'remo', 'remo':'remo', 'sec loan / bridging':'sec', 'sec loan':'sec', 'sols fee':'sols', 'sols fee / val fee':'sols', 'val fee':'val',
-    'total exc offers':'total', 'offered':'offered', 'grand total':'grand', 'info date':'info', 'date':'info', 'chart date':'chart'};
-  const POS = K.offered ? ['info', 'chart', ...PPL_COLS.map(c=> c[0]), 'total', 'offered', 'grand'] : ['info', ...PPL_C_COLS.filter(([k])=> k!=='comm').map(c=> c[0]), 'grand'];
-  const money = v=>{
-    if(typeof v==='number') return nbrRound(v);
-    const s = String(v==null ? '' : v).replace(/[£,\s ]/g, ''); if(!s || /^[-–—]+$/.test(s)) return null;
-    const x = parseFloat(s.replace(/^\((.*)\)$/, '-$1')); return isFinite(x) ? nbrRound(x) : null;
-  };
-  let map = POS; const out = [];
-  aoa.forEach(r=>{
-    const cells = r || [];
-    if(cells.some(c=> norm(c)==='info date' || norm(c)==='date')){ map = cells.map((c, i)=> norm(c) ? (NAMES[norm(c)] || null) : (POS[i] || null)); return; }
-    const at = k=>{ const i = map.indexOf(k); return i<0 ? undefined : cells[i]; };
-    const infoRaw = at('info'), _i = nbrPplDate(infoRaw); if(!_i.d) return;
-    const v = {}; K.cols.forEach(([k])=>{ const x = money(at(k)); if(x!=null) v[k] = x; });
-    const sum = nbrRound(Object.values(v).reduce((s, a)=> s + a, 0));
-    if(!K.offered){ const g = money(at('grand')); out.push({_i, infoRaw, v, grand: g!=null ? g : sum}); return; }
-    const total = money(at('total')), offered = money(at('offered')), grand = money(at('grand')), chartRaw = at('chart');
-    out.push({_i, infoRaw, chartRaw, _c: nbrPplDate(chartRaw), v, total: total!=null ? total : sum, offered, grand: grand!=null ? grand : (offered!=null ? nbrRound((total!=null ? total : sum) + offered) : null)});
-  });
-  // Put dates the wrong way round right (from the dates either side); a chart date typed as the info date goes with it.
-  nbrPplFixDates(out.map(r=> r._i)); nbrPplFixDates(out.filter(r=> r._c && r._c.d && r.chartRaw!==r.infoRaw).map(r=> r._c));
-  const dateRe = /\d{1,2}\s*\/+\s*\d{1,2}\s*\/+\s*\d{2,4}/;
-  return out.map(({_i, _c, infoRaw, chartRaw, ...r})=>{
-    const info = _i.d, text = typeof infoRaw==='number' ? fmtDateSlash(info) : String(infoRaw).replace(/\s+/g, ' ').trim();
-    // wasDate: the date as Excel had it, when that was the wrong way round (a row brought in before on it is replaced).
-    const row = {...r, info, infoText: _i.swapped ? text.replace(dateRe, fmtDateSlash(info)) : text, wasDate: _i.swapped ? _i.was : null};
-    if(K.offered) row.chart = _c && _c.d ? (chartRaw===infoRaw ? info : _c.d) : '';
-    return row;
-  });
-}
-function nbrPplImport(rows, from, K=PPL_K.w, bdInfo=null){
-  if(!rows.length){ toast(`No rows found${from ? ' in '+from : ''}: it needs the ${K.offered ? 'INFO DATE' : 'Date'} column and the figures.`, 'error'); return; }
-  const have = nbrPplRows(K), dates = new Set(rows.map(r=> r.info)), clash = have.filter(r=> dates.has(r.info));
-  const ds = rows.map(r=> r.info).sort(), lo = ds[0], hi = ds[ds.length-1];
-  // Rows brought in from the Excel before, within these dates but not in it now (e.g. a date read the wrong way round then): this replaces them.
-  const was = new Set(rows.map(r=> r.wasDate).filter(Boolean));
-  const stale = have.filter(r=> r.src==='excel' && !dates.has(r.info) && ((r.info >= lo && r.info <= hi) || was.has(r.info)));
-  const withBd = rows.filter(r=> r.bd && r.bd.length).length;
-  const span = `${fmtDateSlash(lo)} to ${fmtDateSlash(hi)}`;
-  if(!confirm(`Bring in ${rows.length} row${rows.length===1 ? '' : 's'} (${span})${bdInfo ? `, with the advisor breakdown for ${withBd} of them` : ''}?`
-    + (clash.length ? `\n\n${clash.length} date${clash.length===1 ? ' is' : 's are'} already here and will be replaced with the Excel's figures.` : '')
-    + (stale.length ? `\n\n${stale.length} row${stale.length===1 ? '' : 's'} brought in from the Excel before, on dates that aren't in it now (e.g. a date that was read the wrong way round), will be removed.` : '')
-    + (bdInfo && bdInfo.of > bdInfo.matched ? `\n\n${bdInfo.of - bdInfo.matched} advisor breakdown${bdInfo.of - bdInfo.matched===1 ? '' : 's'} didn't match a date here and won't be brought in.` : ''))) return;
-  const up = {}, now = Date.now();
-  [...clash, ...stale].forEach(r=> up[K.path+'/'+r.id] = null);
-  // The Excel's breakdown for that date when it has one; otherwise one already on that date (pasted, or worked out here) is kept.
-  rows.forEach(({wasDate, ...r})=>{ const old = clash.find(o=> o.info===r.info && o.bd), bd = r.bd && r.bd.length ? r.bd : null;
-    up[K.path+'/x'+r.info] = nbrClean({...r, offered: r.offered, grand: r.grand, src: 'excel', at: now, byName: currentUser.name, bd: bd || (old ? old.bd : null), bdSrc: bd ? 'excel' : old ? old.bdSrc : null}); });
-  nbrWrite(up).then(()=> toast(`${K.name}: ${rows.length} row${rows.length===1 ? '' : 's'} brought in${bdInfo ? `, ${withBd} with their advisor breakdown` : ''}.`, 'success')).catch(e=> toast('Could not save: '+e.message, 'error'));
-}
-function nbrPplFile(file, K=PPL_K.w){
-  if(!file) return;
-  const csv = /\.csv$/i.test(file.name);
-  Promise.all([loadXlsx(), csv ? file.text() : file.arrayBuffer()]).then(([X, data])=>{
-    const wb = csv ? X.read(String(data).replace(/^﻿/, ''), {type:'string', raw:true}) : X.read(data, {type:'array'});
-    // The tab's sheet (e.g. "Written Business Pipe", "COMP not Banked"; or the first with an INFO DATE / Date heading), and
-    // its advisor breakdowns sheet if the workbook has one (e.g. "Pipe-breakdown", "Comp-breakdown").
-    const aoa = sn=> X.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:true, defval:''});
-    const has = sn=> aoa(sn).some(r=> (r||[]).some(c=> (K.offered ? /^\s*info date\s*$/i : /^\s*(info )?date\s*$/i).test(String(c))));
-    const hist = wb.SheetNames.filter(s=> !/break/i.test(s));
-    const sn = hist.find(s=> K.sheet.test(s) && has(s)) || hist.find(has) || wb.SheetNames[0];
-    const rows = nbrPplParse(aoa(sn), K), bs = wb.SheetNames.find(s=> K.bdSheet.test(s));
-    const bdInfo = bs ? nbrPplAttachBd(rows, nbrPplBdBlocks(aoa(bs)), K) : null;
-    nbrPplImport(rows, file.name, K, bdInfo);
-  }).catch(e=> toast('Could not read the file: '+e.message, 'error'));
-}
-function nbrPplPaste(K=PPL_K.w){
-  openNbrForm({title: `Paste the periodic pipeline: ${K.name}`, saveLabel: 'Bring in', wide: true,
-    body: `<p class="field-hint" style="margin-top:0">In the Excel, select the rows (headings included) and copy them, then paste here.</p>
-      <div class="field"><textarea id="pplPaste" rows="12" style="width:100%; font-family:monospace; font-size:12px;" placeholder="${K.offered ? 'INFO DATE&#9;CHART DATE&#9;Commercial&#9;ER&#9;…' : 'Date&#9;GI&#9;ER&#9;Life Ins&#9;…'}"></textarea></div>`,
-    onSave: ()=>{ const t = document.getElementById('pplPaste').value; const rows = nbrPplParse(t.split(/\r?\n/).map(l=> l.split('\t')), K);
-      if(!rows.length){ toast(`No rows found: copy the ${K.offered ? 'INFO DATE' : 'Date'} column and the figures.`, 'error'); return false; }
-      setTimeout(()=> nbrPplImport(rows, '', K), 50); return true; }});
 }
 // Add or change a row by hand (a new one starts with today's figures from the Bible).
 function nbrPplEdit(id, K=PPL_K.w){
@@ -21952,24 +21922,6 @@ function nbrPplBdBlocks(aoa){
 function nbrPplBdParse(text){
   return nbrPplBdBlocks(String(text || '').split(/\r?\n/).map(l=> l.split('\t'))).flatMap(b=> b.rows);
 }
-/* Each breakdown onto its row: the row whose date, chart date or "as at" date is the breakdown's, or within 3 days of it
-   (the Excel's breakdown is dated the month end; its row the day it was taken). The Excel sometimes has two breakdowns
-   with the same date (the month end, and the mid-month one dated wrongly), so one whose advisors add up to the row's
-   total is matched first (and up to 20 days apart); then the nearest. Each row takes one. */
-function nbrPplAttachBd(rows, blocks, K=PPL_K.w){
-  const day = iso=> Date.parse(iso + 'T12:00:00Z') / 864e5;
-  const asAt = t=>{ const m = String(t || '').match(/as at\s*(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})/i); if(!m) return ''; const y = m[3].length===2 ? 2000 + +m[3] : +m[3];
-    return `${y}-${String(+m[2]).padStart(2,'0')}-${String(+m[1]).padStart(2,'0')}`; };
-  const pairs = [], sum = b=> b.rows.reduce((t, a)=> t + (a.t!=null ? n0(a.t) : Object.values(a.v || {}).reduce((x, y)=> x + n0(y), 0)), 0);
-  blocks.forEach((b, bi)=>{ if(!b.d || !b.rows.length) return; const bt = sum(b);
-    rows.forEach((r, ri)=>{ const ds = [r.info, r.chart, asAt(r.infoText)].filter(Boolean).map(d=> Math.abs(day(d) - day(b.d))).filter(isFinite);
-      const dist = Math.min(...ds), rt = K.offered ? r.total : r.grand, same = rt!=null && Math.abs(n0(rt) - bt) < 1;
-      if(dist <= 3 || (same && dist <= 20)) pairs.push({bi, ri, dist: (same ? 0 : 100) + dist}); }); });
-  pairs.sort((a, b)=> a.dist - b.dist);
-  const usedB = new Set(), usedR = new Set();
-  pairs.forEach(p=>{ if(usedB.has(p.bi) || usedR.has(p.ri)) return; usedB.add(p.bi); usedR.add(p.ri); rows[p.ri].bd = blocks[p.bi].rows; });
-  return {matched: usedB.size, of: blocks.filter(b=> b.d && b.rows.length).length};
-}
 function nbrPplBdPaste(id, K=PPL_K.w){
   const r = (NBR_PPLD[K.key] || {})[id]; if(!r) return;
   openNbrForm({title: `Advisor breakdown: ${r.infoText || fmtDateSlash(r.info)}`, saveLabel: 'Save', wide: true,
@@ -22006,7 +21958,7 @@ function renderNbrPpl(){
     : `<td>${esc(r.infoText || fmtDateSlash(r.info))}</td>${cols.map(([k])=> `<td class="num">${money((r.v || {})[k])}</td>`).join('')}<td class="num b">${money(r.grand)}</td>`;
   const table = rows.length ? `<div class="nml-table-wrap"><table class="nml-table nbr-table ppl-table"><thead><tr><th class="ppl-x" aria-label="Advisor breakdown"></th>${head}</tr></thead>
       <tbody>${rows.map(r=> `<tr class="nbr-click ${r.src==='auto' ? 'ppl-auto' : ''} ${open.has(r.id) ? 'ppl-open' : ''}" data-ppl="${esc(r.id)}" title="${esc(r.src==='auto' ? `Worked out from the Bible automatically${r.at ? ' on '+fmtDateSlash(aiqDate(r.at)) : ''}` : r.src==='excel' ? 'From the Excel' : `Added by ${r.byName || 'hand'}`)}${r.editedBy ? esc(` · changed by ${r.editedBy}`) : ''}. Click to change it."><td class="ppl-x"><button type="button" class="ppl-tog" data-ppl-tog="${esc(r.id)}" aria-expanded="${open.has(r.id)}" title="${open.has(r.id) ? 'Hide' : 'Show'} the advisor breakdown">${open.has(r.id) ? '−' : '+'}</button></td>${cells(r)}</tr>${open.has(r.id) ? bdRow(r) : ''}`).join('')}</tbody></table></div>`
-    : `<div class="nml-empty">No rows${S.year ? ' for '+esc(S.year) : ''} yet. Bring in the Excel's ${W ? 'periodic pipeline' : 'Completed not Banked sheet'} (or paste it), or add today's figures from the Bible.</div>`;
+    : `<div class="nml-empty">No rows${S.year ? ' for '+esc(S.year) : ''} yet. They're added from the Bible automatically on the 1st and the 15th.</div>`;
   const note = W ? `On regular dates, what's been written but not yet completed or paid. Each product is the PIPE (not yet offered, completed or paid; NPWs left out), <b>Total exc Offers</b> adds them up, <b>Offered</b> is what's offered or has terms issued but isn't completed or paid, and <b>GRAND TOTAL</b> is both. New rows are added from the Bible automatically on the 1st (as at the month end) and the 15th`
     : `On regular dates, what's completed (or on risk) but not yet banked: the Bible's Completed lines (not yet paid; NPWs and clawbacks left out), by product, and the <b>Grand Total</b>. New rows are added from the Bible automatically on the 1st (dated the last day of the month before) and the 15th`;
   const cards = !N ? '' : W ? `<div class="stat-grid nbr-paid-cards"><div class="stat-card"><div class="sv">${nbrMoney(N.total)}</div><div class="sl">Total exc Offers right now</div></div><div class="stat-card"><div class="sv">${nbrMoney(N.offered)}</div><div class="sl">Offered right now</div></div><div class="stat-card accent"><div class="sv">${nbrMoney(N.grand)}</div><div class="sl">GRAND TOTAL right now</div></div></div>`
@@ -22015,15 +21967,10 @@ function renderNbrPpl(){
     <div class="nbr-toolbar nbr-filters">
       <label>Year <select id="pplYear"><option value="" ${!S.year ? 'selected' : ''}>All years</option>${years.map(y=> `<option value="${y}" ${y===S.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
       <span class="nbr-spacer"></span>
-      <button type="button" class="btn btn-primary btn-sm" id="pplAdd" ${N ? '' : 'disabled title="The Bible is still loading"'}>+ Add today's figures</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="pplAddAt" ${N ? '' : 'disabled title="The Bible is still loading"'}>+ Add figures for a date</button>
-      <label class="btn btn-secondary btn-sm"><input type="file" id="pplFile" accept=".xlsx,.xls,.csv" class="hidden">Bring in from Excel</label>
-      <button type="button" class="btn btn-secondary btn-sm" id="pplPasteBtn">Paste from Excel</button>
       ${rows.length ? '<button type="button" class="btn btn-secondary btn-sm" id="pplXl">⬇ Download to Excel</button>' : ''}
     </div>
     <p class="field-hint nbr-bib-note">${note}, the first time someone in Admin or Management opens the dashboard on or after those days. Newest at the top. Press <b>+</b> on a row for its advisor breakdown; click a row to change or delete it.</p>
     ${N ? `${cards}
-      ${(n=> n ? `<p class="ppl-dupnote">⚠ <b>${n}</b> fee${n===1 ? ' looks' : 's look'} like ${n===1 ? "it's" : "they're"} in the Bible twice, so ${n===1 ? 'it counts' : 'they count'} twice here. <button type="button" class="linkish" id="pplDups">Check them in Bible → Duplicates</button></p>` : '')(nbrDupPairs().length)}
       <div class="ppl-now" aria-label="${W ? 'Pipeline' : 'Completed not banked'} by product right now">${cols.map(([k, l])=> `<div class="ppl-np ${N.v[k] ? '' : 'ppl-zero'}"><span>${esc(l)}</span><b>${nbrMoney(N.v[k])}</b></div>`).join('')}</div>
       <p class="field-hint ppl-now-note">By product right now: ${W ? 'written but not yet offered, completed or paid (they add up to Total exc Offers)' : 'completed but not yet paid (they add up to the Grand Total)'}. These and the boxes above update as soon as the Bible changes.
         <button type="button" class="btn btn-secondary btn-sm ppl-now-bd-btn" id="pplNowBd" aria-expanded="${!!S.nowBd}">${S.nowBd ? 'Hide the advisor breakdown' : 'View Advisor Breakdown'}</button></p>
@@ -22032,11 +21979,6 @@ function renderNbrPpl(){
     ${table}`;
   bindTabs();
   document.getElementById('pplYear').addEventListener('change', e=>{ S.year = e.target.value; renderNbrPpl(); });
-  document.getElementById('pplAdd').addEventListener('click', ()=> nbrPplEdit(null, K));
-  document.getElementById('pplAddAt').addEventListener('click', ()=> nbrPplAtForm(null, K));
-  const pd = document.getElementById('pplDups'); if(pd) pd.addEventListener('click', ()=>{ nbrUI.bibView = 'dups'; goPage('nbrBible'); window.scrollTo(0, 0); });
-  document.getElementById('pplFile').addEventListener('change', e=>{ const f = e.target.files[0]; e.target.value = ''; nbrPplFile(f, K); });
-  document.getElementById('pplPasteBtn').addEventListener('click', ()=> nbrPplPaste(K));
   const nb = document.getElementById('pplNowBd'); if(nb) nb.addEventListener('click', ()=>{ S.nowBd = !S.nowBd; renderNbrPpl(); });
   const xl = document.getElementById('pplXl'); if(xl) xl.addEventListener('click', ()=> nbrPplDownload(rows, K));
   el.querySelectorAll('[data-ppl-tog]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); const id = b.dataset.pplTog; open.has(id) ? open.delete(id) : open.add(id); renderNbrPpl(); }));

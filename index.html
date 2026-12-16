@@ -8954,6 +8954,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
 
 const WHATS_NEW = [
   {id:'2026-12-16b', date:'2026-12-16', items:[ {text:"👤 <b>Periodic pipeline</b>: in any date's advisor breakdown (press <b>+</b> on the row), click an advisor's name to see the leads behind their figures. Rows added from now on keep their leads exactly as they were. For earlier rows and ones from the Excel, the leads are rebuilt from the Bible as at that date. In the right-now breakdown, a name lists all their leads too.", roles:['management','admin']} ]},
+  {id:'2026-12-16e', date:'2026-12-16', items:[ {text:"📅 <b>Periodic pipeline</b>: <b>Recalculate as at…</b> (under a row's advisor breakdown) works the row out as at its own date, counting only what had happened by then (written by then, and not yet offered, completed or paid by then). You can change the date to recalculate it, and move it, to any other date. <b>+ Add figures for a date</b> adds a row for any past date the same way, with its advisor breakdown and leads.", roles:['management','admin']} ]},
   {id:'2026-12-16d', date:'2026-12-16', items:[ {text:"🔄 <b>Periodic pipeline</b>: a row worked out from the Bible (the automatic 1st and 15th rows, or <i>Add today's figures</i>) can be <b>worked out again from today's Bible</b> as at its date. Use the link under its advisor breakdown once the Bible has been corrected, e.g. after a fee that was in it twice has been joined up. Its figures, breakdown and leads are replaced. Rows from the Excel stay as the Excel had them.", roles:['management','admin']} ]},
   {id:'2026-12-16c', date:'2026-12-16', items:[ {text:"🧩 <b>Bible upload</b>: a fee in the Bible twice is now joined up. That's the line made from the advisor's NBR (left as Written) plus a separate line an earlier upload added for the same client, fee and amount, e.g. because the Excel Bible had its period in the wrong year. The next upload puts the Excel's lender, offer, completion and payment on the NBR's line, removes the copy, and from then on matches that row to it by its app date, so it no longer shows as written and unpaid in the pipeline.", roles:['management','admin']} ]},
   {id:'2026-12-15f', date:'2026-12-15', items:[ {text:"📊 <b>Nurture &amp; Retention → Funnel</b> (Management): follows the enquiries that came in during a period. It shows how many were spoken to, had an appointment, were submitted, offered, completed and paid, where the biggest drop is, how long each step takes and why they didn't go ahead. Break it down by source (with what each enquiry has been worth), adviser and admin, and compare with the period before.", roles:['management']} ]},
@@ -21759,28 +21760,46 @@ function nbrPplItemsAt(D, K=PPL_K.w){
   });
   return out;
 }
-/* A row worked out from the Bible, worked out again from the Bible as it is today, as at the row's date: for after the
-   Bible's been corrected (e.g. a fee that was in it twice, counted as written and unpaid when the row was taken). Its
-   figures, advisor breakdown and leads are replaced; its dates stay. */
-function nbrPplRedo(id, K=PPL_K.w){
-  const r = (NBR_PPLD[K.key] || {})[id]; if(!r || !nbrFullReady()) return;
-  const D = r.chart || r.info, asAt = fmtDateSlash(D);
-  if(!confirm(`Work out the figures as at ${asAt} again from the Bible as it is today?\n\nUse this once the Bible has been corrected (for example a fee that was in it twice). This row's figures, its advisor breakdown and its leads are replaced.`)) return;
+/* The figures as they stood on a date, worked out from the Bible as it is now, counting only what had happened by then
+   (nbrPplItemsAt): the product figures and totals, the advisor breakdown and its leads. */
+function nbrPplCalcAt(D, K=PPL_K.w){
   const items = nbrPplItemsAt(D, K), v = {}; K.cols.forEach(([k])=> v[k] = 0); let offered = 0;
   items.forEach(x=>{ if(x.off){ offered += x.value; return; } const k = PPL_PROD[nbrBankProd(x.product)]; if(k && k in v) v[k] += x.value; });
   Object.keys(v).forEach(k=> v[k] = nbrRound(v[k]));
-  const total = nbrRound(Object.values(v).reduce((t, a)=> t + a, 0));
-  const by = {};
+  const total = nbrRound(Object.values(v).reduce((t, a)=> t + a, 0)), by = {};
   items.forEach(x=>{ const b = by[x.key] || (by[x.key] = {id: x.id, n: x.id ? nbrAdvName(x.id) : x.key.slice(2), v:{}, F:0, G:0, o:0});
     if(x.off){ b.o += x.value; return; } b.v[x.k] = (b.v[x.k] || 0) + x.value; if(x.o) b[x.o] += x.value; });
   const bd = Object.values(by).map(b=>{ const bv = {}; Object.entries(b.v).forEach(([k, a])=>{ if(nbrRound(a)) bv[k] = nbrRound(a); });
     return nbrClean({id:b.id, n:b.n, v:bv, F:nbrRound(b.F) || null, G:nbrRound(b.G) || null, o:nbrRound(b.o) || null}); }).sort((a, b)=> NBR_COLL(a.n, b.n));
   const lines = items.map(x=> nbrClean({i:x.lid, y:x.key, k:x.off ? null : x.k, o:x.off ? 1 : null, v:nbrRound(x.value), c:x.client, p:x.product, a:x.app, f:x.offer}));
-  const row = nbrClean({...r, v, ...(K.offered ? {total, offered: nbrRound(offered), grand: nbrRound(total + offered)} : {grand: total}), bd, bdSrc: null, redoneAt: Date.now(), redoneBy: currentUser.name});
-  delete NBR_PPL_LINES[K.key+'|'+id];
-  nbrWrite({[`${K.path}/${id}`]: row, [`pipeLines/${K.key}/${id}`]: lines})
-    .then(()=> toast(`Worked out again as at ${asAt}: ${K.offered ? 'Total exc Offers '+nbrMoney(total)+(n0(r.total)!==total ? ` (was ${nbrMoney(r.total)})` : '') : 'Grand Total '+nbrMoney(total)+(n0(r.grand)!==total ? ` (was ${nbrMoney(r.grand)})` : '')}.`, 'success'))
-    .catch(e=> toast('Could not save: '+e.message, 'error'));
+  return K.offered ? {v, total, offered: nbrRound(offered), grand: nbrRound(total + offered), bd, lines} : {v, grand: total, bd, lines};
+}
+/* Recalculate a row worked out from the Bible as at its date, or a date chosen instead (the row then takes that date):
+   for after the Bible's been corrected (e.g. a fee that was in it twice). Or, with no row, add one for any date. Rows
+   from the Excel keep the Excel's figures. */
+function nbrPplAtForm(id, K=PPL_K.w){
+  if(!nbrFullReady()){ toast('The Bible is still loading.', 'error'); return; }
+  const r = id ? (NBR_PPLD[K.key] || {})[id] : null; if(id && !r) return;
+  const D0 = r ? (r.chart || r.info) : nbrToday();
+  const what = K.offered ? 'fees written by then and not yet offered, completed or paid by then (those offered by then, and not yet completed or paid, go in Offered)' : 'fees completed by then and not yet paid by then';
+  openNbrForm({title: r ? `Recalculate: ${r.infoText || fmtDateSlash(r.info)}` : `Add figures for a date: ${K.name}`, saveLabel: r ? 'Recalculate' : 'Add',
+    body: `<p class="field-hint" style="margin-top:0">Works out the figures as they stood on this date, from the Bible as it is now, counting ${what}. ${r ? `This row's figures, advisor breakdown and leads are replaced. Choose another date to move the row to that date.` : 'The row is added with its advisor breakdown and leads.'}</p>
+      ${nfDate('pplAt', 'As at', D0)}`,
+    onSave: ()=>{
+      const D = nfv('pplAt');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(D)){ document.getElementById('pplAt').classList.add('missing'); toast('Choose the date.', 'error'); return false; }
+      if(D > nbrToday()){ document.getElementById('pplAt').classList.add('missing'); toast("The date can't be in the future.", 'error'); return false; }
+      const C = nbrPplCalcAt(D, K), rid = id || 'm'+Date.now();
+      // A month-end row keeps its info date and is "as at" the date chosen; any other row takes the date chosen.
+      const dates = r && r.chart ? {chart: D, infoText: `${fmtDateSlash(r.info)} (as at ${nbrPplDot(D)})`} : {info: D, infoText: fmtDateSlash(D)};
+      const base = r || {src: 'manual', at: Date.now(), byName: currentUser.name};
+      const row = nbrClean({...base, ...dates, v: C.v, ...(K.offered ? {total: C.total, offered: C.offered} : {}), grand: C.grand, bd: C.bd, bdSrc: null,
+        ...(r ? {redoneAt: Date.now(), redoneBy: currentUser.name} : {})});
+      delete NBR_PPL_LINES[K.key+'|'+rid];
+      const tot = K.offered ? C.total : C.grand, was = r ? (K.offered ? r.total : r.grand) : null;
+      return nbrWrite({[`${K.path}/${rid}`]: row, [`pipeLines/${K.key}/${rid}`]: C.lines})
+        .then(()=> toast(`${r ? 'Recalculated' : 'Added'} as at ${fmtDateSlash(D)}: ${K.offered ? 'Total exc Offers' : 'Grand Total'} ${nbrMoney(tot)}${was!=null && n0(was)!==tot ? ` (was ${nbrMoney(was)})` : ''}.`, 'success'));
+    }});
 }
 const NBR_PPL_LINES = {};
 // A dated row's leads: kept with it (read once, when first asked for), or else rebuilt as at its date.
@@ -21809,7 +21828,7 @@ function nbrPplHistHtml(r, K=PPL_K.w){
   const totLbl = K.offered ? 'Total exc Offered' : 'Grand Total', same = Math.abs(sum(main) - n0(fig.t)) < 0.01 && (!K.offered || Math.abs(sum(off) - n0(fig.o)) < 0.01);
   const note = H.src==='kept' ? `The leads behind these figures, as they were when they were taken.`
     : `${r.bdSrc==='excel' || r.src==='excel' ? 'These figures came from the Excel' : 'These figures were taken before the leads were kept with them'}, so these leads are rebuilt from today's Bible as at ${esc(asAt)}: what had been written by then and wasn't yet ${K.offered ? 'completed or paid' : 'paid'}.`
-      + (same ? ' They add up to the same figures.' : ` They come to <b>${nbrMoney(sum(main))}</b>${K.offered ? ` (and ${nbrMoney(sum(off))} offered)` : ''}, where the breakdown says <b>${nbrMoney(fig.t)}</b>${K.offered ? ` (and ${nbrMoney(fig.o)})` : ''}: the Excel Bible and the dashboard's can differ, and lines may have changed since${r.src!=='excel' ? ' (e.g. the Bible has been corrected). <b>Work it out again from today\'s Bible</b>, below the breakdown, brings the row up to date' : ''}.`);
+      + (same ? ' They add up to the same figures.' : ` They come to <b>${nbrMoney(sum(main))}</b>${K.offered ? ` (and ${nbrMoney(sum(off))} offered)` : ''}, where the breakdown says <b>${nbrMoney(fig.t)}</b>${K.offered ? ` (and ${nbrMoney(fig.o)})` : ''}: the Excel Bible and the dashboard's can differ, and lines may have changed since${r.src!=='excel' ? ` (e.g. the Bible has been corrected). <b>Recalculate as at ${esc(asAt)}</b>, below the breakdown, brings the row up to date` : ''}.`);
   const rowsHtml = list.map(x=> `<tr class="${NBR_BIB_ALL[x.lid] ? 'nbr-click' : ''}" ${NBR_BIB_ALL[x.lid] ? `data-nbr-line="${esc(x.lid)}" title="Open this Bible line"` : 'title="No longer on the Bible"'}><td><b>${esc(x.client)}</b></td><td>${esc(colName(x))}</td><td>${esc(x.product)}</td><td>${nbrShortDate(x.app)}</td><td>${nbrShortDate(x.offer)}</td><td class="num">${nbrMoney(x.value)}</td></tr>`).join('');
   return `<div class="ppl-cell-lines">${head(list.length)}<p class="field-hint" style="margin-top:0">${note}</p>
     ${list.length ? `<div class="nml-table-wrap"><table class="nml-table nbr-table no-colf"><thead><tr><th>Client</th><th>Column</th><th>Product</th><th>App date</th><th>Offer / terms</th><th class="num">Amount</th></tr></thead><tbody>${rowsHtml}
@@ -21962,7 +21981,7 @@ function renderNbrPpl(){
   const cols = nbrPplCols(K, all, N);
   const money = v=> v==null || v==='' ? '' : nbrMoney(v), dash = v=> v==null || v==='' ? '–' : nbrMoney(v), NC = cols.length + (W ? 6 : 3);
   const bdRow = r=>{ const asAt = r.chart ? fmtDateSlash(r.chart) : fmtDateSlash(r.info), has = r.bd && (Array.isArray(r.bd) ? r.bd.length : Object.keys(r.bd).length);
-    return `<tr class="ppl-bd-row colf-fixed"><td colspan="${NC}">${has ? nbrPplBdHtml(r.bd, asAt, false, K, r.id) + nbrPplHistHtml(r, K) + `<div class="ppl-bd-foot">${r.bdSrc==='excel' ? 'Pasted from the Excel.' : r.redoneAt ? `Worked out again from the Bible on ${esc(fmtDateSlash(aiqDate(r.redoneAt)))}${r.redoneBy ? ' by '+esc(r.redoneBy) : ''}.` : `Worked out from the Bible on ${esc(fmtDateSlash(r.at ? aiqDate(r.at) : r.info))}.`}${r.src!=='excel' ? ` <button type="button" class="linkish" data-ppl-redo="${esc(r.id)}" ${nbrFullReady() ? '' : 'disabled'} title="After the Bible's been corrected: works out this row's figures, breakdown and leads again from today's Bible, as at ${esc(asAt)}">Work it out again from today's Bible</button> ·` : ''} <button type="button" class="linkish" data-ppl-bdpaste="${esc(r.id)}">Replace it from the Excel</button></div>`
+    return `<tr class="ppl-bd-row colf-fixed"><td colspan="${NC}">${has ? nbrPplBdHtml(r.bd, asAt, false, K, r.id) + nbrPplHistHtml(r, K) + `<div class="ppl-bd-foot">${r.bdSrc==='excel' ? 'Pasted from the Excel.' : r.redoneAt ? `Recalculated from the Bible on ${esc(fmtDateSlash(aiqDate(r.redoneAt)))}${r.redoneBy ? ' by '+esc(r.redoneBy) : ''}.` : `Worked out from the Bible on ${esc(fmtDateSlash(r.at ? aiqDate(r.at) : r.info))}.`}${r.src!=='excel' ? ` <button type="button" class="linkish" data-ppl-redo="${esc(r.id)}" ${nbrFullReady() ? '' : 'disabled'} title="Works this row's figures, breakdown and leads out again as at ${esc(asAt)} (or another date), from the Bible as it is now">Recalculate as at ${esc(asAt)}</button> ·` : ''} <button type="button" class="linkish" data-ppl-bdpaste="${esc(r.id)}">Replace it from the Excel</button></div>`
       : `<div class="ppl-bd-none">No advisor breakdown for this date${r.src==='excel' ? ' (it came from the Excel, which has the totals only)' : ''}. <button type="button" class="btn btn-secondary btn-sm" data-ppl-bdpaste="${esc(r.id)}">Paste it from the Excel</button></div>`}</td></tr>`; };
   const head = W ? `<th>INFO DATE</th><th>CHART DATE</th>${cols.map(([, l])=> `<th class="num">${esc(l)}</th>`).join('')}<th class="num">Total exc Offers</th><th class="num">Offered</th><th class="num">GRAND TOTAL</th>`
     : `<th>Date</th>${cols.map(([, l])=> `<th class="num">${esc(l)}</th>`).join('')}<th class="num">Grand Total</th>`;
@@ -21980,6 +21999,7 @@ function renderNbrPpl(){
       <label>Year <select id="pplYear"><option value="" ${!S.year ? 'selected' : ''}>All years</option>${years.map(y=> `<option value="${y}" ${y===S.year ? 'selected' : ''}>${y}</option>`).join('')}</select></label>
       <span class="nbr-spacer"></span>
       <button type="button" class="btn btn-primary btn-sm" id="pplAdd" ${N ? '' : 'disabled title="The Bible is still loading"'}>+ Add today's figures</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="pplAddAt" ${N ? '' : 'disabled title="The Bible is still loading"'}>+ Add figures for a date</button>
       <label class="btn btn-secondary btn-sm"><input type="file" id="pplFile" accept=".xlsx,.xls,.csv" class="hidden">Bring in from Excel</label>
       <button type="button" class="btn btn-secondary btn-sm" id="pplPasteBtn">Paste from Excel</button>
       ${rows.length ? '<button type="button" class="btn btn-secondary btn-sm" id="pplXl">⬇ Download to Excel</button>' : ''}
@@ -21995,13 +22015,14 @@ function renderNbrPpl(){
   bindTabs();
   document.getElementById('pplYear').addEventListener('change', e=>{ S.year = e.target.value; renderNbrPpl(); });
   document.getElementById('pplAdd').addEventListener('click', ()=> nbrPplEdit(null, K));
+  document.getElementById('pplAddAt').addEventListener('click', ()=> nbrPplAtForm(null, K));
   document.getElementById('pplFile').addEventListener('change', e=>{ const f = e.target.files[0]; e.target.value = ''; nbrPplFile(f, K); });
   document.getElementById('pplPasteBtn').addEventListener('click', ()=> nbrPplPaste(K));
   const nb = document.getElementById('pplNowBd'); if(nb) nb.addEventListener('click', ()=>{ S.nowBd = !S.nowBd; renderNbrPpl(); });
   const xl = document.getElementById('pplXl'); if(xl) xl.addEventListener('click', ()=> nbrPplDownload(rows, K));
   el.querySelectorAll('[data-ppl-tog]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); const id = b.dataset.pplTog; open.has(id) ? open.delete(id) : open.add(id); renderNbrPpl(); }));
   el.querySelectorAll('[data-ppl-bdpaste]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); nbrPplBdPaste(b.dataset.pplBdpaste, K); }));
-  el.querySelectorAll('[data-ppl-redo]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); nbrPplRedo(b.dataset.pplRedo, K); }));
+  el.querySelectorAll('[data-ppl-redo]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); nbrPplAtForm(b.dataset.pplRedo, K); }));
   el.querySelectorAll('[data-ppl-cell]').forEach(b=> b.addEventListener('click', e=>{ e.stopPropagation(); const c = {key: b.dataset.pplCell, col: b.dataset.pplCol};
     const s = S.cell; S.cell = s && s.key===c.key && s.col===c.col ? null : c; renderNbrPpl(); }));
   const pc = document.getElementById('pplCellClose'); if(pc) pc.addEventListener('click', ()=>{ S.cell = null; renderNbrPpl(); });

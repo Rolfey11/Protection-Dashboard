@@ -8961,7 +8961,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
 
 const WHATS_NEW = [
   {id:'2026-12-16b', date:'2026-12-16', items:[ {text:"👤 <b>Periodic pipeline</b>: in any date's advisor breakdown (press <b>+</b> on the row), click an advisor's name to see the leads behind their figures. Rows added from now on keep their leads exactly as they were. For earlier rows and ones from the Excel, the leads are rebuilt from the Bible as at that date. In the right-now breakdown, a name lists all their leads too.", roles:['management','admin']} ]},
-  {id:'2026-12-16g', date:'2026-12-16', items:[ {text:"👯 <b>Bible → Duplicates</b> now only lists a pair when the amount is exactly the same and the client's names are the other way round (surname first on one line, first name first on the other). A Mums Fee paid in parts (£100 Initial and the Comp) is no longer listed, and the <i>Check these</i> list has gone.", roles:['management','admin']} ]},
+  {id:'2026-12-16g', date:'2026-12-16', items:[ {text:"👯 <b>Bible → Duplicates</b> now only lists a pair when the amount is exactly the same (and the same client, with the names either way round). A Mums Fee paid in parts (£100 Initial and the Comp) is no longer listed, and the <i>Check these</i> list has gone.", roles:['management','admin']} ]},
   {id:'2026-12-16f', date:'2026-12-16', items:[ {text:"👯 <b>Bible → Duplicates</b>: lines that look like the same fee twice. That means the same advisor, the same kind of fee and the same people with the names in any order (e.g. \"Hannah Bolton\" and \"Bolton Hannah\"), close in time. They're shown side by side with the differences highlighted. <b>Merge into one line</b> keeps one line with the details of both (the advisor's NBR line where there is one) and removes the other. Pairs with different amounts or payments are listed to check by hand. The Periodic pipeline says when there are some, as they count twice there.", roles:['management','admin']} ]},
   {id:'2026-12-16e', date:'2026-12-16', items:[ {text:"📅 <b>Periodic pipeline</b>: <b>Recalculate as at…</b> (under a row's advisor breakdown) works the row out as at its own date, counting only what had happened by then (written by then, and not yet offered, completed or paid by then). You can change the date to recalculate it, and move it, to any other date. <b>+ Add figures for a date</b> adds a row for any past date the same way, with its advisor breakdown and leads.", roles:['management','admin']} ]},
   {id:'2026-12-16d', date:'2026-12-16', items:[ {text:"🔄 <b>Periodic pipeline</b>: a row worked out from the Bible (the automatic 1st and 15th rows, or <i>Add today's figures</i>) can be <b>worked out again from today's Bible</b> as at its date. Use the link under its advisor breakdown once the Bible has been corrected, e.g. after a fee that was in it twice has been joined up. Its figures, breakdown and leads are replaced. Rows from the Excel stay as the Excel had them.", roles:['management','admin']} ]},
@@ -22137,9 +22137,9 @@ function nbrBibJunkRemove(){
   const up = {}; junk.forEach(([id])=>{ up['bible/'+id] = null; });
   nbrWrite(up).then(()=> toast(`Removed ${junk.length} line${junk.length===1?'':'s'}.`, 'success'));
 }
-/* ---- Bible → Duplicates: the same fee in the Bible twice, written once each way round. Lines for the same advisor,
-   the same kind of fee and exactly the same amount, whose client is the same names in a different order (surname
-   first on one, first name first on the other: "Hannah Bolton" and "Bolton Hannah"), close in time (app dates within
+/* ---- Bible → Duplicates: the same fee in the Bible twice. Lines for the same advisor, the same kind of fee and
+   exactly the same amount, whose client is the same names in any order (written the same way, or surname first on
+   one and first name first on the other: "Hannah Bolton" and "Bolton Hannah"), close in time (app dates within
    a month, or with no app dates, periods within 3 months), not two different NBR cases and not two different
    properties (by postcode). A fee paid in parts (a £100 Initial and a £495 Comp) is two lines with different amounts,
    so never a pair; nor are two lines whose payments don't agree. Merge keeps one line with the details of both (the
@@ -22158,7 +22158,7 @@ function nbrDupFind(){
     if(!l || l.npw || l.covers || l.coveredBy || l.bc || nbrIsClawback(l)) return;
     const k = l.kind || nbrProdKind(l.product), toks = nbrNameToks(l.client); if(!k || toks.size < 2) return;
     const g = own(l.adv)+'|'+k+'|'+nbrRound(l.amount)+'|'+[...toks].sort().join(' ');
-    (groups[g] || (groups[g] = [])).push({id, l, m:nbrMonthNo(l.month), order:[...toks].join(' '), pc:nbrPc(l.address, l.entry && NBR_ENT[l.entry] ? NBR_ENT[l.entry].notes : '')});
+    (groups[g] || (groups[g] = [])).push({id, l, m:nbrMonthNo(l.month), pc:nbrPc(l.address, l.entry && NBR_ENT[l.entry] ? NBR_ENT[l.entry].notes : '')});
   });
   const paidOf = l=> nbrLineExtraPays(l).length ? 'parts' : (l.datePaid || '') + '|' + (n0(l.paid) ? nbrRound(l.paid) : '');
   const pairs = [];
@@ -22166,8 +22166,6 @@ function nbrDupFind(){
     if(list.length < 2) return;
     for(let i = 0; i < list.length; i++) for(let j = i + 1; j < list.length; j++){
       const a = list[i], b = list[j];
-      // The same names, the other way round (written the same way, they're two lines for the client, not a copy).
-      if(a.order===b.order) continue;
       if(a.l.entry && b.l.entry && a.l.entry!==b.l.entry) continue;
       if(nbrPcClash(a.pc, b.pc)) continue;
       if(a.l.appDate && b.l.appDate ? !nbrAppNear(a.l.appDate, b.l.appDate) : !(a.m==null || b.m==null || Math.abs(a.m - b.m) <= 3)) continue;
@@ -22210,7 +22208,7 @@ function renderNbrBibleDups(el){
         <button type="button" class="btn btn-ghost btn-sm" data-dup-ok="${esc(x.key)}">Not the same fee</button></div></div>`;
   };
   el.innerHTML = `${nbrBibViewSwitch()}
-    <p class="field-hint nbr-bib-note">Bible lines that look like the same fee twice: the same advisor, the same kind of fee and <b>exactly the same amount</b>, with the client's names <b>the other way round</b> (surname first on one, first name first on the other, e.g. "Hannah Bolton" and "Bolton Hannah"), close in time (app dates within a month, or periods within 3 months), and not two different NBR cases or properties. Fees paid in parts (a £100 Initial and a £495 Comp) aren't duplicates and aren't listed. A duplicate counts twice in the pipeline and the figures. <b>Merge into one line</b> keeps the first line (the advisor's NBR line where there is one) with the details of both: from the Excel Bible's copy, its dates, lender and payment win, as an upload's do. The other line is removed.</p>
+    <p class="field-hint nbr-bib-note">Bible lines that look like the same fee twice: the same advisor, the same kind of fee and <b>exactly the same amount</b>, and the same client (the names written the same way, or the other way round, e.g. "Hannah Bolton" and "Bolton Hannah"), close in time (app dates within a month, or periods within 3 months), and not two different NBR cases or properties. Fees paid in parts (a £100 Initial and a £495 Comp) aren't duplicates and aren't listed. A duplicate counts twice in the pipeline and the figures. <b>Merge into one line</b> keeps the first line (the advisor's NBR line where there is one) with the details of both: from the Excel Bible's copy, its dates, lender and payment win, as an upload's do. The other line is removed.</p>
     ${pairs.length ? `<h2 class="nbr-h2">The same fee twice · ${pairs.length}</h2><div class="nbr-dups">${pairs.map(card).join('')}</div>`
       : '<div class="nml-empty">No duplicate lines found.</div>'}`;
   nbrBindBibViews(el);

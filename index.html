@@ -8978,6 +8978,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-17a', date:'2026-12-17', items:[ {text:"🔗 <b>Bible → Life column</b>: a <b>Y</b> now shows automatically on every line for a client who has both a mortgage case and a Life Ins line in the Bible, even when the two are under different advisors. A Y or SA already on a line is left as it is. Opening a line now lists <b>the client's other lines under any advisor</b> (with an Advisor column), so a mortgage adviser's case and the protection adviser's policy show together.", roles:['management','admin']} ]},
   {id:'2026-12-16l', date:'2026-12-16', items:[ {text:"🧹 <b>Periodic pipeline</b>: the <i>Add today's figures</i>, <i>Add figures for a date</i>, <i>Bring in from Excel</i> and <i>Paste from Excel</i> buttons have gone, and so has the note about fees in the Bible twice. Rows are still added from the Bible automatically on the 1st and the 15th, a row can still be recalculated from its advisor breakdown, and the possible duplicates are still under <b>Bible → Duplicates</b>.", roles:['management','admin']} ]},
   {id:'2026-12-16k', date:'2026-12-16', items:[ {text:"🪜 <b>Nurture &amp; Retention</b> is now one step at a time. Open a client and it shows the one thing to do, in plain words, with one or two buttons (<b>We spoke</b> / <b>No answer</b>, <b>It went ahead</b> / <b>No show</b>, <b>Write the email</b>, <b>Done</b>). Everything else (Still needed, Details, Texts &amp; emails, AIP) is folded into a line each: click one to open it. When a client is up to date, <b>Next</b> takes you to the next one on Today. <b>Today</b> is one line per client, Overdue first.", roles:['management','admin']} ]},
   {id:'2026-12-16b', date:'2026-12-16', items:[ {text:"👤 <b>Periodic pipeline</b>: in any date's advisor breakdown (press <b>+</b> on the row), click an advisor's name to see the leads behind their figures. Rows added from now on keep their leads exactly as they were. For earlier rows and ones from the Excel, the leads are rebuilt from the Bible as at that date. In the right-now breakdown, a name lists all their leads too.", roles:['management','admin']} ]},
@@ -13951,12 +13952,12 @@ const AIQ_SETS = {
       ['address_notes','t','The Excel Bible\'s Address column: postcode, first line of address and free-text notes (e.g. the policy types, switch details). Use contains to search it.'],
       ['dept_ref','t','Dept / ref'], ['life','t','Life column: Y = protection taken with the mortgage, SA = standalone protection'],
       ['when','t','When the fee is due (upfront, on offer, on comp…)'], ['how','t','How it was paid'], ['mums_fee_type','t','Mums fee type'], ['npw_note','t','Why it is NPW (note)']],
-    rows: ()=> Object.values(NBR_BIB).filter(Boolean).map(l=>{ const pays = nbrLinePays(l).map(x=> aiqDate(x.datePaid)).filter(Boolean).sort();
+    rows: ()=> Object.entries(NBR_BIB).filter(([, l])=> l).map(([lid, l])=>{ const pays = nbrLinePays(l).map(x=> aiqDate(x.datePaid)).filter(Boolean).sort();
       return {advisor:nbrAdvName(nbrLineGroup(l)), office:AIQ_OFFICE[nbrLineOffice(l)] || '', client:l.client || '', product:l.product || '', provider:l.provider || '',
         lead_source:l.source || '', amount:aiqNum(l.amount), month_written:aiqYm(l.month), status:(BIB_STATUS[nbrBibStatus(l)] || [''])[0], paid:nbrRound(nbrLinePaidTotal(l)),
         outstanding:nbrRound(nbrLineOutstanding(l)), date_paid:pays[0] || '', last_date_paid:pays[pays.length-1] || '', app_date:aiqDate(l.appDate), offer_date:aiqDate(l.offerDate),
         completion_date:aiqDate(l.compDate), switch_date:aiqDate(l.switchDate), npw:aiqYN(l.npw), from_nbr:aiqYN(l.entry),
-        address_notes:String(l.address||''), dept_ref:String(l.dept||''), life:String(l.life||''), when:String(l.when||''), how:String(l.how||''), mums_fee_type:String(l.mumsType||''), npw_note:String(l.npwNote||'')}; }),
+        address_notes:String(l.address||''), dept_ref:String(l.dept||''), life:nbrLifeOf({...l, id:lid}), when:String(l.when||''), how:String(l.how||''), mums_fee_type:String(l.mumsType||''), npw_note:String(l.npwNote||'')}; }),
   },
   bible_fee_parts: {
     about: "Each part of a Bible fee, paid or not. A fee paid in more than one go is one line in bible_lines but a row per part here. A Mums Fee is usually an Initial part (the £99 / £100 upfront fee: the Excel Bible's Provider column says Initial) and a Comp part (the rest, on offer or completion); sometimes Admin. For outstanding initial fees, use part = Initial and status = Outstanding (not the whole line's status). A line with one payment is one part.",
@@ -19229,6 +19230,40 @@ function scAddr1(a){ const t = String(a||'').replace(SC_PC, ' ').split(/[,\n]/)[
 // A lender's name as a database key, and as shown.
 const SC_NOT_LENDER = /^(initial|comp|completion|pur|purchase|sale|n\/?a|tbc|tba|-+|\?+)$/i;
 function scLenderKey(p){ return String(p||'').trim().toLowerCase().replace(/[.#$\/\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); }
+/* ---- The Bible's Life column. Y = the client has a mortgage case and a Life Ins line in the Bible; SA = standalone
+   protection. What's typed on a line (or came from the Excel) stays. A blank one shows Y when the Bible has both for
+   the same people, whoever the advisors are: the same names, one name with all of the other's ("Sam Sample" and
+   "Sam & Jo Sample"), or a shared name and the same postcode or first line of address. The Life Ins line counts from
+   12 months before the mortgage line's period onwards (as the scorecard counts protection taken). NPW lines, Gen Ins
+   and clawbacks don't make the link. Once linked, every line under either name shows the Y. */
+let nbrLifeMemo = {ver:-1, ids:null};
+function nbrLifeAuto(){
+  if(nbrLifeMemo.ver===nbrVer && nbrLifeMemo.ids) return nbrLifeMemo.ids;
+  const ids = new Set(), life = [], tok = {}, byKey = {}, keys = new Set(), ymOf = l=> /^\d{4}-\d{2}/.test(l.month || '') ? String(l.month).slice(0, 7) : '';
+  const all = Object.entries(NBR_BIB || {}).filter(([, l])=> l && l.client && !nbrIsClawback(l)).map(([id, l])=>{ const toks = nbrNameToks(l.client); return {id, l, toks, key:[...toks].sort().join(' ')}; }).filter(x=> x.toks.size);
+  all.forEach(x=>{
+    (byKey[x.key] = byKey[x.key] || []).push(x.id);
+    if(nbrBankProd(x.l.product)!=='Life Ins' || x.l.npw) return;
+    const i = life.push({toks:x.toks, key:x.key, ym:ymOf(x.l), pc:scPostcode(x.l.address), a1:scAddr1(x.l.address)}) - 1;
+    x.toks.forEach(t=> (tok[t] = tok[t] || []).push(i));
+  });
+  all.forEach(m=>{
+    // The mortgage side: a mortgage, remortgage or product transfer and its fees (not Life Ins, Gen Ins or an admin fee).
+    const k = nbrProdKind(m.l.product); if(m.l.npw || !k || k==='prot' || k==='bc') return;
+    const ym = ymOf(m.l), from = ym ? scYmBack(ym, 12) : '', pc = scPostcode(m.l.address), a1 = scAddr1(m.l.address), seen = new Set();
+    for(const t of m.toks) for(const i of (tok[t] || [])){
+      if(seen.has(i)) continue; seen.add(i);
+      const x = life[i]; if(from && x.ym && x.ym < from) continue;
+      let hit = 0; x.toks.forEach(w=>{ if(m.toks.has(w)) hit++; });
+      if(x.key===m.key || (hit >= 2 && (hit===x.toks.size || hit===m.toks.size)) || (hit >= 1 && ((x.pc && x.pc===pc) || (x.a1 && x.a1===a1)))){ keys.add(m.key); keys.add(x.key); }
+    }
+  });
+  keys.forEach(k=> (byKey[k] || []).forEach(id=> ids.add(id)));
+  nbrLifeMemo = {ver:nbrVer, ids};
+  return ids;
+}
+// A line's Life value: what's on it, or Y when it's worked out (the line needs its id).
+function nbrLifeOf(l){ const v = String((l && l.life) || '').trim(); return v || (l && l.id && nbrLifeAuto().has(l.id) ? 'Y' : ''); }
 function scYmBack(ym, n){ const d = new Date(Date.UTC(+ym.slice(0,4), +ym.slice(5,7)-1-n, 1)); return d.toISOString().slice(0,7); }
 function scFys(){ const cur = nbrYrOf(nbrThisYm()); return [cur, String(+cur - 1)]; }
 let scCache = null;
@@ -19840,17 +19875,22 @@ function openNbrLine(id, opts={}){
   const feeParts = id ? nbrLineParts(l) : [];
   let hi = -1; if(opts.partAmt!=null){ hi = feeParts.findIndex(x=> Math.abs(x.amount - opts.partAmt) < 0.01 && x.outstanding >= 0.01); if(hi < 0) hi = feeParts.findIndex(x=> Math.abs(x.amount - opts.partAmt) < 0.01); }
   const feeBox = feeParts.length > 1 ? `<div class="nbr-fee-box" id="blFeeBox">${nbrFeeBoxInner(l, feeParts, hi)}</div>` : '';
-  // The client's other Bible lines (same advisor and client), so the whole case can be seen from here.
-  const tk = nbrNameToks(l.client), ck = nbrClientKey(l.client);
-  const others = id ? Object.entries(NBR_BIB).filter(([oid, o])=> o && oid!==id && ((l.entry && o.entry===l.entry) || ((o.adv||'')===(l.adv||'') && ck && (nbrClientKey(o.client)===ck || nbrSamePeople(l.adv, tk, o.client)))))
+  // The client's other Bible lines, so the whole case can be seen from here: under this advisor, and under any other
+  // (a mortgage adviser's case and the protection adviser's policy for the same people). Under another advisor it's the
+  // same names, one name with all of the other's, or a shared name and the same postcode or first line of address.
+  const tk = nbrNameToks(l.client), ck = nbrClientKey(l.client), pc = scPostcode(l.address), a1 = scAddr1(l.address);
+  const elsewhere = o=>{ const ot = nbrNameToks(o.client); if(nbrNameScore(tk, ot) >= 2) return true;
+    let hit = 0; ot.forEach(w=>{ if(tk.has(w)) hit++; });
+    return hit >= 1 && ((!!pc && scPostcode(o.address)===pc) || (!!a1 && scAddr1(o.address)===a1)); };
+  const others = id ? Object.entries(NBR_BIB).filter(([oid, o])=> o && oid!==id && ((l.entry && o.entry===l.entry) || (ck && ((o.adv||'')===(l.adv||'') ? (nbrClientKey(o.client)===ck || nbrSamePeople(l.adv, tk, o.client)) : elsewhere(o)))))
     .sort((a, b)=> String(a[1].month||'').localeCompare(String(b[1].month||'')) || String(a[1].product||'').localeCompare(String(b[1].product||''))) : [];
   const otherRows = others.flatMap(([oid, o])=> nbrBibRows({...o, id:oid}).map(r=> ({oid, o, r})));
   const clawNote = id && l.clawback ? `<div class="nbr-claw-note">↩ Clawed back ${nbrMoney(Math.abs(n0(l.clawback.amt)))} on ${esc(fmtDateSlash(l.clawback.date))}${l.clawback.byName ? ' (confirmed by '+esc(l.clawback.byName)+' from a commission statement)' : ''}. The Clawback line is listed below.</div>` : '';
   const othersHtml = id ? `${clawNote}<div class="nbr-assoc" id="blAssoc"><div class="nbr-assoc-h">Other lines for this client${others.length ? ` <span>${others.length}</span>` : ''}</div>
-      ${otherRows.length ? `<div class="nml-table-wrap"><table class="mini-table nbr-assoc-t"><thead><tr><th>Period</th><th>Product</th><th>Provider / part</th><th class="num">Amount</th><th>Status</th><th>Date paid</th><th class="num">Outstanding</th></tr></thead><tbody>
-        ${otherRows.map(({oid, o, r})=> `<tr class="nbr-click" data-bl-open="${esc(oid)}" title="Open this line"><td>${esc(o.month ? nbrYmLabel(o.month) : '—')}</td><td><b>${esc(o.product || '')}</b></td><td>${esc(r.provider || '')}</td><td class="num">${nbrMoney(r.amount)}</td><td><span class="bl-chip bl-chip-${r.st}">${BIB_STATUS[r.st][0]}</span></td><td>${r.datePaid ? esc(fmtDateSlash(r.datePaid)) : '–'}</td><td class="num">${r.owed >= 0.01 ? `<span class="nbr-owed">${nbrMoney(r.owed)}</span>` : '–'}</td></tr>`).join('')}
+      ${otherRows.length ? `<div class="nml-table-wrap"><table class="mini-table nbr-assoc-t"><thead><tr><th>Period</th><th>Advisor</th><th>Product</th><th>Provider / part</th><th class="num">Amount</th><th>Status</th><th>Date paid</th><th class="num">Outstanding</th></tr></thead><tbody>
+        ${otherRows.map(({oid, o, r})=> `<tr class="nbr-click" data-bl-open="${esc(oid)}" title="Open this line"><td>${esc(o.month ? nbrYmLabel(o.month) : '—')}</td><td>${esc(o.adv ? nbrAdvName(o.adv) : '—')}</td><td><b>${esc(o.product || '')}</b></td><td>${esc(r.provider || '')}</td><td class="num">${nbrMoney(r.amount)}</td><td><span class="bl-chip bl-chip-${r.st}">${BIB_STATUS[r.st][0]}</span></td><td>${r.datePaid ? esc(fmtDateSlash(r.datePaid)) : '–'}</td><td class="num">${r.owed >= 0.01 ? `<span class="nbr-owed">${nbrMoney(r.owed)}</span>` : '–'}</td></tr>`).join('')}
         </tbody></table></div><p class="field-hint" style="margin:8px 0 0;">Click a line to open it. Save this one first if you've changed it.</p>`
-        : '<p class="field-hint" style="margin:0;">No other Bible lines for this client under this advisor.</p>'}</div>` : '';
+        : '<p class="field-hint" style="margin:0;">No other Bible lines for this client.</p>'}</div>` : '';
   const body = `${feeBox}<div class="nbr-grid">
       ${nfSelect('blAdv','Advisor', l.adv, nbrAdvOptions(l.adv))}
       ${nfSelect('blOffice','Office', l.office||'', [['','—'],['F','Frimley (F)'],['G','Gurkha (G)']])}
@@ -19870,7 +19910,7 @@ function openNbrLine(id, opts={}){
       ${nfList('blHow','How paid', l.how, NBR_HOW)}
       ${nfDate('blPaidDate','Date paid', l.datePaid)}
       ${nfMoney('blPaid','Paid', l.paid)}
-      ${nfSelect('blLife','Life', l.life||'', [['','—'],['Y','Y'],['SA','SA']])}
+      ${nfSelect('blLife','Life', l.life||'', [['', id && !l.life && nbrLifeAuto().has(id) ? 'Y (worked out)' : '—'],['Y','Y'],['SA','SA']])}
     </div>
     <div class="field"><label for="blAddress">Address / notes</label><input type="text" id="blAddress" value="${esc(l.address||'')}"></div>
     ${l.covers && Object.keys(l.covers).some(c=> NBR_BIB_ALL[c]) ? `<p class="field-hint nbr-combined">One line, as in the Bible, for ${Object.keys(l.covers).filter(c=> NBR_BIB_ALL[c]).length + 1} lines on the NBR: ${
@@ -20872,7 +20912,7 @@ const NBR_BIB_COLS = [
   ['fy', 'Year', r=> [r.month ? nbrYrOf(r.month) : NBR_BLANK], '', r=> `<td class="nw">${esc(r.month ? nbrYrOf(r.month) : '')}</td>`],
   ['npw', 'NPW?', r=> [r.l.npw ? 'NPW' : NBR_BLANK], '', r=> `<td>${r.l.npw ? 'NPW' : ''}</td>`],
   ['paid', 'Paid', r=> [n0(r.paid) > 0 ? nbrMoney(r.paid) : NBR_BLANK], 'money', r=> `<td class="num">${nbrMoneyCell(r.paid)}</td>`, 'num'],
-  ['life', 'Life', r=> [nbrColTxt(r.l.life)], '', r=> `<td>${esc(r.l.life||'')}</td>`],
+  ['life', 'Life', r=> [nbrColTxt(nbrLifeOf(r.l))], '', r=> `<td${r.l.life ? '' : ' title="Worked out: this client has a mortgage case and a Life Ins line in the Bible"'}>${esc(nbrLifeOf(r.l))}</td>`],
   ['address', 'Address', r=> [nbrColTxt(r.l.address)], '', r=> `<td class="wrap nbr-bib-addr">${esc(r.l.address||'')}</td>`],
   ['status', 'Status', r=> [BIB_STATUS[r.st][0]], '', r=> `<td class="nbr-bib-st"><span class="bl-chip bl-chip-${r.st}">${BIB_STATUS[r.st][0]}</span>${r.st==='npw' && !r.l.npw && !r.npw ? (w=> w ? (w.nbr ? '<small class="nbr-npwnbr" title="NPW on the advisor\'s NBR; NPW isn\'t ticked on this line">on NBR</small>' : '<small class="nbr-npwnbr" title="The case\'s mortgage line is NPW; NPW isn\'t ticked on this line">case NPW</small>') : '')(nbrNpwWhy(r.l)) : ''}${r.st!=='paid' && r.st!=='npw' ? ` <button type="button" class="btn btn-secondary btn-sm" data-nbr-pay="${esc(r.l.id)}" title="${r.st==='part' ? 'Add the next payment' : 'Mark as paid'}">${r.st==='part' ? '+ Payment' : 'Pay Fee'}</button>` : ''}</td>`],
   ['owed', 'Outstanding', r=> [r.owed < 0.01 ? 'None' : nbrMoney(r.owed)], 'money', r=> `<td class="num ${r.st==='part' ? 'nbr-owed' : ''}">${r.st==='npw' ? '<span class="nbr-zero">–</span>' : nbrMoneyCell(r.owed)}</td>`, 'num'],
@@ -23902,7 +23942,7 @@ function nbrBibXlRow(r){
     xd(l.appDate), xd(r.offerDate), xd(r.compDate), xd(l.switchDate),
     r.provider || '', l.product || '', l.source || '', num(r.amount), r.when || '', l.mumsType || '', r.how || '', xd(r.datePaid),
     ym ? ((+ym.slice(5,7) + 9) % 12) + 1 : null, monthName(ym), ym ? nbrFyOf(ym) : '', l.npw || r.npw ? 'NPW' : (l.npwNote || ''), num(r.paid) || null,
-    l.life || '', l.address || '', paidYm ? monthName(paidYm) : 'UNPAID', paidYm ? nbrFyOf(paidYm) : ''];
+    nbrLifeOf(l), l.address || '', paidYm ? monthName(paidYm) : 'UNPAID', paidYm ? nbrFyOf(paidYm) : ''];
 }
 function nbrExportBible(rows, all){
   if(!rows.length){ toast('There are no Bible lines to export.', 'error'); return; }

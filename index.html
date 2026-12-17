@@ -9005,6 +9005,8 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-17f', date:'2026-12-17', items:[ {text:"👯 <b>Bible → Duplicates</b> now also finds <b>a part of a fee that's also a line of its own</b>: e.g. a £495 Mums Fee in two parts (Initial £100, Comp £395) plus a separate Comp £395 line for the same client and app date, which made the £395 count twice in Fees owed. <b>Remove the separate line</b> keeps the fee in parts (and moves the separate line's payment onto the part, if it had one).", roles:['management','admin']} ]},
+  {id:'2026-12-17e', date:'2026-12-17', items:[ {text:"💷 <b>Bible → Fees owed → Offered</b>: a Mums Fee on an offered, not completed case that hasn't been paid now shows even when its <b>When</b> column is blank (When shows <b>Not set</b>). Before, only ones marked \"on offer\" were listed. If one isn't due on offer, set its When on the Bible line and it drops off.", roles:['management','admin']} ]},
   {id:'2026-12-17d', date:'2026-12-17', items:[ {text:"🔔 <b>New website enquiries</b> (Management): a red banner shows at the top of every page while any are waiting to be allocated, with <b>Allocate now</b>. A new one also pops up on the desktop with a chime (press <i>Turn on desktop alerts</i> on the banner the first time, and keep the dashboard open, minimised is fine). <b>Nurture &amp; Retention</b> now opens on <b>New Enquiries - Allocations</b> for Management.", roles:['management']} ]},
   {id:'2026-12-17c', date:'2026-12-17', items:[ {text:"📮 <b>Nurture &amp; Retention</b>: <b>Submitted to the lender</b> now just marks the enquiry as submitted and handed over to Compliance &amp; Progression. It no longer opens the NBR form: the adviser adds the case to their NBR as usual.", roles:['management','admin']} ]},
   {id:'2026-12-17b', date:'2026-12-17', items:[ {text:"📥 <b>Nurture &amp; Retention → New Enquiries - Allocations</b> (Management): enquiries from the website now land here instead of on Today. See everything they sent, then press <b>Allocate</b> and choose the admin and the adviser. It moves into New Enquiries for that admin (and onto their Today), and both are notified. The tab shows how many are waiting.", roles:['management']} ]},
@@ -21033,7 +21035,7 @@ function nbrPaidMonths(){
   return [...s].filter(ym=> /^\d{4}-\d{2}$/.test(ym)).sort().reverse();
 }
 function nbrBibViewSwitch(){
-  return `<div class="cond-seg nbr-bib-views" role="group" aria-label="Bible view">${[['lines','All lines'], ['paid','Paid by month'], ['upfront','Fees owed'], ['pipe','PIPE'], ['offered','Offered / Pipe'], ['completed','Completed'], ['banked','Banked'], ['switch','PT Switch Dates'], ['stmts','Commission Statements'], ['dups', (n=> `Duplicates${n ? ' ('+n+')' : ''}`)(nbrDupPairs().length)]].map(([k, l])=> `<button type="button" data-bib-view="${k}" aria-pressed="${nbrUI.bibView===k}">${l}</button>`).join('')}</div>`;
+  return `<div class="cond-seg nbr-bib-views" role="group" aria-label="Bible view">${[['lines','All lines'], ['paid','Paid by month'], ['upfront','Fees owed'], ['pipe','PIPE'], ['offered','Offered / Pipe'], ['completed','Completed'], ['banked','Banked'], ['switch','PT Switch Dates'], ['stmts','Commission Statements'], ['dups', (n=> `Duplicates${n ? ' ('+n+')' : ''}`)(nbrDupPairs().length + nbrDupPartPairs().length)]].map(([k, l])=> `<button type="button" data-bib-view="${k}" aria-pressed="${nbrUI.bibView===k}">${l}</button>`).join('')}</div>`;
 }
 function renderNbrBiblePaid(el){
   const months = nbrPaidMonths(), thisYm = nbrThisYm();
@@ -21168,14 +21170,15 @@ function renderNbrBibleSwitch(el){
 /* Fees owed: three lists, picked with the buttons at the top.
    Upfront: the Initial part of each Mums Fee (the £99 / £100 the client pays upfront) with no date paid.
    Offered: Mums Fee parts due on offer (When "on offer", e.g. the Comp part) where the case has an offer date but isn't
-   completed, and the part isn't paid.
+   completed, and the part isn't paid. A part with no When at all counts too (shown as "Not set"), so an offered fee
+   nobody marked isn't missed.
    Completed: Mums Fee parts still unpaid on a case with a completion date.
    All three are Mums Fees only; NPWs are never included. Each row is one part of a fee, from the same rows as All lines. */
 const NBR_OWED = {
   upfront: {btn:"Upfront Fee's Owed", card:'Upfront fees owed', amtHead:'Upfront fee', empty:'No upfront fees are waiting to be paid.',
     note:'The Initial part of each Mums Fee (the £99 / £100 the client pays upfront, marked Initial in the Excel Bible\'s Provider column) with no date paid. Only the upfront part is listed, never the rest of the fee. NPWs aren\'t included.'},
   offer: {btn:"Offered - Fee's Owed", card:'Mums fees owed on offer', amtHead:'Owed', empty:'No Mums Fees due on offer are waiting to be paid.', dateHead:'Offer date', dateKey:'offerDate',
-    note:'Mums Fees due on offer (When "on offer", e.g. the Comp part) where the case has an offer or terms date but isn\'t completed yet, and they haven\'t been paid. Only Mums Fees are listed. NPWs aren\'t included.'},
+    note:'Mums Fees due on offer (When "on offer", e.g. the Comp part) where the case has an offer or terms date but isn\'t completed yet, and they haven\'t been paid. A Mums Fee with no When filled in is listed too (When shows "Not set"): set it on the Bible line if it isn\'t due on offer. Only Mums Fees are listed. NPWs aren\'t included.'},
   comp: {btn:"Completed - Fee's Owed", card:'Mums fees owed on completed cases', amtHead:'Owed', empty:'No Mums Fees are owed on completed cases.', dateHead:'Comp date', dateKey:'compDate',
     note:'Mums Fees still unpaid on a case with a completion date (any part: upfront, on offer or on completion). A fee paid in part shows what\'s left. Only Mums Fees are listed. NPWs aren\'t included.'},
 };
@@ -21187,7 +21190,7 @@ function nbrOwedRows(kind){
     nbrBibRows({id, ...l}).forEach(r=>{
       if(!(r.owed >= 0.01)) return;
       const offer = r.offerDate || l.offerDate, comp = r.compDate || l.compDate;
-      if(kind==='offer' ? (offer && !comp && /offer/i.test(r.when || '')) : !!comp)
+      if(kind==='offer' ? (offer && !comp && (/offer/i.test(r.when || '') || !String(r.when || '').trim())) : !!comp)
         out.push({id, l, amount:r.owed, when:r.when || '', product:l.product, provider:r.provider || l.provider || '', date: kind==='offer' ? offer : comp, partAmt:r.n > 1 ? nbrRound(r.amount) : null});
     });
   });
@@ -21215,7 +21218,7 @@ function renderNbrBibleUpfront(el){
     </div>
     <p class="field-hint nbr-bib-note">${esc(K.note)} Upload the latest Bible, or mark fees paid on their Bible line, to bring it up to date.</p>
     ${rows.length ? `<div class="nml-table-wrap nbr-bib-wrap"><table class="nml-table nbr-table nbr-bib-table"><thead><tr><th>Period written</th><th>Adv</th><th>Client</th>${up ? '' : '<th>Fee</th>'}<th>App date</th>${K.dateHead ? `<th>${esc(K.dateHead)}</th>` : ''}<th>When</th><th class="num">${esc(K.amtHead)}</th><th class="num">Whole fee</th></tr></thead><tbody>
-      ${rows.map(x=> `<tr class="nbr-click" data-nbr-line="${esc(x.id)}" data-nbr-partamt="${nbrRound(x.partAmt!=null ? x.partAmt : x.amount)}"><td>${esc(x.l.month ? nbrYmLabel(x.l.month) : '—')}</td><td>${esc(nameOf(x.l.adv))}</td><td class="wrap nbr-bib-client"><b>${esc(x.l.client||'')}</b></td>${up ? '' : `<td>${esc(x.product || '')}${x.provider && x.provider!==x.product ? `<small class="nbr-owed-prov"> · ${esc(x.provider)}</small>` : ''}</td>`}<td>${esc(x.l.appDate ? fmtDateSlash(x.l.appDate) : '')}</td>${K.dateKey ? `<td>${esc(x.date ? fmtDateSlash(x.date) : '')}</td>` : ''}<td>${esc(x.when||'')}</td><td class="num b">${nbrMoney(x.amount)}</td><td class="num">${nbrMoney(x.l.amount)}</td></tr>`).join('')}
+      ${rows.map(x=> `<tr class="nbr-click" data-nbr-line="${esc(x.id)}" data-nbr-partamt="${nbrRound(x.partAmt!=null ? x.partAmt : x.amount)}"><td>${esc(x.l.month ? nbrYmLabel(x.l.month) : '—')}</td><td>${esc(nameOf(x.l.adv))}</td><td class="wrap nbr-bib-client"><b>${esc(x.l.client||'')}</b></td>${up ? '' : `<td>${esc(x.product || '')}${x.provider && x.provider!==x.product ? `<small class="nbr-owed-prov"> · ${esc(x.provider)}</small>` : ''}</td>`}<td>${esc(x.l.appDate ? fmtDateSlash(x.l.appDate) : '')}</td>${K.dateKey ? `<td>${esc(x.date ? fmtDateSlash(x.date) : '')}</td>` : ''}<td>${x.when ? esc(x.when) : up ? '' : '<span class="nbr-dup-warn" title="No When on this fee: set it on the Bible line">Not set</span>'}</td><td class="num b">${nbrMoney(x.amount)}</td><td class="num">${nbrMoney(x.l.amount)}</td></tr>`).join('')}
       <tr class="nbr-grand"><td colspan="${up ? 5 : 7}">Total</td><td class="num b">${nbrMoney(total)}</td><td></td></tr></tbody></table></div>`
       : `<div class="nml-empty">${esc(K.empty)}</div>`}`;
   el.querySelectorAll('[data-nbr-owed]').forEach(b=> b.addEventListener('click', ()=>{ nbrUI.owedKind = b.dataset.nbrOwed; renderNbrBible(); }));
@@ -22286,6 +22289,62 @@ function nbrDupFind(){
   });
   return pairs.sort((x, y)=> NBR_COLL(nbrAdvName(x.keep.l.adv), nbrAdvName(y.keep.l.adv)) || NBR_COLL(x.keep.l.client || '', y.keep.l.client || ''));
 }
+/* A part of a fee that's also a line of its own: e.g. a £495 Mums Fee in two parts (Initial £100, Comp £395) and a
+   separate £395 Comp line for the same client and case, so the £395 counts twice (in Fees owed, the pipeline and so on).
+   Listed when the separate line has no parts of its own and is for the same advisor, the same kind of fee and the same
+   people (the names in any order), its amount is exactly that part's, the app dates are the same (or, with no app date,
+   the periods are within 3 months), it's the same part (Initial / Comp) when both say, they aren't on two different NBR
+   cases, and their payments don't disagree. Joining removes the separate line; its payment, if the part has none, and
+   anything the fee line is missing (dates, address…) go onto the fee line. */
+function nbrPartsKeyed(l){
+  const ex = nbrLineExtraPays(l), mums = (l.kind || nbrProdKind(l.product))==='mums';
+  const ownAmt = nbrRound(n0(l.amount) - ex.reduce((t, x)=> t + n0(x.amount), 0));
+  return [{k:null, part: mums ? nbrPartOf(l.provider, l.when) : '', amount:ownAmt, datePaid:l.datePaid || '', paid:l.paid},
+    ...ex.map(x=> ({k:x.k, part: mums ? nbrPartOf(x.part, x.when) : '', amount:nbrRound(n0(x.amount)), datePaid:x.datePaid || '', paid:x.paid}))];
+}
+let nbrDupPartMemo = {ver:-1, pairs:null};
+function nbrDupPartPairs(){
+  if(nbrDupPartMemo.ver===nbrVer && nbrDupPartMemo.pairs) return nbrDupPartMemo.pairs;
+  const AM = nbrAdvMap(), ok = (NBR_CFG && NBR_CFG.dupOk) || {}, pairs = [];
+  const own = id=>{ const o = id && AM[id] ? nbrPplOwner(id) : (id || ''); return o ? String(nbrAdvName(o) || o).trim().toLowerCase() : ''; };
+  const usable = l=> l && !l.npw && !l.covers && !l.coveredBy && !nbrIsClawback(l) && nbrDupKind(l) && nbrDupKind(l)!=='bc' && nbrNameToks(l.client).size >= 2;
+  const key = l=> own(l.adv)+'|'+nbrDupKind(l)+'|'+[...nbrNameToks(l.client)].sort().join(' ');
+  const single = {};
+  Object.entries(NBR_BIB).forEach(([id, l])=>{ if(usable(l) && !nbrLineExtraPays(l).length) (single[key(l)] = single[key(l)] || []).push({id, l}); });
+  const day = v=> String(v || '').slice(0, 10), paidOf = x=> (x.datePaid || '')+'|'+(n0(x.paid) ? nbrRound(x.paid) : '');
+  Object.entries(NBR_BIB).forEach(([id, l])=>{
+    if(!usable(l) || !nbrLineExtraPays(l).length) return;
+    nbrPartsKeyed(l).forEach(pt=>{
+      (single[key(l)] || []).forEach(o=>{
+        if(o.id===id || Math.abs(n0(o.l.amount) - pt.amount) >= 0.005) return;
+        if(l.entry && o.l.entry && l.entry!==o.l.entry) return;
+        if(l.appDate || o.l.appDate){ if(day(l.appDate)!==day(o.l.appDate)) return; }
+        else { const ma = nbrMonthNo(l.month), mb = nbrMonthNo(o.l.month); if(ma!=null && mb!=null && Math.abs(ma - mb) > 3) return; }
+        const op = nbrDupKind(o.l)==='mums' ? nbrPartOf(o.l.provider, o.l.when) : '';
+        if(pt.part && op && pt.part!==op) return;
+        const a = paidOf(pt), b = paidOf(o.l); if(a!=='|' && b!=='|' && a!==b) return;
+        const k = 'p_'+[id, o.id].sort().join('_'); if(ok[k] || ok[[id, o.id].sort().join('_')]) return;
+        if(pairs.some(x=> x.drop.id===o.id)) return;
+        pairs.push({key:k, keep:{id, l}, drop:o, part:pt});
+      });
+    });
+  });
+  pairs.sort((x, y)=> NBR_COLL(nbrAdvName(x.keep.l.adv), nbrAdvName(y.keep.l.adv)) || NBR_COLL(x.keep.l.client || '', y.keep.l.client || ''));
+  nbrDupPartMemo = {ver:nbrVer, pairs};
+  return pairs;
+}
+function nbrDupPartJoin(x){
+  const K = NBR_BIB_ALL[x.keep.id], O = NBR_BIB_ALL[x.drop.id]; if(!K || !O) return Promise.resolve();
+  const upd = {}, base = `bible/${x.keep.id}/`, pb = x.part.k ? `${base}pays/${x.part.k}/` : base;
+  // The separate line's payment goes onto the part, when the part has none.
+  if(!x.part.datePaid && !n0(x.part.paid) && (O.datePaid || n0(O.paid))){ if(O.datePaid) upd[pb+'datePaid'] = O.datePaid; if(n0(O.paid)) upd[pb+'paid'] = O.paid; if(O.how) upd[pb+'how'] = O.how; }
+  // Anything the fee line is missing (not the part-level provider, when, how or payment).
+  ['dept','appDate','offerDate','compDate','switchDate','source','mumsType','life','address','npwNote'].forEach(f=>{ if(nbrBlank(K[f]) && !nbrBlank(O[f])) upd[base+f] = O[f]; });
+  if(!K.inBible && O.inBible) upd[base+'inBible'] = true;
+  if(!K.bc && O.bc) upd[base+'bc'] = O.bc;
+  upd['bible/'+x.drop.id] = null; upd[base+'updatedAt'] = Date.now(); upd[base+'updatedBy'] = currentUser.name;
+  return nbrWrite(upd);
+}
 // What differs on a pair that's offered all the same (with the same app date): to check before merging.
 function nbrDupDiffers(a, b){
   const pc = l=> nbrPc(l.address, l.entry && NBR_ENT[l.entry] ? NBR_ENT[l.entry].notes : '');
@@ -22355,14 +22414,34 @@ function renderNbrBibleDups(el){
         <button type="button" class="btn btn-secondary btn-sm" data-dup-merge="${esc(b.id+'|'+a.id)}">Merge, keeping the other</button>
         <button type="button" class="btn btn-ghost btn-sm" data-dup-ok="${esc(x.key)}">Not the same fee</button></div></div>`;
   };
+  const parts = nbrDupPartPairs();
+  const partCard = x=>{
+    const a = x.keep.l, b = x.drop.l, P = nbrPartsKeyed(a), both = a.inBible && !a.entry && b.inBible && !b.entry;
+    return `<div class="nbr-dup">
+      <p style="margin:0 0 8px"><b>${esc(a.client || '')}</b> · ${esc(a.adv ? nbrAdvName(a.adv) : '')} · ${esc(a.product || '')}${a.appDate ? ' · app '+esc(fmtDateSlash(a.appDate)) : ''}</p>
+      <table class="nml-table nbr-table no-colf nbr-dup-t"><thead><tr><th></th><th><button type="button" class="linkish" data-nbr-line="${esc(x.keep.id)}">The fee</button> <span class="nbr-tag">kept</span></th><th><button type="button" class="linkish" data-nbr-line="${esc(x.drop.id)}">The separate line</button></th></tr></thead>
+      <tbody><tr><td>Amount</td><td>${nbrMoney(a.amount)} in ${P.length} parts: ${P.map(q=> `${esc(q.part || 'part')} ${nbrMoney(q.amount)}${q.datePaid ? ' (paid '+esc(fmtDateSlash(q.datePaid))+')' : ''}`).join(', ')}</td><td>${nbrMoney(b.amount)}</td></tr>
+        <tr class="nbr-dup-diff"><td>The same as</td><td colspan="2">The <b>${esc(x.part.part || 'part')} ${nbrMoney(x.part.amount)}</b> part of the fee</td></tr>
+        <tr><td>Provider / part</td><td>${esc(x.part.part || a.provider || '')}</td><td>${esc(b.provider || '')}</td></tr>
+        <tr><td>Came from</td><td>${a.entry ? "An advisor's NBR" : a.inBible ? 'The Excel Bible (upload)' : 'Added by hand'}</td><td>${b.entry ? "An advisor's NBR" : b.inBible ? 'The Excel Bible (upload)' : 'Added by hand'}</td></tr>
+        <tr><td>Date paid</td><td>${x.part.datePaid ? esc(fmtDateSlash(x.part.datePaid)) : '—'}</td><td>${b.datePaid ? esc(fmtDateSlash(b.datePaid)) : '—'}</td></tr></tbody></table>
+      ${both ? '<p class="field-hint" style="margin:6px 0 0">Both came from the Excel Bible: check the Excel has this part only once.</p>' : ''}
+      <div class="nbr-dup-acts"><button type="button" class="btn btn-primary btn-sm" data-dup-part="${esc(x.key)}">Remove the separate line</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-dup-ok="${esc(x.key)}">Not the same fee</button></div></div>`;
+  };
   el.innerHTML = `${nbrBibViewSwitch()}
+    ${parts.length ? `<h2 class="nbr-h2">A part of a fee that's also a line of its own · ${parts.length}</h2>
+      <p class="field-hint nbr-bib-note" style="margin-top:0">A fee in parts (e.g. a £495 Mums Fee: Initial £100 and Comp £395) and a separate line for one of those parts (a Comp £395 line) for the same client and app date, so that part counts twice (in Fees owed, the PIPE and the periodic pipeline). <b>Remove the separate line</b> keeps the fee in parts; if the separate line was paid and the part wasn't, its payment goes onto the part.</p>
+      <div class="nbr-dups">${parts.map(partCard).join('')}</div>` : ''}
     <p class="field-hint nbr-bib-note">Bible lines that look like the same fee twice: the same advisor, the same kind of fee and <b>exactly the same amount</b>, and the same client (the names written the same way, or the other way round, e.g. "Hannah Bolton" and "Bolton Hannah"), close in time (app dates within a month, or periods within 3 months), and not two different NBR cases. With the same app date they're always listed; otherwise not when they're for different properties (by postcode or address) or completed more than a month apart. Fees paid in parts (a £100 Initial and a £495 Comp) aren't duplicates and aren't listed. A duplicate counts twice in the pipeline and the figures. <b>Merge into one line</b> keeps the first line (the advisor's NBR line where there is one) with the details of both: from the Excel Bible's copy, its dates, lender and payment win, as an upload's do. The other line is removed.</p>
     ${pairs.length ? `<h2 class="nbr-h2">The same fee twice · ${pairs.length}</h2><div class="nbr-dups">${pairs.map(card).join('')}</div>`
-      : '<div class="nml-empty">No duplicate lines found.</div>'}
+      : `<div class="nml-empty">No ${parts.length ? 'other ' : ''}duplicate lines found.</div>`}
     <h2 class="nbr-h2">Find a client</h2>
     <div class="nbr-dup-find"><input type="search" id="dupQ" value="${esc(nbrUI.dupQ || '')}" placeholder="e.g. Hannah Bolton (the names in any order)" aria-label="Find a client's lines"></div>
     <div id="dupRes">${nbrDupFindHtml()}</div>`;
   nbrBindBibViews(el);
+  el.querySelectorAll('[data-dup-part]').forEach(b=> b.addEventListener('click', ()=>{ const x = parts.find(p=> p.key===b.dataset.dupPart); if(!x) return; b.disabled = true;
+    nbrDupPartJoin(x).then(()=> toast('Removed the separate line: the fee in parts is kept.', 'success')).catch(e=>{ b.disabled = false; toast('Could not save: '+e.message, 'error'); }); }));
   el.querySelectorAll('.nbr-dups [data-dup-merge]').forEach(b=> b.addEventListener('click', ()=>{ const [k, d] = b.dataset.dupMerge.split('|'); b.disabled = true;
     nbrDupMerge(k, d).then(()=> toast('Merged into one line.', 'success')).catch(e=>{ b.disabled = false; toast('Could not merge: '+e.message, 'error'); }); }));
   const dq = document.getElementById('dupQ');

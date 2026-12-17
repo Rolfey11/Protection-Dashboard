@@ -9005,6 +9005,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-17h', date:'2026-12-17', items:[ {text:"🔎 <b>Bible → Duplicates → Find a client</b>: tick a fee in parts (e.g. a £495 Mums Fee) and a separate line (a £395 Comp) to see why it isn't listed as one of its parts, and <b>remove the separate line</b> from there if it is.", roles:['management','admin']} ]},
   {id:'2026-12-17g', date:'2026-12-17', items:[ {text:"🧷 <b>Bible → Duplicates</b>: once you merge a pair (or remove a separate line), the next <b>Bible upload</b> won't add it back, even if the Excel Bible still has that fee twice. The upload's summary lists any rows it left out for this reason. Pairs marked <b>Not the same fee</b> stay off the list too.", roles:['management','admin']} ]},
   {id:'2026-12-17f', date:'2026-12-17', items:[ {text:"👯 <b>Bible → Duplicates</b> now also finds <b>a part of a fee that's also a line of its own</b>: e.g. a £495 Mums Fee in two parts (Initial £100, Comp £395) plus a separate Comp £395 line for the same client and app date, which made the £395 count twice in Fees owed. <b>Remove the separate line</b> keeps the fee in parts (and moves the separate line's payment onto the part, if it had one).", roles:['management','admin']} ]},
   {id:'2026-12-17e', date:'2026-12-17', items:[ {text:"💷 <b>Bible → Fees owed → Offered</b>: a Mums Fee on an offered, not completed case that hasn't been paid now shows even when its <b>When</b> column is blank (When shows <b>Not set</b>). Before, only ones marked \"on offer\" were listed. If one isn't due on offer, set its When on the Bible line and it drops off.", roles:['management','admin']} ]},
@@ -22345,6 +22346,26 @@ function nbrDupPartPairs(){
   nbrDupPartMemo = {ver:nbrVer, pairs};
   return pairs;
 }
+function nbrDupPartWhy(A, B){
+  const AM = nbrAdvMap(), r = [], a = A.l, b = B.l, P = nbrPartsKeyed(a);
+  const own = id=>{ const o = id && AM[id] ? nbrPplOwner(id) : (id || ''); return o ? String(nbrAdvName(o) || o).trim().toLowerCase() : ''; };
+  const names = l=> [...nbrNameToks(l.client)].sort().join(' '), day = v=> String(v || '').slice(0, 10), paidOf = x=> (x.datePaid || '')+'|'+(n0(x.paid) ? nbrRound(x.paid) : '');
+  const pt = P.find(q=> Math.abs(q.amount - n0(b.amount)) < 0.005) || null;
+  if(!pt) r.push(`no part of the fee is ${nbrMoney(b.amount)} (its parts: ${P.map(q=> `${q.part || 'part'} ${nbrMoney(q.amount)}`).join(', ')})`);
+  if(own(a.adv)!==own(b.adv)) r.push(`different advisors (${a.adv ? nbrAdvName(a.adv) : 'none'} and ${b.adv ? nbrAdvName(b.adv) : 'none'})`);
+  if(nbrDupKind(a)!==nbrDupKind(b)) r.push(`different kinds of fee (${a.product || '—'} and ${b.product || '—'})`);
+  if(names(a)!==names(b)) r.push(`the client isn't written with the same names ("${a.client || ''}" and "${b.client || ''}")`);
+  if(a.entry && b.entry && a.entry!==b.entry) r.push('they are on two different NBR cases');
+  if(a.npw || b.npw) r.push('one is NPW');
+  if(a.covers || a.coveredBy || b.covers || b.coveredBy) r.push('one is a combined line (several fees in one Excel row)');
+  if(nbrLineExtraPays(b).length || n0(b.bibAmt) > 0) r.push('the separate line is in parts too');
+  if(a.appDate || b.appDate){ if(day(a.appDate)!==day(b.appDate)) r.push(`different app dates (${a.appDate ? fmtDateSlash(a.appDate) : 'none'} and ${b.appDate ? fmtDateSlash(b.appDate) : 'none'})`); }
+  else { const ma = nbrMonthNo(a.month), mb = nbrMonthNo(b.month); if(ma!=null && mb!=null && Math.abs(ma - mb) > 3) r.push('periods more than 3 months apart'); }
+  if(pt){ const op = nbrDupKind(b)==='mums' ? nbrPartOf(b.provider, b.when) : ''; if(pt.part && op && pt.part!==op) r.push(`a different part (${pt.part} and ${op})`);
+    const x = paidOf(pt), y = paidOf(b); if(x!=='|' && y!=='|' && x!==y) r.push("their payments don't agree"); }
+  const ok = (NBR_CFG && NBR_CFG.dupOk) || {}; if(ok['p_'+[A.id, B.id].sort().join('_')] || ok[[A.id, B.id].sort().join('_')]) r.push('marked "Not the same fee" before');
+  return {why:r, part:pt};
+}
 function nbrDupPartJoin(x){
   const K = NBR_BIB_ALL[x.keep.id], O = NBR_BIB_ALL[x.drop.id]; if(!K || !O) return Promise.resolve();
   const upd = {}, base = `bible/${x.keep.id}/`, pt = x.part, paidO = !!O.datePaid || n0(O.paid) > 0;
@@ -22408,6 +22429,15 @@ function nbrDupFindHtml(){
   let pair = '';
   if(sel.length===2){
     const a = {id: sel[0], l: NBR_BIB[sel[0]]}, b = {id: sel[1], l: NBR_BIB[sel[1]]}, why = nbrDupWhyNot(a.l, b.l, a.id, b.id);
+    // A fee in parts and a separate line: is the separate line one of its parts?
+    const pa = nbrPartsKeyed(a.l).length > 1, pb = nbrPartsKeyed(b.l).length > 1;
+    if(pa!==pb){
+      const A = pa ? a : b, B = pa ? b : a, W = nbrDupPartWhy(A, B);
+      nbrUI.dupPartSel = W.part ? {key:'p_'+[A.id, B.id].sort().join('_'), keep:A, drop:B, part:W.part} : null;
+      return table + `<div class="nbr-dup-why">${W.why.length ? `<b>Not listed as a part of the ${nbrMoney(A.l.amount)} fee because:</b><ul>${W.why.map(w=> `<li>${esc(w)}</li>`).join('')}</ul>` : `<b>The ${nbrMoney(B.l.amount)} line is the ${esc(W.part.part || '')} part of the ${nbrMoney(A.l.amount)} fee</b> (listed above).`}
+        ${W.part ? `<div class="nbr-dup-acts"><button type="button" class="btn btn-primary btn-sm" id="dupPartSel">Remove the separate ${nbrMoney(B.l.amount)} line (it's the ${esc(W.part.part || '')} part of the ${nbrMoney(A.l.amount)} fee)</button></div>
+          <p class="field-hint" style="margin:6px 0 0">Keeps the ${nbrMoney(A.l.amount)} fee in its parts and removes the separate line; its When, dates and any payment go onto that part. Only do this if it really is the same fee.</p>` : ''}</div>`;
+    }
     const can = nbrDupLineIs(a.l) && nbrDupLineIs(b.l) && nbrDupKind(a.l)===nbrDupKind(b.l) && !(a.l.entry && b.l.entry && a.l.entry!==b.l.entry);
     const [keep, drop] = nbrDupKeep(a, b);
     pair = `<div class="nbr-dup-why">${why.length ? `<b>Not listed as the same fee because:</b><ul>${why.map(w=> `<li>${esc(w)}</li>`).join('')}</ul>` : '<b>These two are listed as the same fee</b> (below).'}
@@ -22427,6 +22457,8 @@ function nbrDupFindWire(){
     const id = c.dataset.dupSel, sel = (nbrUI.dupSel || []).filter(x=> x!==id); if(c.checked) sel.push(id);
     nbrUI.dupSel = sel.slice(-2); box.innerHTML = nbrDupFindHtml(); nbrDupFindWire(); }));
   nbrDupWireMerge(box);
+  const ps = document.getElementById('dupPartSel'); if(ps) ps.addEventListener('click', ()=>{ const x = nbrUI.dupPartSel; if(!x) return; ps.disabled = true;
+    nbrDupPartJoin(x).then(()=>{ nbrUI.dupSel = []; toast('Removed the separate line: the fee in parts is kept.', 'success'); }).catch(e=>{ ps.disabled = false; toast('Could not save: '+e.message, 'error'); }); });
 }
 function renderNbrBibleDups(el){
   const pairs = nbrDupPairs();

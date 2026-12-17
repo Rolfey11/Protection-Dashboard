@@ -9005,6 +9005,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-17g', date:'2026-12-17', items:[ {text:"🧷 <b>Bible → Duplicates</b>: once you merge a pair (or remove a separate line), the next <b>Bible upload</b> won't add it back, even if the Excel Bible still has that fee twice. The upload's summary lists any rows it left out for this reason. Pairs marked <b>Not the same fee</b> stay off the list too.", roles:['management','admin']} ]},
   {id:'2026-12-17f', date:'2026-12-17', items:[ {text:"👯 <b>Bible → Duplicates</b> now also finds <b>a part of a fee that's also a line of its own</b>: e.g. a £495 Mums Fee in two parts (Initial £100, Comp £395) plus a separate Comp £395 line for the same client and app date, which made the £395 count twice in Fees owed. <b>Remove the separate line</b> keeps the fee in parts (and moves the separate line's payment onto the part, if it had one).", roles:['management','admin']} ]},
   {id:'2026-12-17e', date:'2026-12-17', items:[ {text:"💷 <b>Bible → Fees owed → Offered</b>: a Mums Fee on an offered, not completed case that hasn't been paid now shows even when its <b>When</b> column is blank (When shows <b>Not set</b>). Before, only ones marked \"on offer\" were listed. If one isn't due on offer, set its When on the Bible line and it drops off.", roles:['management','admin']} ]},
   {id:'2026-12-17d', date:'2026-12-17', items:[ {text:"🔔 <b>New website enquiries</b> (Management): a red banner shows at the top of every page while any are waiting to be allocated, with <b>Allocate now</b>. A new one also pops up on the desktop with a chime (press <i>Turn on desktop alerts</i> on the banner the first time, and keep the dashboard open, minimised is fine). <b>Nurture &amp; Retention</b> now opens on <b>New Enquiries - Allocations</b> for Management.", roles:['management']} ]},
@@ -22297,10 +22298,20 @@ function nbrDupFind(){
    cases, and their payments don't disagree. Joining removes the separate line; its payment, if the part has none, and
    anything the fee line is missing (dates, address…) go onto the fee line. */
 function nbrPartsKeyed(l){
-  const ex = nbrLineExtraPays(l), mums = (l.kind || nbrProdKind(l.product))==='mums';
-  const ownAmt = nbrRound(n0(l.amount) - ex.reduce((t, x)=> t + n0(x.amount), 0));
-  return [{k:null, part: mums ? nbrPartOf(l.provider, l.when) : '', amount:ownAmt, datePaid:l.datePaid || '', paid:l.paid},
-    ...ex.map(x=> ({k:x.k, part: mums ? nbrPartOf(x.part, x.when) : '', amount:nbrRound(n0(x.amount)), datePaid:x.datePaid || '', paid:x.paid}))];
+  const ex = nbrLineExtraPays(l), k = l.kind || nbrProdKind(l.product), mums = k==='mums', client = mums || k==='sols' || k==='val';
+  const ownAmt = nbrRound(n0(l.amount) - ex.reduce((t, x)=> t + n0(x.amount), 0)), ownPart = mums ? nbrPartOf(l.provider, l.when) : '';
+  const bib = !ex.length && n0(l.bibAmt) > 0 && n0(l.bibAmt) < ownAmt - 0.005 ? nbrRound(n0(l.bibAmt)) : null;
+  const rest = x=> x==='Initial' ? 'Comp' : x;
+  const base = [{k:'own', part:ownPart, amount: bib!=null ? bib : ownAmt, datePaid:l.datePaid || '', paid:l.paid}];
+  if(bib!=null) base.push({k:null, gen:'bib', part:rest(ownPart), amount:nbrRound(ownAmt - bib), datePaid:'', paid:null});
+  ex.forEach(x=> base.push({k:x.k, part: mums ? nbrPartOf(x.part, x.when) : '', amount:nbrRound(n0(x.amount)), datePaid:x.datePaid || '', paid:x.paid}));
+  const out = [];
+  base.forEach(x=>{
+    // A client fee paid only in part: the part paid, and the balance still to come.
+    if(client && !x.gen && n0(x.paid) > 0 && n0(x.paid) < x.amount - 0.005){ out.push({...x, amount:nbrRound(n0(x.paid))}); out.push({k:null, gen:'bal', of:x.k, part:rest(x.part), amount:nbrRound(x.amount - n0(x.paid)), datePaid:'', paid:null}); }
+    else out.push(x);
+  });
+  return out;
 }
 let nbrDupPartMemo = {ver:-1, pairs:null};
 function nbrDupPartPairs(){
@@ -22310,11 +22321,12 @@ function nbrDupPartPairs(){
   const usable = l=> l && !l.npw && !l.covers && !l.coveredBy && !nbrIsClawback(l) && nbrDupKind(l) && nbrDupKind(l)!=='bc' && nbrNameToks(l.client).size >= 2;
   const key = l=> own(l.adv)+'|'+nbrDupKind(l)+'|'+[...nbrNameToks(l.client)].sort().join(' ');
   const single = {};
-  Object.entries(NBR_BIB).forEach(([id, l])=>{ if(usable(l) && !nbrLineExtraPays(l).length) (single[key(l)] = single[key(l)] || []).push({id, l}); });
+  Object.entries(NBR_BIB).forEach(([id, l])=>{ if(usable(l) && !nbrLineExtraPays(l).length && !(n0(l.bibAmt) > 0)) (single[key(l)] = single[key(l)] || []).push({id, l}); });
   const day = v=> String(v || '').slice(0, 10), paidOf = x=> (x.datePaid || '')+'|'+(n0(x.paid) ? nbrRound(x.paid) : '');
   Object.entries(NBR_BIB).forEach(([id, l])=>{
-    if(!usable(l) || !nbrLineExtraPays(l).length) return;
-    nbrPartsKeyed(l).forEach(pt=>{
+    if(!usable(l)) return;
+    const P = nbrPartsKeyed(l); if(P.length < 2) return;
+    P.forEach(pt=>{
       (single[key(l)] || []).forEach(o=>{
         if(o.id===id || Math.abs(n0(o.l.amount) - pt.amount) >= 0.005) return;
         if(l.entry && o.l.entry && l.entry!==o.l.entry) return;
@@ -22335,20 +22347,39 @@ function nbrDupPartPairs(){
 }
 function nbrDupPartJoin(x){
   const K = NBR_BIB_ALL[x.keep.id], O = NBR_BIB_ALL[x.drop.id]; if(!K || !O) return Promise.resolve();
-  const upd = {}, base = `bible/${x.keep.id}/`, pb = x.part.k ? `${base}pays/${x.part.k}/` : base;
-  // The separate line's payment goes onto the part, when the part has none.
-  if(!x.part.datePaid && !n0(x.part.paid) && (O.datePaid || n0(O.paid))){ if(O.datePaid) upd[pb+'datePaid'] = O.datePaid; if(n0(O.paid)) upd[pb+'paid'] = O.paid; if(O.how) upd[pb+'how'] = O.how; }
+  const upd = {}, base = `bible/${x.keep.id}/`, pt = x.part, paidO = !!O.datePaid || n0(O.paid) > 0;
+  if(pt.gen){
+    // The rest of the fee (after the Excel's smaller row) or the balance of a part paid in part: it becomes a payment line
+    // of its own, taking the separate line's part, When, How, payment and dates.
+    const nk = db.ref().push().key;
+    upd[`${base}pays/${nk}`] = nbrClean({amount:pt.amount, part: nbrPartLabel(O.provider) || pt.part || null, month:O.month || K.month || null, when:O.when || null, how: paidO ? (O.how || null) : null,
+      datePaid: paidO ? (O.datePaid || null) : null, paid: paidO && n0(O.paid) ? O.paid : null, offerDate:O.offerDate || null, compDate:O.compDate || null});
+    if(pt.gen==='bib') upd[base+'bibAmt'] = null;
+    if(pt.gen==='bal' && pt.of && pt.of!=='own') upd[`${base}pays/${pt.of}/amount`] = nbrRound(n0(((K.pays || {})[pt.of] || {}).paid));
+  } else if(!pt.datePaid && !n0(pt.paid) && paidO){
+    // The separate line's payment goes onto the part, when the part has none.
+    const pb = pt.k==='own' ? base : `${base}pays/${pt.k}/`;
+    if(O.datePaid) upd[pb+'datePaid'] = O.datePaid; if(n0(O.paid)) upd[pb+'paid'] = O.paid; if(O.how) upd[pb+'how'] = O.how;
+  }
   // Anything the fee line is missing (not the part-level provider, when, how or payment).
   ['dept','appDate','offerDate','compDate','switchDate','source','mumsType','life','address','npwNote'].forEach(f=>{ if(nbrBlank(K[f]) && !nbrBlank(O[f])) upd[base+f] = O[f]; });
   if(!K.inBible && O.inBible) upd[base+'inBible'] = true;
   if(!K.bc && O.bc) upd[base+'bc'] = O.bc;
-  upd['bible/'+x.drop.id] = null; upd[base+'updatedAt'] = Date.now(); upd[base+'updatedBy'] = currentUser.name;
+  upd['bible/'+x.drop.id] = null; upd['config/dupGone/'+x.drop.id] = nbrDupGoneRec(x.keep.id, O); upd[base+'updatedAt'] = Date.now(); upd[base+'updatedBy'] = currentUser.name;
   return nbrWrite(upd);
 }
 // What differs on a pair that's offered all the same (with the same app date): to check before merging.
 function nbrDupDiffers(a, b){
   const pc = l=> nbrPc(l.address, l.entry && NBR_ENT[l.entry] ? NBR_ENT[l.entry].notes : '');
   return [(nbrPcClash(pc(a), pc(b)) || nbrAddrClash(a.address, b.address)) && 'addresses', (a.compDate && b.compDate && !nbrAppNear(a.compDate, b.compDate)) && 'completion dates'].filter(Boolean);
+}
+/* A line removed as a duplicate is remembered (nbr/config/dupGone/<its id>), so a Bible upload doesn't add it back when the
+   Excel still has the fee twice: an upload row that would become a new line is left out when it's a remembered line (the
+   same advisor, kind of fee, amount, client names in any order, and app date, or period when there's no app date) and the
+   line it was merged into is still here. Each remembered line leaves out one row per upload. */
+function nbrDupGoneRec(keepId, l){
+  return nbrClean({keep:keepId, adv:l.adv || null, client:l.client || null, product:l.product || null, amount: nbrRound(n0(l.amount)), appDate: l.appDate ? String(l.appDate).slice(0, 10) : null,
+    month:l.month || null, provider:l.provider || null, at:Date.now(), by:currentUser ? currentUser.name : null});
 }
 const NBR_DUP_FIELDS = ['client','office','dept','appDate','offerDate','compDate','switchDate','provider','source','when','mumsType','how','datePaid','paid','life','address','npwNote'];
 // Merge drop into keep: keep gets what it's missing; from the Excel Bible's copy of an NBR line, the Excel's details win.
@@ -22360,7 +22391,7 @@ function nbrDupMerge(keepId, dropId){
   if(!K.entry && O.entry){ set.entry = O.entry; set.kind = O.kind || K.kind || null; set.month = O.month || K.month; }
   if(!K.bc && O.bc) set.bc = O.bc;
   const upd = {}; Object.entries(set).forEach(([f, v])=> upd[`bible/${keepId}/${f}`] = v);
-  upd['bible/'+dropId] = null; upd[`bible/${keepId}/updatedAt`] = Date.now(); upd[`bible/${keepId}/updatedBy`] = currentUser.name;
+  upd['bible/'+dropId] = null; upd['config/dupGone/'+dropId] = nbrDupGoneRec(keepId, O); upd[`bible/${keepId}/updatedAt`] = Date.now(); upd[`bible/${keepId}/updatedBy`] = currentUser.name;
   return nbrWrite(upd);
 }
 const nbrDupLineIs = l=> l && !l.covers && !l.coveredBy && nbrDupKind(l)!=='bc';
@@ -22957,6 +22988,7 @@ function nbrFillPreview(it){
       ${(M.keptMonth || []).length ? `<li><b>${M.keptMonth.length}</b> row${n(M.keptMonth.length)} ${M.keptMonth.length===1 ? 'has its' : 'have their'} period in the Excel Bible more than 3 months from the advisor's NBR case it matches (by the app date: e.g. the year typed wrong). The NBR's period is kept; worth correcting it in the Excel Bible: ${M.keptMonth.slice(0, 10).map(x=> `${esc(x.client || '')} (Excel ${esc(nbrYmLabel(x.month))}, NBR ${esc(nbrYmLabel(x.here))})`).join('; ')}${M.keptMonth.length > 10 ? '…' : ''}.</li>` : ''}
       ${!matched && !M.link.length ? `<li>No rows match the cases or Bible lines already here. Check each code above is matched to the right advisor.</li>` : ''}
       ${M.skipped ? `<li>${M.skipped} row${n(M.skipped)} left out (codes set to "Leave these lines out").</li>` : ''}
+      ${(M.gone || []).length ? `<li><b>${M.gone.length}</b> row${n(M.gone.length)} left out: ${M.gone.length===1 ? 'a fee' : 'fees'} the Excel Bible has twice that ${M.gone.length===1 ? 'was' : 'were'} merged in Bible → Duplicates, so ${M.gone.length===1 ? "it isn't" : "they aren't"} added again. <details class="nbr-up-det"><summary>See these rows</summary>${rowTable(M.gone)}</details></li>` : ''}
     </ul>
     ${M.extra.length ? `<label class="nbr-check"><input type="checkbox" data-nbr-uf="addExtra" ${it.addExtra ? 'checked' : ''}> <span>Add the <b>${M.extra.length}</b> row${n(M.extra.length)} that aren't on any NBR uploaded here: earlier years, clawbacks and admin fees, or advisors with no NBR. <span class="field-hint">(Leave ticked to keep past banked figures.)</span></span></label>
       <details class="nbr-up-det"><summary>See these rows</summary>${rowTable(M.extra)}</details>` : ''}
@@ -23506,7 +23538,18 @@ function nbrBibleMatch(it){
     pick.forEach(x=> tDone.add(key+'|'+x.ti));
     combine.set(r0, {row:r, members:[t, ...pick]});
   });
-  const out = {fill:[], same:0, link:[], extra:[], unmatched:[], skipped:0, paidAdded:0, split:[], paysAdded:0, combine:[], restored, joined, uncombined, keptMonth:[]};
+  const out = {fill:[], same:0, link:[], extra:[], unmatched:[], skipped:0, paidAdded:0, split:[], paysAdded:0, combine:[], restored, joined, uncombined, keptMonth:[], gone:[]};
+  // Lines removed as duplicates before (Bible → Duplicates): a row that would be added as a new line is left out when it's one.
+  const AMg = nbrAdvMap(), ownG = id=>{ const o = id && AMg[id] ? nbrPplOwner(id) : (id || ''); return o ? String(nbrAdvName(o) || o).trim().toLowerCase() : ''; };
+  const goneLeft = Object.entries((NBR_CFG && NBR_CFG.dupGone) || {}).filter(([, g])=> g && g.keep && NBR_BIB_ALL[g.keep]).map(([id, g])=> ({id, g, key:[...nbrNameToks(g.client)].sort().join(' ')}));
+  const wasGone = (r, l)=>{
+    if(!goneLeft.length || !r.adv || String(r.adv).startsWith('new:')) return false;
+    const key = [...nbrNameToks(l.client)].sort().join(' '), kind = nbrProdKind(l.product), app = l.appDate ? String(l.appDate).slice(0, 10) : '';
+    const i = goneLeft.findIndex(({g, key:k})=> k===key && ownG(g.adv)===ownG(r.adv) && nbrProdKind(g.product)===kind && Math.abs(n0(g.amount) - n0(l.amount)) < 0.005
+      && (g.appDate || app ? (g.appDate || '')===app : (g.month || '')===(l.month || '')));
+    if(i < 0) return false;
+    goneLeft.splice(i, 1); return true;
+  };
   split.forEach(sp=> out.split.push(sp));
   combine.forEach(c=> out.combine.push(c));
   rows.forEach(r=>{
@@ -23545,6 +23588,7 @@ function nbrBibleMatch(it){
     } else if(t && t.type==='entry'){ out.link.push({row:l, entry:t.id, kind:t.k}); if(l.datePaid) out.paidAdded++; }
     else if(t && t.type==='bcentry'){ out.link.push({row:l, bc:t.id}); if(l.datePaid) out.paidAdded++; }
     // B&C with no match: in a year the office's B&C register covers → may be missing from it; otherwise add it.
+    else if(wasGone(r, l)) out.gone.push(l);
     else if(r.fee==='bc') (bcYears.has(String(r.grp||'').slice(3)+'|'+String(l.month||'').slice(0,4)) ? out.unmatched : out.extra).push(l);
     // Not matched: from a year the advisor's NBR doesn't cover (or not a fee the NBR has, e.g. a clawback) → extra; otherwise it may be a case missing from the NBR → unmatched.
     else if(!r.adv || !r.fee || r.adv.startsWith('new:') || !(nbrYears[r.adv] && nbrYears[r.adv].has(String(l.month||'').slice(0,4)))) out.extra.push(l);

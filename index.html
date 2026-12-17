@@ -2560,6 +2560,10 @@ details.nur-later{margin-top:22px;} details.nur-later summary{cursor:pointer; fo
 .insights-empty{font-size:12.5px; color:var(--text-faint); padding:10px 0;}
 
 #myDayCard{max-height:118px; overflow-y:auto; padding-top:3px; padding-bottom:3px;}
+.enq-banner{display:flex; align-items:center; gap:12px; flex-wrap:wrap; background:var(--red); color:#fff; border-radius:var(--radius); padding:12px 16px; margin-bottom:16px; box-shadow:0 4px 14px color-mix(in srgb, var(--red) 30%, transparent);}
+.enq-banner > b{flex:1; min-width:220px; font-size:15px;} .enq-banner > b span{font-weight:400; opacity:.9; font-size:13.5px; margin-left:6px;}
+.enq-banner .btn{background:#fff; color:var(--red); border-color:#fff; font-weight:700;} .enq-banner .btn.ghost{background:transparent; color:#fff; border-color:rgba(255,255,255,.7); font-weight:600;}
+.enq-banner .enq-ic{font-size:20px; line-height:1;}
 .alert-prompt{display:flex; align-items:center; gap:14px; flex-wrap:wrap; background:var(--brand-tint); border:1px solid color-mix(in srgb, var(--brand) 25%, transparent); border-radius:var(--radius); padding:12px 16px; margin-bottom:16px;}
 .alert-prompt-ic{display:grid; place-items:center; width:36px; height:36px; border-radius:10px; background:var(--surface); color:var(--brand); flex-shrink:0;}
 .alert-prompt-ic svg{width:19px; height:19px;}
@@ -3341,6 +3345,7 @@ body.yr-open{overflow:hidden;}
   </div>
 
   <main>
+    <div class="enq-banner hidden" id="enqBanner" role="alert"></div>
     <!-- ============= DASHBOARD PAGE ============= -->
     <div id="page-dashboard">
       <div class="overdue-banner hidden" id="overdueBanner">
@@ -6000,6 +6005,7 @@ function goPage(page){
   if(page==='nurFunnel') renderNurFunnel();
   document.getElementById('page-nurAlloc').classList.toggle('hidden', page!=='nurAlloc');
   if(page==='nurAlloc') renderNurAlloc();
+  nurEnqBanner();
   document.getElementById('page-nurSettings').classList.toggle('hidden', page!=='nurSettings');
   if(page==='nurSettings'){ nurTplEdit = null; renderNurSettings(); }
   document.getElementById('page-sib').classList.toggle('hidden', page!=='sib');
@@ -6946,6 +6952,7 @@ function sibReasonsFor(outcome){
 const SIB_REASONS = ['Resi Product Transfer','Resi Remortgage','Mortgage NTU','BTL Remortgage','BTL Product Transfer','Discussing Options','Client/s went direct','Client/s went online','Client/s have moved','Client/s have cleared mortgage','Not Due yet','Clients separated','Unsubscribed from SIB'];
 let APP_MODE = 'protection';
 try{ const m = localStorage.getItem('plt_mode'); if(m==='sib' || m==='com' || m==='nbr') APP_MODE = m; }catch(e){}
+if(new URLSearchParams(location.search).get('page')==='nurAlloc') APP_MODE = 'sib';
 let SIB = {}, sibListening = false, sibLoaded = false, sibOpenKey = null, sibAction = null, sibMoreOpen = false;
 
 document.body.classList.toggle('mode-sib', APP_MODE==='sib');
@@ -8998,6 +9005,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-17d', date:'2026-12-17', items:[ {text:"🔔 <b>New website enquiries</b> (Management): a red banner shows at the top of every page while any are waiting to be allocated, with <b>Allocate now</b>. A new one also pops up on the desktop with a chime (press <i>Turn on desktop alerts</i> on the banner the first time, and keep the dashboard open, minimised is fine). <b>Nurture &amp; Retention</b> now opens on <b>New Enquiries - Allocations</b> for Management.", roles:['management']} ]},
   {id:'2026-12-17c', date:'2026-12-17', items:[ {text:"📮 <b>Nurture &amp; Retention</b>: <b>Submitted to the lender</b> now just marks the enquiry as submitted and handed over to Compliance &amp; Progression. It no longer opens the NBR form: the adviser adds the case to their NBR as usual.", roles:['management','admin']} ]},
   {id:'2026-12-17b', date:'2026-12-17', items:[ {text:"📥 <b>Nurture &amp; Retention → New Enquiries - Allocations</b> (Management): enquiries from the website now land here instead of on Today. See everything they sent, then press <b>Allocate</b> and choose the admin and the adviser. It moves into New Enquiries for that admin (and onto their Today), and both are notified. The tab shows how many are waiting.", roles:['management']} ]},
   {id:'2026-12-17a', date:'2026-12-17', items:[ {text:"🔗 <b>Bible → Life column</b>: a <b>Y</b> now shows automatically on every line for a client who has both a mortgage case and a Life Ins line in the Bible, even when the two are under different advisors. A Y or SA already on a line is left as it is. Opening a line now lists <b>the client's other lines under any advisor</b> (with an Advisor column), so a mortgage adviser's case and the protection adviser's policy show together.", roles:['management','admin']} ]},
@@ -16515,6 +16523,7 @@ if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
   // Clicking a reminder while the tracker is open
   navigator.serviceWorker.addEventListener('message', e=>{
     if(e.data && e.data.type==='openLead'){ pendingLeadId = e.data.leadId; openPendingLead(); }
+    if(e.data && e.data.type==='openPage' && e.data.page==='nurAlloc' && currentUser) nurGoAlloc();
   });
 }
 
@@ -16673,12 +16682,12 @@ function alertedKey(){ return 'plt_alerted_' + (currentUser ? currentUser.id : '
 function loadAlerted(){ try{ return new Set(JSON.parse(localStorage.getItem(alertedKey())||'[]').concat([...alertedMem])); }catch(e){ return new Set(alertedMem); } }
 function saveAlerted(set){ const list = [...set].slice(-300); list.forEach(k=> alertedMem.add(k)); try{ localStorage.setItem(alertedKey(), JSON.stringify(list)); }catch(e){} }
 
-function fireLeadAlert(title, body, tag, leadId){
+function fireLeadAlert(title, body, tag, leadId, page){
   const chimed = alertSoundOn() && playAlertChime();
   if(canNotify()){
-    const opts = {body, tag, renotify:true, requireInteraction:true, silent:chimed, icon:'icons/icon-192.png', badge:'icons/icon-192.png', data:{leadId}};
+    const opts = {body, tag, renotify:true, requireInteraction:true, silent:chimed, icon:'icons/icon-192.png', badge:'icons/icon-192.png', data:{leadId, page: page || null}};
     if(swReg && swReg.showNotification) swReg.showNotification(title, opts).catch(()=>{});
-    else { try{ const n = new Notification(title, opts); n.onclick = ()=>{ window.focus(); n.close(); if(leadId){ pendingLeadId = leadId; openPendingLead(); } }; }catch(e){} }
+    else { try{ const n = new Notification(title, opts); n.onclick = ()=>{ window.focus(); n.close(); if(page==='nurAlloc') nurGoAlloc(); else if(leadId){ pendingLeadId = leadId; openPendingLead(); } }; }catch(e){} }
   }
   if(document.visibilityState==='visible') toast(`${title}. ${body}`, 'info');
 }
@@ -16980,7 +16989,7 @@ let COM = {}, comListening = false, comLoaded = false, comOpenId = null, comEdit
 const comState = {search:'', cat:'', adv:'', calAdv:'', lost:false};
 function comAccess(){ return !!currentUser && !!USERS[currentUser.id] && USERS[currentUser.id].commercial===true; }
 function comSeesAll(){ return !!currentUser && currentUser.role!=='mapa'; }
-function appHomePage(){ return isWillsUser() ? 'nbrWills' : APP_MODE==='sib' ? (nurAccess() ? 'nurToday' : 'sib') : APP_MODE==='com' ? 'com' : APP_MODE==='nbr' ? 'nbrBoard' : 'dashboard'; }
+function appHomePage(){ return isWillsUser() ? 'nbrWills' : APP_MODE==='sib' ? (nurFnAccess() ? 'nurAlloc' : nurAccess() ? 'nurToday' : 'sib') : APP_MODE==='com' ? 'com' : APP_MODE==='nbr' ? 'nbrBoard' : 'dashboard'; }
 // Show the Commercial switch only to ticked colleagues; move anyone un-ticked back to Protection.
 function syncComAccess(){
   const ok = comAccess();
@@ -17523,7 +17532,7 @@ function startNurListener(){
     nurRenderVisible();
     if(nurOpenId && document.getElementById('nurOverlay').classList.contains('open')) renderNurCase();
   }, fail);
-  db.ref('nurture/inbox').on('value', snap=>{ NUR_INBOX = snap.val() || {}; nurFileTexts(); nurRenderVisible(); }, ()=>{});
+  db.ref('nurture/inbox').on('value', snap=>{ NUR_INBOX = snap.val() || {}; nurFileTexts(); nurRenderVisible(); nurEnqAlert(); }, ()=>{});
   db.ref('nurture/keys/inbox').on('value', snap=>{ NUR_KEY = String(snap.val() || ''); if(!document.getElementById('page-nurSettings').classList.contains('hidden')) renderNurSettings(); }, ()=>{});
   db.ref('nurture/templates').on('value', snap=>{ NUR_TPLS = snap.val() || null; if(!document.getElementById('page-nurSettings').classList.contains('hidden')) renderNurSettings(); }, ()=>{});
 }
@@ -17535,6 +17544,31 @@ function nurRenderVisible(){
   // The count on the Allocations tab.
   const n = nurInboxItems().filter(it=> !nurTextItem(it)).length, b = document.getElementById('nurAllocN');
   if(b){ b.textContent = n; b.classList.toggle('hidden', !n || !nurFnAccess()); }
+  nurEnqBanner();
+}
+/* Management: a red banner at the top of every page while website enquiries are waiting to be allocated (not on the
+   Allocations page itself), and a desktop pop-up with the chime when a new one arrives. As with new lead alerts, only
+   enquiries from the last 10 minutes pop up, each once per device, so a reload doesn't replay them. */
+function nurGoAlloc(){ if(APP_MODE!=='sib') setAppMode('sib', false); goPage('nurAlloc'); window.scrollTo(0, 0); }
+function nurEnqBanner(){
+  const el = document.getElementById('enqBanner'); if(!el) return;
+  const enq = nurFnAccess() ? nurInboxItems().filter(it=> !nurTextItem(it)) : [], onPage = !document.getElementById('page-nurAlloc').classList.contains('hidden');
+  if(!enq.length || onPage){ el.classList.add('hidden'); el.innerHTML = ''; return; }
+  const newest = enq.reduce((a, b)=> n0(b.at) > n0(a.at) ? b : a), f = nurEnquiryFields(newest.x.fields || newest.x);
+  const ask = 'Notification' in window && Notification.permission==='default';
+  el.innerHTML = `<span class="enq-ic" aria-hidden="true">🔔</span><b>${enq.length===1 ? 'A new website enquiry is' : `${enq.length} website enquiries are`} waiting to be allocated<span>Latest: ${esc(f.name || '(no name)')}${newest.at ? ' · '+esc(timeAgo(newest.at)) : ''}</span></b>
+    ${ask ? '<button type="button" class="btn btn-sm ghost" id="enqBannerAlerts">Turn on desktop alerts</button>' : ''}<button type="button" class="btn btn-sm" id="enqBannerGo">Allocate now</button>`;
+  el.classList.remove('hidden');
+  document.getElementById('enqBannerGo').addEventListener('click', nurGoAlloc);
+  const al = document.getElementById('enqBannerAlerts'); if(al) al.addEventListener('click', ()=>{ unlockAlertAudio(); setAlertPref('on', '1'); askAlertPermission().then(()=> nurEnqBanner()); });
+}
+function nurEnqAlert(){
+  if(!nurFnAccess() || !alertsOn()) return;
+  const seen = loadAlerted(), fresh = nurInboxItems().filter(it=> !nurTextItem(it) && Date.now() - n0(it.at) < ALERT_WINDOW_MS && !seen.has('enq|'+it.id));
+  if(!fresh.length) return;
+  fresh.forEach(it=> seen.add('enq|'+it.id)); saveAlerted(seen);
+  const f = nurEnquiryFields(fresh[fresh.length-1].x.fields || fresh[fresh.length-1].x);
+  fireLeadAlert(fresh.length===1 ? 'New website enquiry' : `${fresh.length} new website enquiries`, `${f.name || '(no name)'}${f.type ? ' · '+f.type : ''}. Allocate it to an admin and an adviser.`, 'plt-enq', null, 'nurAlloc');
 }
 function nurCases(){ return Object.entries(NUR).filter(([, c])=> c && !c.deleted).map(([id, c])=> ({id, ...c})); }
 function nurName(c){ return c.clientName || '(no name)'; }
@@ -17869,14 +17903,14 @@ function renderNurToday(){
   if(!nurLoaded){ el.innerHTML = '<div class="nml-empty">Loading…</div>'; return; }
   const today = todayISO(), all = nurCases(), mine = all.filter(nurWhoOk);
   const rows = nurTodayRows(mine), late = rows.filter(r=> r.t.over), now = rows.filter(r=> !r.t.over);
-  const inbox = nurInboxItems(), enq = inbox.filter(it=> !nurTextItem(it)), texts = inbox.filter(nurTextItem);
+  const texts = nurInboxItems().filter(nurTextItem);
   // Coming up: the next 5 working days.
   const soon = []; const lim = (()=>{ const d = new Date(); let n = 0; while(n < 5){ d.setDate(d.getDate()+1); if(nurWork(d)) n++; } return isoDay(d); })();
   mine.filter(nurOpen).forEach(c=>{ const d = c.followUpDate ? isoDay(c.followUpDate) : nurChaseDue(c); if(d && d > today && d <= lim) soon.push({c, d}); });
   const who = nurWho();
   const opts = [['mine', 'Mine (and not allocated)'], ['all', 'Everyone'], ...nurAdmins().map(([id, u])=> [id, u.name])];
   // Website enquiries are allocated by Management under New Enquiries - Allocations: only once allocated do they show here.
-  const enqHtml = enq.length && nurFnAccess() ? `<p class="nur-alloc-note">${ico('inbox')} <b>${enq.length}</b> website enquir${enq.length===1 ? 'y is' : 'ies are'} waiting to be allocated. <button type="button" class="linkish" id="nurToAlloc">Open New Enquiries - Allocations</button></p>` : '';
+  // Website enquiries aren't listed here: Management allocate them (the red banner at the top of every page).
   const textHtml = texts.length ? `<section class="nur-sec"><h2 class="nur-h">${ico('message')} Texts from numbers not on a case <span class="nur-count">${texts.length}</span></h2>
     <div class="nur-list">${texts.map(it=> `<div class="nur-task"><div class="nur-task-main"><div class="nur-task-top"><b>${esc(it.x.from || 'Unknown number')}</b></div><div class="nur-task-what">${esc(String(it.x.body || '').slice(0, 400))}</div></div>
       <div class="nur-task-side"><span class="nur-when">${it.at ? esc(timeAgo(it.at)) : ''}</span><button type="button" class="btn btn-secondary btn-sm" data-nur-newfrom="${esc(it.k+'|'+it.id)}">New enquiry</button><button type="button" class="btn btn-ghost btn-sm" data-nur-dismiss="${esc(it.k+'|'+it.id)}">Dismiss</button></div></div>`).join('')}</div></section>` : '';
@@ -17884,7 +17918,7 @@ function renderNurToday(){
     <div class="nur-bar"><p>${rows.length ? `<b>${rows.length}</b> client${rows.length===1 ? '' : 's'} to do${late.length ? `, <b>${late.length}</b> overdue` : ''}. Start at the top.` : 'Nothing due.'}</p>
       <div class="sib-view nur-view" role="group" aria-label="View"><button type="button" data-nur-view="day" aria-pressed="${nurState.view!=='week'}">Today</button><button type="button" data-nur-view="week" aria-pressed="${nurState.view==='week'}">Week</button></div>
       <label class="nur-who">Showing <select id="nurWho">${opts.map(([v, t])=> `<option value="${esc(v)}" ${v===who ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label></div>
-    ${nurState.view==='week' ? nurWeekHtml(mine) : `${enqHtml}${textHtml}
+    ${nurState.view==='week' ? nurWeekHtml(mine) : `${textHtml}
     ${late.length ? `<h2 class="nur-grp bad">Overdue · ${late.length}</h2><div class="nur-list">${late.map(r=> nurTaskRow(r.c, r.t, r.more)).join('')}</div>` : ''}
     ${now.length ? `<h2 class="nur-grp">Today · ${now.length}</h2><div class="nur-list">${now.map(r=> nurTaskRow(r.c, r.t, r.more)).join('')}</div>` : ''}
     ${rows.length ? '' : '<div class="nml-empty">Nothing due. Nice work.</div>'}
@@ -17892,7 +17926,6 @@ function renderNurToday(){
       <div class="nur-soon">${soon.sort((a, b)=> a.d.localeCompare(b.d)).map(x=> `<button type="button" class="nur-soon-item" data-nur-open="${esc(x.c.id)}"><b>${esc(fmtDate(x.d))}</b> ${esc(nurName(x.c))} <span>${esc(x.c.followUpDate ? (fuKind(x.c)==='reminder' ? 'Reminder' : 'Appointment') : 'Day '+nurChaseStep(x.c).day+' chase')}</span></button>`).join('')}</div></details>` : ''}
     `}`;
   document.getElementById('nurWho').addEventListener('change', e=>{ nurState.who = e.target.value; renderNurToday(); });
-  const ta = document.getElementById('nurToAlloc'); if(ta) ta.addEventListener('click', ()=> goPage('nurAlloc'));
   el.querySelectorAll('[data-nur-view]').forEach(b=> b.addEventListener('click', ()=>{ nurState.view = b.dataset.nurView; nurState.weekOff = 0; try{ localStorage.setItem('plt_nurView', nurState.view); }catch(e){} renderNurToday(); }));
   el.querySelectorAll('[data-nur-wk]').forEach(b=> b.addEventListener('click', ()=>{ const v = b.dataset.nurWk; nurState.weekOff = v==='0' ? 0 : Math.max(0, nurState.weekOff + Number(v)); renderNurToday(); }));
   el.querySelectorAll('[data-nur-open]').forEach(r=>{

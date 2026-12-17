@@ -8998,6 +8998,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-17c', date:'2026-12-17', items:[ {text:"📮 <b>Nurture &amp; Retention</b>: <b>Submitted to the lender</b> now just marks the enquiry as submitted and handed over to Compliance &amp; Progression. It no longer opens the NBR form: the adviser adds the case to their NBR as usual.", roles:['management','admin']} ]},
   {id:'2026-12-17b', date:'2026-12-17', items:[ {text:"📥 <b>Nurture &amp; Retention → New Enquiries - Allocations</b> (Management): enquiries from the website now land here instead of on Today. See everything they sent, then press <b>Allocate</b> and choose the admin and the adviser. It moves into New Enquiries for that admin (and onto their Today), and both are notified. The tab shows how many are waiting.", roles:['management']} ]},
   {id:'2026-12-17a', date:'2026-12-17', items:[ {text:"🔗 <b>Bible → Life column</b>: a <b>Y</b> now shows automatically on every line for a client who has both a mortgage case and a Life Ins line in the Bible, even when the two are under different advisors. A Y or SA already on a line is left as it is. Opening a line now lists <b>the client's other lines under any advisor</b> (with an Advisor column), so a mortgage adviser's case and the protection adviser's policy show together.", roles:['management','admin']} ]},
   {id:'2026-12-16l', date:'2026-12-16', items:[ {text:"🧹 <b>Periodic pipeline</b>: the <i>Add today's figures</i>, <i>Add figures for a date</i>, <i>Bring in from Excel</i> and <i>Paste from Excel</i> buttons have gone, and so has the note about fees in the Bible twice. Rows are still added from the Bible automatically on the 1st and the 15th, a row can still be recalculated from its advisor breakdown, and the possible duplicates are still under <b>Bible → Duplicates</b>.", roles:['management','admin']} ]},
@@ -17476,8 +17477,8 @@ document.getElementById('comDeleteBtn').addEventListener('click', ()=>{
      agreed. Purchase AIPs get check-ins 10, 20 and 40 days after the AIP, and a reminder
      before it expires.
    Every enquiry has its adviser (a MAPA) from the start: chosen when it's created or allocated.
-   - Submitted: submitted to the lender. The case goes on the adviser's NBR (and the
-     Bible), as any NBR case does, and is handed over to Compliance & Progression.
+   - Submitted: submitted to the lender, and handed over to Compliance & Progression. (The adviser
+     puts the case on their NBR as usual; it isn't added from here.)
    Today lists what's due: chases, reminders, appointments, AIP check-ins, actions,
    text replies, website enquiries waiting to be allocated, and Retention clients due a
    call (6 months to expiry, every 2 weeks).
@@ -17499,7 +17500,6 @@ const NUR_ACT_LABEL = {vm:'Voicemail left', email:'Email sent', text:'Text sent'
 const NUR_AIP_DAYS = [10, 20, 40];
 const NUR_DOCS = [['idd','IDD issued'],['links','Appointment & fact-find links sent'],['ff','Fact-find (CMF) complete'],['id','ID'],['poa','Proof of address'],['bank','Bank statements'],['income','Payslips / SA302s'],['deposit','Proof of deposit'],['sols','Solicitor fee quote'],['cfa','CFA issued & signed']];
 const NUR_LOST = ['Unable to contact (no response by Day 10)','Not ready / not proceeding','Went direct to the lender','Went to another broker','Not eligible / criteria','Duplicate enquiry','Other'];
-const NUR_SALE = {'Purchase · first-time buyer':'Pur','Purchase · home mover':'Pur','Remortgage':'Remo','Product transfer':'Prod.Trans','Buy to let purchase':'BTL Pur','Buy to let remortgage':'BTL Remo','Further advance':'F/ADV','Protection only':'Protection','Equity release':'E.R'};
 let NUR = {}, NUR_INBOX = {}, NUR_KEY = '', nurListening = false, nurLoaded = false, nurOpenId = null, nurAct = null, nurEditOpen = false;
 const nurState = {who:null, search:'', type:'', adv:'', list:'', view:(()=>{ try{ return localStorage.getItem('plt_nurView')==='week' ? 'week' : 'day'; }catch(e){ return 'day'; } })(), weekOff:0};
 function nurAccess(){ return !!currentUser && (currentUser.role==='admin' || currentUser.role==='management'); }
@@ -18692,22 +18692,13 @@ function nurWire(c){
         nurEditOpen = false; rerender(); toast('Details saved.', 'success'); }).catch(fail(this));
   });
 }
-// Submitted to the lender: the case goes on the adviser's NBR (and into the Bible), as any NBR case does.
+// Submitted to the lender: marked as submitted and handed over to Compliance & Progression. It isn't added to the NBR
+// from here: the adviser puts the case on their NBR as usual.
 function nurSubmit(c, prelude){
-  startNbrListener();
-  const go = ()=>{
-    const user = USERS[c.advisorId] || {}, adv = nbrAdvs().find(a=> sibName(a.name)===sibName(user.name)) || null;
-    const preset = {adv: adv ? adv.id : '', client: [nurName(c), c.clientName2].filter(Boolean).join(' & '), saleType: NUR_SALE[c.type] || '', appSub: todayISO(), leadProvider: c.source || '', notes: c.postcode || ''};
-    closeModal('nurOverlay', true);
-    openNbrEntry(null, preset, key=>{
-      const now = Date.now();
-      return nurUpdate(c.id, {...prelude.patch, ...COM_CLEAR_BOOKING, stage:'submitted', submittedAt:now, nbrEntryId:key},
-        [...prelude.entries, {type:'signup', text:'Submitted to the lender: added to the NBR (and the Bible). Handed over to Compliance & Progression.'}])
-        .then(()=>{ nurAct = null; celebrate('Submitted! 🎉', false); setTimeout(()=> openNurCase(c.id), 300); });
-    });
-  };
-  if(!nbrFullReady()){ toast('Loading New Business…', 'info'); const t = setInterval(()=>{ if(nbrFullReady()){ clearInterval(t); go(); } }, 300); setTimeout(()=> clearInterval(t), 20000); }
-  else go();
+  nurUpdate(c.id, {...prelude.patch, ...COM_CLEAR_BOOKING, stage:'submitted', submittedAt:Date.now()},
+    [...prelude.entries, {type:'signup', text:'Submitted to the lender. Handed over to Compliance & Progression.'}])
+    .then(()=>{ nurAct = null; celebrate('Submitted! 🎉', false); renderNurCase(); })
+    .catch(err=> toast('Could not save: '+err.message, 'error'));
 }
 document.getElementById('nurDeleteBtn').addEventListener('click', ()=>{
   const c = NUR[nurOpenId]; if(!c || currentUser.role!=='management') return;

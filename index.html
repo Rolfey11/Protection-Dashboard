@@ -11645,7 +11645,8 @@ function leadCardHtml(lead, potKey){
     : ps && ps.part ? (slim
       ? `<div class="lc-activity"><span class="lc-part uw" title="The rest of this case is still ${lead.status==='terms' ? 'at terms issued' : 'in underwriting'}">Part · ${esc(typesOf('uw'))} ${lead.status==='terms' ? 'terms issued' : 'in underwriting'}${esc(decTxt)}</span></div>`
       : `<div class="lc-activity"><span class="lc-part on" title="Part of this case is on risk">✓ ${ps.nRisk} of ${ps.n} on risk · ${esc(typesOf('risk'))} ${esc(polMoneyShort(ps.risk))}${esc(decTxt)}</span></div>`)
-    : ps && ps.partDec && potKey!=='decline' ? `<div class="lc-activity"><span class="lc-part dec" title="Part of this case was declined">✗ ${esc(typesOf('dec'))} declined</span></div>` : '';
+    : ps && ps.partDec && potKey!=='decline' ? `<div class="lc-activity"><span class="lc-part dec" title="Part of this case was declined">✗ ${esc(typesOf('dec'))} declined</span></div>`
+    : leadAllDecPending(lead) ? `<div class="lc-activity"><span class="lc-part dec" title="Every policy is declined: open the case to finish the decline steps">✗ All declined · finish declining</span></div>` : '';
 
   // Contacted Clients who've had their quotes show pale green, with a label so it isn't colour alone.
   const quoted = potKey==='existing' && !!lead.quotesSentAt;
@@ -12206,7 +12207,8 @@ function renderLeadModal(){
   const mb = document.getElementById('ldMoreBtn');
   mb.classList.toggle('hidden', !moreItems.length); mb.setAttribute('aria-expanded', String(!!(ldMoreOpen && moreItems.length))); mb.classList.toggle('on', !!(ldMoreOpen && moreItems.length));
   const referBtn = canAction(lead) && canReferToPA(lead) && booking ? `<button type="button" class="ld-refer-card-btn ${actionUIState && actionUIState.stage==='refer' ? 'on' : ''}" data-act="refer">${ico('send')}Refer to protection adviser</button>` : '';
-  const updBtn = canAction(lead) ? `<span class="ld-nc-btns">${referBtn}${due ? '' : `<button type="button" class="ld-update-btn ${wizOpen ? 'on' : ''}" data-act="update">Update case</button>`}</span>` : '';
+  const allDecPend = leadAllDecPending(lead), decOpen = !!(actionUIState && actionUIState.stage==='decline');
+  const updBtn = canAction(lead) ? `<span class="ld-nc-btns">${referBtn}${due ? '' : allDecPend ? `<button type="button" class="ld-update-btn ${decOpen ? 'on' : ''}" data-act="decline">Finish declining</button>` : `<button type="button" class="ld-update-btn ${wizOpen ? 'on' : ''}" data-act="update">Update case</button>`}</span>` : '';
   const actionHtml = (canAction(lead) || moreItems.length) ? `
     ${ldMoreOpen && moreItems.length ? `<div class="sib-acts sib-more-row" id="ldMoreRow">${moreItems.join('')}</div>` : ''}
     <div id="dynamicActionArea"></div>
@@ -12219,14 +12221,14 @@ function renderLeadModal(){
   // The Next step card: what's booked next, with the Update case button.
   const nb = hasBookedCall(lead) && !due, rem = inBookingPot(lead) && fuKind(lead)==='reminder';
   const ncWhen = nb ? followUpBadge(lead.followUpDate, lead.followUpTime).replace(/<[^>]+>/g,'').trim() : '';
-  const ncTitle = due ? (fuKind(lead)==='reminder' ? 'Reminder due: record what happened below' : 'Appointment has passed: record what happened below')
+  const ncTitle = allDecPend && !due ? 'Every policy is declined' : due ? (fuKind(lead)==='reminder' ? 'Reminder due: record what happened below' : 'Appointment has passed: record what happened below')
     : nb ? `${inBookingPot(lead) && lead.followUpKind ? fuKindLabel(lead) : 'Follow-up call'} · ${ncWhen}`
     : booking ? 'Nothing booked yet' : lead.status==='decline' ? 'Finish the decline steps above' : ['underwriting','terms'].includes(lead.status) ? 'No follow-up booked' : (STATUS_LABELS[lead.status] || '');
-  const ncSub = due ? '' : nb ? [inBookingPot(lead) && lead.followUpKind ? (rem ? 'Reminder to chase the client' : 'Record the outcome once it has happened') : '', lead.followUpNote ? esc(lead.followUpNote) : '', lead.meetLink && inBookingPot(lead) ? `<a href="${esc(lead.meetLink)}" target="_blank" rel="noopener" class="meet-link">Join Google Meet</a>` : ''].filter(Boolean).join(' · ')
+  const ncSub = allDecPend && !due ? `Finish the decline steps to move the case to Declined. Until then it stays in ${esc(STATUS_LABELS[lead.status] || 'its pot')}.` : due ? '' : nb ? [inBookingPot(lead) && lead.followUpKind ? (rem ? 'Reminder to chase the client' : 'Record the outcome once it has happened') : '', lead.followUpNote ? esc(lead.followUpNote) : '', lead.meetLink && inBookingPot(lead) ? `<a href="${esc(lead.meetLink)}" target="_blank" rel="noopener" class="meet-link">Join Google Meet</a>` : ''].filter(Boolean).join(' · ')
     : booking ? (lead.status==='new' ? 'Use Update case to set a reminder or book an appointment.' : 'Every case here needs its next step booked: use Update case.') : '';
-  const ncTone = due ? 'due' : booking && !nb ? 'bad' : '';
+  const ncTone = due ? 'due' : (booking && !nb) || allDecPend ? 'bad' : '';
   const nextCallHtml = (canAction(lead) || nb) ? `<div class="ld-nextcard ${ncTone}" id="ldNextCard">
-      <span class="ld-nc-ic" aria-hidden="true">${ico(due || !nb ? (booking && !nb && !due ? 'alert' : 'clock') : rem ? 'clock' : 'calendar')}</span>
+      <span class="ld-nc-ic" aria-hidden="true">${ico(allDecPend && !due ? 'alert' : due || !nb ? (booking && !nb && !due ? 'alert' : 'clock') : rem ? 'clock' : 'calendar')}</span>
       <div class="ld-nc-body"><div class="ld-nc-k">Next step</div><div class="ld-nc-v">${esc(ncTitle)}</div>${ncSub ? `<div class="ld-nc-s">${ncSub}</div>` : ''}</div>
       ${updBtn}
       ${nb ? `<div class="ld-nc-cal">${calButtonsHtml({id:lead.id, ...lead}, canAction(lead))}</div>` : ''}
@@ -14935,6 +14937,11 @@ function leadPolSplit(l){
   const on = pols.filter(p=> p.st==='risk'), off = pols.filter(p=> p.st==='uw'), dec = pols.filter(p=> p.st==='dec'), sum = a=> a.reduce((t,p)=> t + (p.comm || 0), 0);
   return {per:true, n:pols.length, nRisk:on.length, nDec:dec.length, part: live && on.length>0 && off.length>0, partDec: dec.length>0 && on.length + off.length > 0,
     has:true, risk:sum(on), pend: live ? sum(off) : 0, pols};
+}
+// Every policy declined, but the decline steps (reason etc.) weren't finished, so the case is still in its old pot.
+function leadAllDecPending(l){
+  if(!l || ['decline','completed'].includes(potOf(l))) return false;
+  const ps = leadPolSplit(l); return ps.per && ps.n > 0 && ps.nDec===ps.n;
 }
 // On risk, wholly or in part.
 function leadOnRisk(l){ return leadPolSplit(l).nRisk > 0 || potOf(l)==='signedup'; }

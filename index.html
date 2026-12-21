@@ -9022,6 +9022,7 @@ document.getElementById('holTabs').addEventListener('click', e=>{ const b = e.ta
     else if(t.dataset.holopen){ HOL.open = HOL.open===t.dataset.holopen ? null : t.dataset.holopen; holRender(); } }); })();
 
 const WHATS_NEW = [
+  {id:'2026-12-21a', date:'2026-12-21', items:[ {text:"🛡️ <b>Scorecard</b>: a new <b>How long protection takes, by insurer</b> card, next to the lender one: application → on risk and on risk → paid for each insurer, with the team's typical time alongside.", roles:['mapa','admin','management']} ]},
   {id:'2026-12-17j', date:'2026-12-17', items:[ {text:"🏠 Meet <b>Hubert</b>, MUHub's mascot. The AI assistant is now <b>Ask Hubert</b> (the little house at the top). Open the chat and he waves, follows your pointer, puffs his chimney while he thinks, and talks when he answers. Same AI as before, with a new face.", roles:['management','admin','mapa']} ]},
   {id:'2026-12-17i', date:'2026-12-17', items:[ {text:"💷 <b>Nurture &amp; Retention → Submitted to the lender</b> now asks for the <b>Proc Fee, Broker Fee, Sols Fee, Val / Survey Fee and Life Comms</b>, and the date the application was submitted (today unless you change it). They show on the case, with <b>Change fees</b>.", roles:['management','admin']},
     {text:"📊 <b>Funnel</b>: at the top, <b>Leads, Submitted, Conv %, Total Value and Average</b>, with filters for the period, product, source, adviser and admin. Value is the fees entered when each was submitted. Offered, Completed and Paid are gone (they came from the NBR), there's a new <b>By product</b> table, and FLG isn't included.", roles:['management']} ]},
@@ -15565,7 +15566,7 @@ function cmtRender(){ if(!CMT.data || !CMT.built || document.getElementById('pag
    their protection leads are handled (from the cases here). MAPAs see their own; Management see everyone side by
    side, or one MAPA's card when they pick that MAPA in the advisor filter. */
 const SC_MIN = 5; // fewer than this and the comparison with the team isn't meaningful
-let scUI = {fy:'', uid:'', allLend:false};
+let scUI = {fy:'', uid:'', allLend:false, allProv:false};
 const SC_LEND_TOP = 10;
 function scMoney(v){ return (v < 0 ? '-£' : '£') + Math.round(Math.abs(n0(v))).toLocaleString('en-GB'); }
 function scDayTxt(d){ return d==null ? '—' : `${d} day${d===1 ? '' : 's'}`; }
@@ -15689,6 +15690,17 @@ function scCardsHTML(F){
     : '<p class="sc-foot">No mortgage cases with a lender and dates yet.</p>'}
     <p class="sc-foot">Typical = the middle case (median), from the Bible's dates; the small number is how many cases it's from${T ? '' : ', with the team\'s typical time for that lender below'}. Lender = the provider on the case's Proc Fee or Remo line (or Mums Fee line); paid = when its proc fee came in.${T ? ` All ${lend.length} lenders.` : ''}</p>
   </div>`;
+  // How long protection takes by insurer: the insurers with the most policies first, the team's typical times alongside.
+  const prov = Object.entries(me.prov || {}).sort((a,b)=> (b[1].n||0) - (a[1].n||0) || String(a[1].nm).localeCompare(String(b[1].nm)));
+  const tProv = team.prov || {}, provShown = T || scUI.allProv ? prov : prov.slice(0, SC_LEND_TOP);
+  const provCard = `<div class="sib-score sc-wide"><div class="sib-score-hd"><b>How long protection takes, by insurer</b><span>typical</span></div>
+    ${prov.length ? `<div class="sib-ins-wrap"><table class="mini-table sc-table sc-lend"><thead><tr><th>Insurer</th><th class="num">Policies</th><th class="num">Application → on risk</th><th class="num">On risk → paid</th></tr></thead><tbody>
+      ${provShown.map(([k, v])=>{ const t = tProv[k] || {}; return `<tr><td><b>${esc(v.nm)}</b></td><td class="num">${v.n||0}</td>${lcell(v.al, t.al)}${lcell(v.cp, t.cp)}</tr>`; }).join('')}
+    </tbody></table></div>
+    ${prov.length > SC_LEND_TOP && !T ? `<p class="sc-foot" style="margin-top:6px;"><button type="button" class="linkish" data-sc-prov>${scUI.allProv ? `Show the top ${SC_LEND_TOP} only` : `Show all ${prov.length} insurers`}</button></p>` : ''}`
+    : '<p class="sc-foot">No protection policies with an insurer and dates yet.</p>'}
+    <p class="sc-foot">Typical = the middle policy (median), from the Bible's dates; the small number is how many policies it's from${T ? '' : ', with the team\'s typical time for that insurer below'}. Insurer = the provider on the Life Ins line; on risk = its completion date; paid = when its commission came in. NPWs left out.${T ? ` All ${prov.length} insurers.` : ''}</p>
+  </div>`;
   // Lost and owed
   const npwP = pct(me.npw||0, me.cs||0), tNpwP = pct(team.npw||0, team.cs||0), now = F.now || {}, tNow = F.teamNow || {};
   const lostCard = `<div class="sib-score"><div class="sib-score-hd"><b>NPWs, clawbacks &amp; money to come</b></div>
@@ -15714,7 +15726,7 @@ function scCardsHTML(F){
   const chart = `<div class="sib-score sc-wide"><div class="sib-score-hd"><b>Banked month by month</b><span><i class="sc-key cur"></i>${esc(F.fy)} <i class="sc-key prev"></i>year before</span></div>
     <div class="sc-chart" role="img" aria-label="Banked each month this year and the year before">${ms.map((ym, i)=> `<div class="sc-col" title="${esc(nbrYmLabel(ym, true))}: ${ym > cutoff ? 'to come' : scMoney(cur[i])} · year before ${scMoney(prev[i])}"><div class="sc-bars"><i class="prev" style="height:${prev[i] > 0 ? Math.max(2, prev[i]/max*100) : 0}%"></i><i class="cur" style="height:${cur[i] > 0 ? Math.max(2, cur[i]/max*100) : 0}%"></i></div><span>${esc(NBR_MONTHS[+ym.slice(5,7)-1])}</span></div>`).join('')}</div>
   </div>`;
-  return `${noAdv}${loading}<div class="sib-score-grid sc-grid">${bankCard}${convCard}${timeCard}${lostCard}${leadCard}${lenderCard}${chart}</div>`;
+  return `${noAdv}${loading}<div class="sib-score-grid sc-grid">${bankCard}${convCard}${timeCard}${lostCard}${leadCard}${lenderCard}${provCard}${chart}</div>`;
 }
 // The whole team's figures for the "Everyone" card.
 function scTeamFigures(fy){
@@ -15751,6 +15763,7 @@ function renderScorecard(){
   document.getElementById('scFy').addEventListener('change', e=>{ scUI.fy = e.target.value; renderScorecard(); });
   const pick = document.getElementById('scUser'); if(pick) pick.addEventListener('change', e=>{ scUI.uid = e.target.value; renderScorecard(); });
   body.querySelectorAll('[data-sc-lend]').forEach(b=> b.addEventListener('click', ()=>{ scUI.allLend = !scUI.allLend; renderScorecard(); }));
+  body.querySelectorAll('[data-sc-prov]').forEach(b=> b.addEventListener('click', ()=>{ scUI.allProv = !scUI.allProv; renderScorecard(); }));
   body.querySelectorAll('[data-sc-user]').forEach(tr=>{
     const go = ()=>{ scUI.uid = tr.dataset.scUser; renderScorecard(); };
     tr.addEventListener('click', go); tr.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } });
@@ -19082,7 +19095,7 @@ function nbrAccess(){ return !!currentUser && (currentUser.role==='admin' || cur
 function nbrViewer(){ return !!currentUser && currentUser.role==='mapa'; }
 function nbrSeeAccess(){ return nbrAccess() || nbrViewer() || isWillsUser(); }
 let NBR_SUMMARY = null, nbrSumLoaded = false, nbrSumListening = false, nbrPublished = '', nbrPublishTimer = null, nbrShare = null, nbrLiveSumV = null;
-const NBR_SUM_VERSION = 7;
+const NBR_SUM_VERSION = 8;
 function nbrFullReady(){ return Object.values(nbrLoaded).every(Boolean); }
 function nbrReady(){ return isWillsUser() ? nbrLoaded.wills : nbrViewer() ? nbrSumLoaded : nbrFullReady(); }
 // Figures come from the summary: always for MAPAs; for Admin / Management only until the full data has arrived.
@@ -19575,7 +19588,7 @@ function scBibleStats(){
     }
     return false;
   };
-  const cells = {}, cell = (g, fy)=>{ const a = cells[g] || (cells[g] = {}); return a[fy] || (a[fy] = {mc:{}, lifeY:new Set(), sa:new Set(), prot:new Set(), protAmt:0, cases:{}, cpP:[], cpL:[], al:[], all:{}, unb:0, claw:0, clawN:0}); };
+  const cells = {}, cell = (g, fy)=>{ const a = cells[g] || (cells[g] = {}); return a[fy] || (a[fy] = {mc:{}, lifeY:new Set(), sa:new Set(), prot:new Set(), protAmt:0, cases:{}, cpP:[], cpL:[], al:[], pol:[], all:{}, unb:0, claw:0, clawN:0}); };
   const now = {}, nowCell = g=> now[g] || (now[g] = {stuck:0, owedN:0, owed:0});
   const stuck = {};
   lines.forEach(l=>{
@@ -19603,6 +19616,9 @@ function scBibleStats(){
         c.prot.add(k); c.protAmt += n0(l.amount);
         const ar = scDays(l.appDate, l.compDate); if(ar!=null) c.al.push(ar);
         const cp = scDays(l.compDate, l.datePaid); if(cp!=null) c.cpL.push(cp);
+        // For the by-insurer card: the line's provider is the insurer.
+        const ins = String(l.provider||'').trim().replace(/\s+/g, ' ');
+        if(ins && !SC_NOT_LENDER.test(ins)) c.pol.push({ins, al:ar, cp});
       }
       if(SC_MORT.has(p) && !l.npw){ const cp = scDays(l.compDate, l.datePaid); if(cp!=null) c.cpP.push(cp); }
       if(SC_CASE.has(p) && !l.npw && k && l.appDate){
@@ -19649,6 +19665,18 @@ function scBibleStats(){
         lend[lk.replace(/ /g, '_')] = t;
       });
       if(Object.keys(lend).length) x.lend = lend;
+      // How long protection takes with each insurer: application → on risk, on risk → paid.
+      const pg = {};
+      c.pol.forEach(z=>{ const ik = scLenderKey(z.ins); if(!ik) return; const e = pg[ik] || (pg[ik] = {names:{}, list:[]}); e.names[z.ins] = (e.names[z.ins]||0) + 1; e.list.push(z); });
+      const prov = {};
+      Object.entries(pg).forEach(([ik, e])=>{
+        const t = {nm: Object.entries(e.names).sort((a,b)=> b[1]-a[1])[0][0], n: e.list.length,
+          al: scMed(e.list.map(z=> z.al).filter(d=> d!=null)), cp: scMed(e.list.map(z=> z.cp).filter(d=> d!=null))};
+        if(!t.al && !t.cp) return;
+        Object.keys(t).forEach(q=>{ if(t[q]==null) delete t[q]; });
+        prov[ik.replace(/ /g, '_')] = t;
+      });
+      if(Object.keys(prov).length) x.prov = prov;
       Object.keys(x).forEach(k=>{ if(x[k]==null) delete x[k]; });
       o[fy] = x;
     });
